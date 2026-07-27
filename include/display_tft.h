@@ -20,10 +20,11 @@
 
 class GameTFTDisplay {
 private:
-    Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS_PIN, TFT_DC_PIN, TFT_RST_PIN);
+    Adafruit_ST7735 tft = Adafruit_ST7735(TFT_CS_PIN, TFT_DC_PIN, TFT_MOSI_PIN, TFT_SCLK_PIN, TFT_RST_PIN);
     
 public:
     void begin() {
+        SPI.begin(TFT_SCLK_PIN, -1, TFT_MOSI_PIN, TFT_CS_PIN);
         tft.initR(TFT_INIT_TAB);
         tft.setRotation(TFT_ROTATION);
         tft.fillScreen(COLOR_BLACK);
