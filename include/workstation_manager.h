@@ -6,12 +6,13 @@
 #include "input_manager.h"
 #include "sensors.h"
 #include "pomodoro_timer.h"
+#include "theme.h"
 
 enum WorkstationMode {
     MODE_HOME = 0,     // Digital Chrono + Room Temp/Humidity/hPa Climate
     MODE_FOCUS = 1,    // Dot-Matrix Pomodoro Deep Focus Timer
     MODE_ATMOS = 2,    // Barometric Pressure & Weather Trend Radar
-    MODE_SYS = 3       // System Cyber-Diagnostics & Telemetry Cards
+    MODE_SYS = 3       // System Cyber-Diagnostics & Theme Selector Cards
 };
 
 enum AtmosView {
@@ -58,13 +59,14 @@ public:
                     atmosView = (atmosView == VIEW_PRESSURE) ? VIEW_TEMPERATURE : VIEW_PRESSURE;
                     fullRedrawRequired = true;
                 } else if (currentMode == MODE_SYS) {
-                    sensorManager.pollSensors(); // Force manual diagnostic sample
+                    // Tap right switch in SYSTEM card to instantly cycle through Themes!
+                    themeManager.cycleTheme();
                     fullRedrawRequired = true;
                 }
                 break;
 
             case EVENT_RIGHT_HOLD:
-                // Hold gestures for resets
+                // Hold gestures for resets & diagnostics
                 if (currentMode == MODE_FOCUS) {
                     pomoEngine.reset();
                     fullRedrawRequired = true;
@@ -75,6 +77,9 @@ public:
                     // Quick jump to Focus break timer
                     currentMode = MODE_FOCUS;
                     pomoEngine.startBreakDirectly();
+                    fullRedrawRequired = true;
+                } else if (currentMode == MODE_SYS) {
+                    sensorManager.pollSensors();
                     fullRedrawRequired = true;
                 }
                 break;

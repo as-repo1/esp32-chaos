@@ -5,14 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nothing OS Workstation Hub</title>
     <style>
-        :root {
+        :root, [data-theme="nothing"] {
             --bg: #000000;
             --card-bg: #0b0b0b;
             --text-main: #ffffff;
             --text-muted: #777777;
-            --nothing-red: #e60000;
+            --accent: #e60000;
             --border-color: #262626;
             --dot-color: #1a1a1a;
+            --highlight: #00ff66;
+            --glow: none;
+        }
+
+        [data-theme="nord"] {
+            --bg: #1e222a;
+            --card-bg: #282c34;
+            --text-main: #eceff4;
+            --text-muted: #606b82;
+            --accent: #88c0d0;
+            --border-color: #3b4252;
+            --dot-color: #2e3440;
+            --highlight: #a3be8c;
+            --glow: 0 0 12px rgba(136, 192, 208, 0.25);
+        }
+
+        [data-theme="retro"] {
+            --bg: #020402;
+            --card-bg: #050a05;
+            --text-main: #00ff66;
+            --text-muted: #008833;
+            --accent: #ff007f;
+            --border-color: #003311;
+            --dot-color: #001a08;
+            --highlight: #ffaa00;
+            --glow: 0 0 6px rgba(0, 255, 102, 0.5);
         }
 
         * {
@@ -20,6 +46,7 @@
             margin: 0;
             padding: 0;
             font-family: 'Courier New', Courier, monospace, system-ui;
+            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
         }
 
         body {
@@ -32,53 +59,81 @@
         }
 
         header {
-            max-width: 900px;
+            max-width: 950px;
             margin: 0 auto 32px auto;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
             border-bottom: 2px solid var(--border-color);
             padding-bottom: 16px;
         }
 
         .brand {
-            font-size: 26px;
+            font-size: 24px;
             font-weight: 900;
             letter-spacing: 4px;
             text-transform: uppercase;
             display: flex;
             align-items: center;
             gap: 12px;
+            text-shadow: var(--glow);
         }
 
-        .red-dot {
+        .status-dot {
             width: 14px;
             height: 14px;
-            background-color: var(--nothing-red);
+            background-color: var(--accent);
             border-radius: 50%;
             display: inline-block;
-            box-shadow: 0 0 10px var(--nothing-red);
+            box-shadow: 0 0 12px var(--accent);
             animation: pulse 2s infinite;
         }
 
         @keyframes pulse {
             0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.1); opacity: 1; }
+            50% { transform: scale(1.15); opacity: 1; }
             100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .theme-btn {
+            background: transparent;
+            border: 1px dashed var(--border-color);
+            color: var(--text-muted);
+            padding: 6px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .theme-btn.active, .theme-btn:hover {
+            border-color: var(--accent);
+            color: var(--text-main);
+            background-color: var(--card-bg);
         }
 
         .uptime-badge {
             color: var(--text-muted);
-            font-size: 14px;
-            border: 1px dashed var(--border-color);
+            font-size: 13px;
+            border: 1px solid var(--border-color);
             padding: 6px 12px;
+            background-color: var(--card-bg);
         }
 
         .container {
-            max-width: 900px;
+            max-width: 950px;
             margin: 0 auto;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
             gap: 24px;
         }
 
@@ -88,7 +143,7 @@
             padding: 24px;
             position: relative;
             border-radius: 2px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), var(--glow);
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -99,7 +154,7 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 20px;
-            font-size: 14px;
+            font-size: 13px;
             color: var(--text-muted);
             text-transform: uppercase;
             letter-spacing: 2px;
@@ -113,6 +168,7 @@
             letter-spacing: 2px;
             margin: 12px 0;
             color: var(--text-main);
+            text-shadow: var(--glow);
         }
 
         .card-sub {
@@ -122,58 +178,61 @@
 
         .progress-bar {
             width: 100%;
-            height: 8px;
+            height: 10px;
             background-color: var(--border-color);
             margin-top: 16px;
             overflow: hidden;
             position: relative;
+            border-radius: 1px;
         }
 
         .progress-fill {
             height: 100%;
-            background-color: var(--nothing-red);
+            background-color: var(--accent);
             width: 0%;
             transition: width 0.5s ease;
+            box-shadow: 0 0 10px var(--accent);
         }
 
         .btn-group {
             display: flex;
             gap: 12px;
-            margin-top: 20px;
+            margin-top: 22px;
         }
 
-        button {
+        button.action-btn {
             flex: 1;
             background-color: transparent;
             border: 1px solid var(--text-main);
             color: var(--text-main);
-            padding: 10px;
+            padding: 11px;
             font-weight: bold;
+            font-size: 13px;
             text-transform: uppercase;
             cursor: pointer;
             letter-spacing: 1px;
             transition: all 0.2s ease;
         }
 
-        button:hover {
+        button.action-btn:hover {
             background-color: var(--text-main);
             color: var(--bg);
         }
 
-        button.primary {
-            border-color: var(--nothing-red);
-            color: var(--nothing-red);
+        button.action-btn.primary {
+            border-color: var(--accent);
+            color: var(--accent);
         }
 
-        button.primary:hover {
-            background-color: var(--nothing-red);
+        button.action-btn.primary:hover {
+            background-color: var(--accent);
             color: #ffffff;
         }
 
         .telemetry-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
+            gap: 14px;
             margin-top: 8px;
         }
 
@@ -183,10 +242,15 @@
         }
     </style>
 </head>
-<body>
+<body data-theme="nothing">
     <header>
-        <div class="brand"><span class="red-dot"></span> NOTHING STATION</div>
-        <div class="uptime-badge" id="uptime">UPTIME: 00:00:00</div>
+        <div class="brand"><span class="status-dot"></span> STATION OS <span style="font-size: 14px; color: var(--text-muted); font-weight: normal;">v2.1</span></div>
+        <div class="toolbar">
+            <button class="theme-btn active" id="btn-nothing" onclick="sendAction('set_theme_nothing')">⬛ Nothing</button>
+            <button class="theme-btn" id="btn-nord" onclick="sendAction('set_theme_nord')">❄️ Nord</button>
+            <button class="theme-btn" id="btn-retro" onclick="sendAction('set_theme_retro')">🕹️ Retro</button>
+            <div class="uptime-badge" id="uptime">UPTIME: 00:00:00</div>
+        </div>
     </header>
 
     <div class="container">
@@ -199,11 +263,11 @@
                 </div>
                 <div class="card-value" id="temperature">--.-°</div>
                 <div class="card-sub" id="humidity">HUMIDITY: --% RH</div>
-                <div class="card-sub" id="pressure" style="margin-top: 8px; color: #00ff66;">AIR PRESSURE: ---- hPa</div>
-                <div class="card-sub" id="forecast" style="margin-top: 4px; color: var(--nothing-red); font-weight: bold;">FORECAST: NORMAL</div>
+                <div class="card-sub" id="pressure" style="margin-top: 10px; color: var(--highlight); font-weight: bold;">AIR PRESSURE: ---- hPa</div>
+                <div class="card-sub" id="forecast" style="margin-top: 6px; color: var(--accent); font-weight: bold;">FORECAST: NORMAL</div>
             </div>
             <div class="btn-group">
-                <button onclick="sendAction('toggle_units')">Swap °C / °F</button>
+                <button class="action-btn" onclick="sendAction('toggle_units')">Swap °C / °F</button>
             </div>
         </div>
 
@@ -212,17 +276,17 @@
             <div>
                 <div class="card-header">
                     <span>POMODORO FOCUS</span>
-                    <span id="pomo-state">READY</span>
+                    <span id="pomo-state" style="color: var(--accent); font-weight: bold;">READY</span>
                 </div>
-                <div class="card-value" id="pomo-time" style="font-size: 54px; text-align: center;">25:00</div>
+                <div class="card-value" id="pomo-time" style="font-size: 56px; text-align: center;">25:00</div>
                 <div class="progress-bar">
                     <div class="progress-fill" id="pomo-progress"></div>
                 </div>
-                <div class="card-sub" id="sessions" style="margin-top: 14px;">COMPLETED SESSIONS: 0</div>
+                <div class="card-sub" id="sessions" style="margin-top: 16px;">COMPLETED SESSIONS: 0</div>
             </div>
             <div class="btn-group">
-                <button class="primary" onclick="sendAction('toggle_pomo')">Start / Pause</button>
-                <button onclick="sendAction('reset_pomo')">Reset</button>
+                <button class="action-btn primary" onclick="sendAction('toggle_pomo')">Start / Pause</button>
+                <button class="action-btn" onclick="sendAction('reset_pomo')">Reset</button>
             </div>
         </div>
 
@@ -242,29 +306,36 @@
                         <div class="card-sub">WIFI SIGNAL</div>
                         <div style="font-size: 18px; font-weight: bold;" id="rssi">-- dBm</div>
                     </div>
-                    <div class="telemetry-item" style="margin-top: 12px;">
+                    <div class="telemetry-item">
                         <div class="card-sub">KEY TAPS</div>
                         <div style="font-size: 18px; font-weight: bold;" id="keypresses">0</div>
                     </div>
-                    <div class="telemetry-item" style="margin-top: 12px;">
-                        <div class="card-sub">DEVICE IP</div>
-                        <div style="font-size: 14px; color: var(--nothing-red); font-weight: bold;" id="ip">CONNECTED</div>
+                    <div class="telemetry-item">
+                        <div class="card-sub">DEVICE THEME</div>
+                        <div style="font-size: 15px; color: var(--accent); font-weight: bold;" id="theme-name">NOTHING OS</div>
                     </div>
                 </div>
             </div>
             <div class="btn-group">
-                <button onclick="sendAction('cycle_mode')">Cycle Device Screen Mode</button>
+                <button class="action-btn" onclick="sendAction('cycle_mode')">Cycle Screen Mode</button>
+                <button class="action-btn" onclick="sendAction('cycle_theme')">Cycle Theme</button>
             </div>
         </div>
     </div>
 
     <script>
-        document.getElementById('ip').textContent = window.location.hostname || "STANDALONE";
-
         function updateDashboard() {
             fetch('/api/status')
                 .then(res => res.json())
                 .then(data => {
+                    // Update dynamic theme switching to sync with ESP32 screen
+                    if (data.theme_class) {
+                        document.body.setAttribute('data-theme', data.theme_class);
+                        document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+                        let btn = document.getElementById('btn-' + data.theme_class);
+                        if (btn) btn.classList.add('active');
+                    }
+
                     document.getElementById('temperature').textContent = data.temperature + "°" + data.temp_unit;
                     document.getElementById('temp-unit').textContent = "°" + data.temp_unit;
                     document.getElementById('humidity').textContent = "HUMIDITY: " + data.humidity + "% RH";
@@ -281,6 +352,7 @@
                     document.getElementById('rssi').textContent = data.rssi + " dBm";
                     document.getElementById('keypresses').textContent = data.keypresses;
                     document.getElementById('uptime').textContent = "UPTIME: " + data.uptime;
+                    if (data.theme_name) document.getElementById('theme-name').textContent = data.theme_name;
                 })
                 .catch(err => console.log("Failed to sync telemetry:", err));
         }
@@ -294,7 +366,6 @@
                 });
         }
 
-        // Auto-poll station every 1 second
         setInterval(updateDashboard, 1000);
         updateDashboard();
     </script>

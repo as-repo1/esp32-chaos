@@ -10,6 +10,7 @@
 #include "sensors.h"
 #include "pomodoro_timer.h"
 #include "input_manager.h"
+#include "theme.h"
 
 extern WorkstationInputManager inputManager;
 
@@ -42,6 +43,8 @@ public:
             char timeBuf[16];
             pomoEngine.getFormattedTime(timeBuf, sizeof(timeBuf));
 
+            ThemePalette pal = themeManager.getPalette();
+
             String json = "{";
             json += "\"temperature\":" + String(sensorManager.getTemperature(), 1) + ",";
             json += "\"temp_unit\":\"" + String(sensorManager.getTempUnit()) + "\",";
@@ -56,7 +59,9 @@ public:
             json += "\"uptime\":\"" + String(upBuf) + "\",";
             json += "\"rssi\":" + String(WiFi.RSSI()) + ",";
             json += "\"ram_kb\":" + String(ESP.getFreeHeap() / 1024) + ",";
-            json += "\"keypresses\":" + String(inputManager.getTotalKeyPresses());
+            json += "\"keypresses\":" + String(inputManager.getTotalKeyPresses()) + ",";
+            json += "\"theme_name\":\"" + String(pal.name) + "\",";
+            json += "\"theme_class\":\"" + String(pal.css_class) + "\"";
             json += "}";
 
             request->send(200, "application/json", json);
@@ -74,6 +79,14 @@ public:
                     sensorManager.toggleUnits();
                 } else if (cmd == "cycle_mode") {
                     stationManager.handleInput(EVENT_LEFT_TAP);
+                } else if (cmd == "set_theme_nothing") {
+                    themeManager.setTheme(THEME_NOTHING);
+                } else if (cmd == "set_theme_nord") {
+                    themeManager.setTheme(THEME_DARK_NORD);
+                } else if (cmd == "set_theme_retro") {
+                    themeManager.setTheme(THEME_RETRO);
+                } else if (cmd == "cycle_theme") {
+                    themeManager.cycleTheme();
                 }
                 stationManager.forceRedraw();
                 request->send(200, "text/plain", "Action executed: " + cmd);

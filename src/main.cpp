@@ -9,6 +9,7 @@
 #include "display_tft.h"
 #include "display_oled.h"
 #include "web_dashboard.h"
+#include "theme.h"
 
 // ==========================================
 // ⬛ GLOBAL INSTANCES
@@ -16,6 +17,7 @@
 WorkstationInputManager inputManager;
 WorkstationSensorManager sensorManager;
 WorkstationManager stationManager;
+ThemeManager themeManager;
 PomodoroEngine pomoEngine;
 TFTWorkstationDisplay tftDisplay;
 OLEDTelemetryBanner oledDisplay;
