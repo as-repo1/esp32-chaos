@@ -3,7 +3,15 @@
 
 #include <Arduino.h>
 #include <ESPAsyncWebServer.h>
-#include "highscore.h"
+#include <LittleFS.h>
+#include <WiFi.h>
+#include "config.h"
+#include "workstation_manager.h"
+#include "sensors.h"
+#include "pomodoro_timer.h"
+#include "input_manager.h"
+
+extern WorkstationInputManager inputManager;
 
 class WebDashboard {
 private:
@@ -13,19 +21,65 @@ public:
     WebDashboard(int port) : server(port) {}
 
     void begin() {
+        if (!LittleFS.begin()) {
+            Serial.println(F("[WARNING] LittleFS mount failed in WebDashboard."));
+        }
+
+        // Serve Static Nothing OS Index HTML
         server.on("/", HTTP_GET, [](AsyncWebServerRequest *request){
-            String html = "<html><head><title>Chaos Arcade</title></head><body style='background:#111;color:#0f0;font-family:monospace;'>";
-            html += "<h1>🕹️ CHAOS ARCADE HIGH SCORES</h1>";
-            html += "<p>TETRIS: " + String(highScores.getHighScore("TETRIS")) + "</p>";
-            html += "<p>DINO RUN: " + String(highScores.getHighScore("DINO RUN")) + "</p>";
-            html += "</body></html>";
-            request->send(200, "text/html", html);
+            if (LittleFS.exists("/index.html")) {
+                request->send(LittleFS, "/index.html", "text/html");
+            } else {
+                request->send(404, "text/plain", "Nothing OS Station: index.html not found in LittleFS. Run 'pio run -t uploadfs'.");
+            }
         });
 
-        server.on("/api/scores", HTTP_GET, [](AsyncWebServerRequest *request){
-            String json = "{\"tetris\":" + String(highScores.getHighScore("TETRIS")) + 
-                          ",\"dino\":" + String(highScores.getHighScore("DINO RUN")) + "}";
+        // Real-time Telemetry API
+        server.on("/api/status", HTTP_GET, [](AsyncWebServerRequest *request){
+            char upBuf[32];
+            stationManager.getUptimeFormatted(upBuf, sizeof(upBuf));
+
+            char timeBuf[16];
+            pomoEngine.getFormattedTime(timeBuf, sizeof(timeBuf));
+
+            String json = "{";
+            json += "\"temperature\":" + String(sensorManager.getTemperature(), 1) + ",";
+            json += "\"temp_unit\":\"" + String(sensorManager.getTempUnit()) + "\",";
+            json += "\"humidity\":" + String(sensorManager.getHumidity(), 0) + ",";
+            json += "\"pressure\":" + String(sensorManager.getPressureHPa(), 0) + ",";
+            json += "\"forecast\":\"" + String(sensorManager.getForecastString()) + "\",";
+            json += "\"mode\":\"" + String(stationManager.getModeTitle()) + "\",";
+            json += "\"pomo_state\":\"" + String(pomoEngine.getStateLabel()) + "\",";
+            json += "\"pomo_time\":\"" + String(timeBuf) + "\",";
+            json += "\"pomo_progress\":" + String(pomoEngine.getProgressRatio(), 2) + ",";
+            json += "\"sessions\":" + String(pomoEngine.getCompletedSessions()) + ",";
+            json += "\"uptime\":\"" + String(upBuf) + "\",";
+            json += "\"rssi\":" + String(WiFi.RSSI()) + ",";
+            json += "\"ram_kb\":" + String(ESP.getFreeHeap() / 1024) + ",";
+            json += "\"keypresses\":" + String(inputManager.getTotalKeyPresses());
+            json += "}";
+
             request->send(200, "application/json", json);
+        });
+
+        // Interactive Remote Control Action Router
+        server.on("/api/action", HTTP_GET, [](AsyncWebServerRequest *request){
+            if (request->hasParam("cmd")) {
+                String cmd = request->getParam("cmd")->value();
+                if (cmd == "toggle_pomo") {
+                    pomoEngine.startPause();
+                } else if (cmd == "reset_pomo") {
+                    pomoEngine.reset();
+                } else if (cmd == "toggle_units") {
+                    sensorManager.toggleUnits();
+                } else if (cmd == "cycle_mode") {
+                    stationManager.handleInput(EVENT_LEFT_TAP);
+                }
+                stationManager.forceRedraw();
+                request->send(200, "text/plain", "Action executed: " + cmd);
+            } else {
+                request->send(400, "text/plain", "Missing cmd parameter");
+            }
         });
 
         server.begin();

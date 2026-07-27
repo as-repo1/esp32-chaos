@@ -4,116 +4,126 @@
 #include <Arduino.h>
 #include "config.h"
 
-enum InputState {
-    INPUT_NONE = 0,
-    INPUT_LEFT_PRESSED = 1,
-    INPUT_RIGHT_PRESSED = 2,
-    INPUT_LEFT_HELD = 3,
-    INPUT_RIGHT_HELD = 4,
-    INPUT_COMBO_PRESSED = 5 // Both pressed simultaneously
+enum InputEvent {
+    EVENT_NONE = 0,
+    EVENT_LEFT_TAP = 1,      // Cycle Mode (HOME -> FOCUS -> ATMOS -> SYS)
+    EVENT_RIGHT_TAP = 2,     // Context-sensitive interact / toggle
+    EVENT_LEFT_HOLD = 3,     // Jump straight to HOME mode
+    EVENT_RIGHT_HOLD = 4,    // Reset Pomodoro timer / Clear trend history
+    EVENT_COMBO_PRESS = 5    // Toggle Night / Minimal Dim Focus mode
 };
 
-class GameInputManager {
+class WorkstationInputManager {
 public:
     int pinLeft;
     int pinRight;
 
-    bool lastLeftState = HIGH;
-    bool lastRightState = HIGH;
+    bool lastLeftReading = HIGH;
+    bool lastRightReading = HIGH;
+
+    bool leftState = HIGH;
+    bool rightState = HIGH;
 
     unsigned long leftDebounceTime = 0;
     unsigned long rightDebounceTime = 0;
     
-    unsigned long leftPressTime = 0;
-    unsigned long rightPressTime = 0;
-    
-    unsigned long lastLeftRepeatTime = 0;
-    unsigned long lastRightRepeatTime = 0;
+    unsigned long leftPressStart = 0;
+    unsigned long rightPressStart = 0;
 
-    bool leftActive = false;
-    bool rightActive = false;
-    
+    bool leftHoldFired = false;
+    bool rightHoldFired = false;
     bool comboTriggered = false;
+
+    // Telemetry Statistics for SYS mode
+    unsigned long totalKeyPresses = 0;
 
     void begin(int pinL, int pinR) {
         pinLeft = pinL;
         pinRight = pinR;
         pinMode(pinLeft, INPUT_PULLUP);
         pinMode(pinRight, INPUT_PULLUP);
-        lastLeftState = digitalRead(pinLeft);
-        lastRightState = digitalRead(pinRight);
+        leftState = digitalRead(pinLeft);
+        rightState = digitalRead(pinRight);
+        lastLeftReading = leftState;
+        lastRightReading = rightState;
     }
 
-    InputState update() {
+    InputEvent update() {
         unsigned long currentMs = millis();
         bool readLeft = digitalRead(pinLeft);
         bool readRight = digitalRead(pinRight);
 
-        // Debounce Left
-        if (readLeft != lastLeftState) {
+        InputEvent event = EVENT_NONE;
+
+        // Debounce Left Switch
+        if (readLeft != lastLeftReading) {
             leftDebounceTime = currentMs;
         }
         if ((currentMs - leftDebounceTime) > INPUT_DEBOUNCE_MS) {
-            if (readLeft != leftActive) {
-                leftActive = readLeft;
-                if (leftActive == LOW) { // Pressed
-                    leftPressTime = currentMs;
-                    lastLeftRepeatTime = currentMs;
+            if (readLeft != leftState) {
+                leftState = readLeft;
+                if (leftState == LOW) { // Pressed
+                    leftPressStart = currentMs;
+                    leftHoldFired = false;
+                    totalKeyPresses++;
+                } else { // Released
+                    if (!leftHoldFired && !comboTriggered && (currentMs - leftPressStart < INPUT_HOLD_MS)) {
+                        event = EVENT_LEFT_TAP;
+                    }
                 }
             }
         }
-        lastLeftState = readLeft;
+        lastLeftReading = readLeft;
 
-        // Debounce Right
-        if (readRight != lastRightState) {
+        // Debounce Right Switch
+        if (readRight != lastRightReading) {
             rightDebounceTime = currentMs;
         }
         if ((currentMs - rightDebounceTime) > INPUT_DEBOUNCE_MS) {
-            if (readRight != rightActive) {
-                rightActive = readRight;
-                if (rightActive == LOW) { // Pressed
-                    rightPressTime = currentMs;
-                    lastRightRepeatTime = currentMs;
+            if (readRight != rightState) {
+                rightState = readRight;
+                if (rightState == LOW) { // Pressed
+                    rightPressStart = currentMs;
+                    rightHoldFired = false;
+                    totalKeyPresses++;
+                } else { // Released
+                    if (!rightHoldFired && !comboTriggered && (currentMs - rightPressStart < INPUT_HOLD_MS)) {
+                        if (event == EVENT_NONE) event = EVENT_RIGHT_TAP;
+                    }
                 }
             }
         }
-        lastRightState = readRight;
+        lastRightReading = readRight;
 
-        // Combo check (Both held)
-        if (leftActive == LOW && rightActive == LOW) {
-            if (!comboTriggered && (currentMs - max(leftPressTime, rightPressTime) > 50)) {
+        // Check Combo Press (Both switches held down simultaneously)
+        if (leftState == LOW && rightState == LOW) {
+            if (!comboTriggered && (currentMs - max(leftPressStart, rightPressStart) > 80)) {
                 comboTriggered = true;
-                return INPUT_COMBO_PRESSED;
+                leftHoldFired = true;
+                rightHoldFired = true;
+                return EVENT_COMBO_PRESS;
             }
-        } else {
+        } else if (leftState == HIGH && rightState == HIGH) {
             comboTriggered = false;
         }
 
-        if (comboTriggered) return INPUT_NONE; // Suppress single inputs if combo is active
-
-        // Left Actions
-        if (leftActive == LOW) {
-            if (currentMs - lastLeftRepeatTime > INPUT_REPEAT_MS) {
-                lastLeftRepeatTime = currentMs;
-                return INPUT_LEFT_HELD;
+        // Check Long Holds if no combo occurred
+        if (!comboTriggered) {
+            if (leftState == LOW && !leftHoldFired && (currentMs - leftPressStart >= INPUT_HOLD_MS)) {
+                leftHoldFired = true;
+                return EVENT_LEFT_HOLD;
             }
-            if (currentMs == leftPressTime) { // Just pressed this frame
-                return INPUT_LEFT_PRESSED;
-            }
-        }
-
-        // Right Actions
-        if (rightActive == LOW) {
-            if (currentMs - lastRightRepeatTime > INPUT_REPEAT_MS) {
-                lastRightRepeatTime = currentMs;
-                return INPUT_RIGHT_HELD;
-            }
-            if (currentMs == rightPressTime) { // Just pressed this frame
-                return INPUT_RIGHT_PRESSED;
+            if (rightState == LOW && !rightHoldFired && (currentMs - rightPressStart >= INPUT_HOLD_MS)) {
+                rightHoldFired = true;
+                return EVENT_RIGHT_HOLD;
             }
         }
 
-        return INPUT_NONE;
+        return event;
+    }
+
+    unsigned long getTotalKeyPresses() const {
+        return totalKeyPresses;
     }
 };
 

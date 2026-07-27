@@ -3,27 +3,30 @@
 
 #include "config.h"
 #include "input_manager.h"
+#include "sensors.h"
+#include "pomodoro_timer.h"
+#include "workstation_manager.h"
 #include "display_tft.h"
 #include "display_oled.h"
-#include "sensors.h"
-#include "highscore.h"
 #include "web_dashboard.h"
 
-#include "game_engine.h"
-#include "game_tetris.h"
-#include "game_dino.h"
-
-// Globals
-GameInputManager inputMgr;
-GameTFTDisplay tftDisplay;
-GameOLEDDisplay oledDisplay;
-GameSensorManager sensorManager;
-HighScoreManager highScores;
-ChaosGameEngine gameEngine;
+// ==========================================
+// ⬛ GLOBAL INSTANCES
+// ==========================================
+WorkstationInputManager inputManager;
+WorkstationSensorManager sensorManager;
+WorkstationManager stationManager;
+PomodoroEngine pomoEngine;
+TFTWorkstationDisplay tftDisplay;
+OLEDTelemetryBanner oledDisplay;
 WebDashboard webDashboard(80);
 
+String networkIP = "STANDALONE";
+unsigned long lastTftTick = 0;
+unsigned long lastOledTick = 0;
+
 void setupWiFi() {
-    Serial.println(F("Connecting to WiFi..."));
+    Serial.println(F("[WIFI] Connecting to network..."));
     WiFi.mode(WIFI_STA);
     WiFi.begin(DEFAULT_WIFI_SSID, DEFAULT_WIFI_PASS);
 
@@ -33,12 +36,14 @@ void setupWiFi() {
     }
 
     if (WiFi.status() == WL_CONNECTED) {
-        Serial.print(F("WiFi Connected: "));
-        Serial.println(WiFi.localIP());
+        networkIP = WiFi.localIP().toString();
+        Serial.print(F("[WIFI] Connected! Local IP: "));
+        Serial.println(networkIP);
     } else {
-        Serial.println(F("WiFi Failed. Starting AP Mode."));
+        Serial.println(F("[WIFI] Connection Failed. Initializing AP Failsafe Mode."));
         WiFi.mode(WIFI_AP);
         WiFi.softAP(AP_SSID, AP_PASS);
+        networkIP = WiFi.softAPIP().toString();
     }
 }
 
@@ -46,49 +51,61 @@ void setup() {
     Serial.begin(115200);
     delay(500);
     Serial.println(F("===================================="));
-    Serial.println(F("🎮 CHAOS ARCADE INITIALIZING..."));
+    Serial.println(F("⬛ NOTHING OS WORKSTATION BOOTING..."));
     Serial.println(F("===================================="));
 
-    inputMgr.begin(MECH_SWITCH_1_PIN, MECH_SWITCH_2_PIN);
-    
+    inputManager.begin(MECH_SWITCH_1_PIN, MECH_SWITCH_2_PIN);
+
+    // Initialize custom hardware SPI & primary TFT Screen
     tftDisplay.begin();
+    
+    // Initialize shared I2C & OLED secondary monitor
     if (!oledDisplay.begin()) {
-        Serial.println(F("OLED Init failed! Check wiring."));
+        Serial.println(F("[WARNING] OLED initialization failed on I2C. Check wiring."));
     }
 
     sensorManager.begin();
-    highScores.begin();
-    
+    pomoEngine.init();
+    stationManager.init();
+
     setupWiFi();
     webDashboard.begin();
 
-    gameEngine.begin(); // Shows menu
-    Serial.println(F("Ready to play!"));
+    // Give splash screen a short moment to shine
+    delay(1200);
+    stationManager.forceRedraw();
+    Serial.println(F("[SYSTEM] Nothing Station Ready."));
 }
 
 void loop() {
-    InputState input = inputMgr.update();
-    
-    // Check if combo pressed to launch game from menu
-    if (gameEngine.getState() == STATE_MENU && input == INPUT_COMBO_PRESSED) {
-        int selected = gameEngine.getSelectedGameIndex();
-        if (selected == 0) {
-            gameEngine.setActiveGame(new GameTetris());
-        } else if (selected == 1) {
-            gameEngine.setActiveGame(new GameDino());
+    unsigned long currentMs = millis();
+
+    // 1. Instantaneous Switch Sampling & Gesture Handling
+    InputEvent ev = inputManager.update();
+    stationManager.handleInput(ev);
+
+    // 2. Poll Environmental Climate Telemetry & Pomodoro Ticks
+    sensorManager.update();
+    pomoEngine.update();
+
+    // If Pomodoro changes time or fires alert, request TFT frame refresh
+    static unsigned long lastPomoSec = 9999;
+    if (pomoEngine.isRunning() && pomoEngine.getRemainingSeconds() != lastPomoSec) {
+        lastPomoSec = pomoEngine.getRemainingSeconds();
+        if (stationManager.getMode() == MODE_FOCUS) {
+            stationManager.forceRedraw();
         }
     }
-    
-    // Check for high score save on game over
-    static EngineState lastState = STATE_MENU;
-    EngineState currentState = gameEngine.getState();
-    
-    // State transition logic (mainly catching Game Over edge)
-    if (lastState == STATE_PLAYING && currentState == STATE_GAME_OVER) {
-        // Just died, maybe save score? (Handled inside the game logic, but we can do it here if we want)
-    }
-    
-    lastState = currentState;
 
-    gameEngine.update(input);
+    // 3. Primary TFT Workstation Viewport Refresh (20 FPS target)
+    if (currentMs - lastTftTick >= UI_TFT_TICK_MS) {
+        lastTftTick = currentMs;
+        tftDisplay.render(stationManager, sensorManager, pomoEngine, inputManager, networkIP);
+    }
+
+    // 4. Secondary OLED Telemetry Banner Refresh (4 FPS target)
+    if (currentMs - lastOledTick >= UI_OLED_TICK_MS) {
+        lastOledTick = currentMs;
+        oledDisplay.renderTelemetry(stationManager, sensorManager, pomoEngine, networkIP);
+    }
 }

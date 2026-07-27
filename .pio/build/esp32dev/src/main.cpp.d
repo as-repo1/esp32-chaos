@@ -194,12 +194,16 @@
  /home/chaos/.platformio/packages/framework-arduinoespressif32/cores/esp32/Udp.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/cores/esp32/cbuf.h \
  include/config.h include/input_manager.h include/config.h \
- include/display_tft.h \
- .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/Adafruit_GFX.h \
- .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/gfxfont.h \
+ include/sensors.h .pio/libdeps/esp32dev/DHT\ sensor\ library/DHT.h \
+ .pio/libdeps/esp32dev/Adafruit\ BMP085\ Library/Adafruit_BMP085.h \
  .pio/libdeps/esp32dev/Adafruit\ BusIO/Adafruit_I2CDevice.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/Wire/src/Wire.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/cores/esp32/esp32-hal.h \
+ include/pomodoro_timer.h include/workstation_manager.h \
+ include/input_manager.h include/sensors.h include/pomodoro_timer.h \
+ include/display_tft.h \
+ .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/Adafruit_GFX.h \
+ .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/gfxfont.h \
  .pio/libdeps/esp32dev/Adafruit\ BusIO/Adafruit_SPIDevice.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/SPI/src/SPI.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/cores/esp32/esp32-hal-spi.h \
@@ -208,18 +212,11 @@
  .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/Adafruit_SPITFT.h \
  .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/Adafruit_GFX.h \
  .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/Adafruit_SPITFT_Macros.h \
- include/display_oled.h \
+ include/workstation_manager.h include/display_oled.h \
  .pio/libdeps/esp32dev/Adafruit\ SSD1306/Adafruit_SSD1306.h \
- include/sensors.h .pio/libdeps/esp32dev/DHT\ sensor\ library/DHT.h \
- .pio/libdeps/esp32dev/Adafruit\ BMP085\ Library/Adafruit_BMP085.h \
- include/highscore.h \
- /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src/LittleFS.h \
- /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/FS/src/FS.h \
- .pio/libdeps/esp32dev/ArduinoJson/src/ArduinoJson.h \
- .pio/libdeps/esp32dev/ArduinoJson/src/ArduinoJson.hpp \
- .pio/libdeps/esp32dev/ArduinoJson/src/ArduinoJson/Configuration.hpp \
  include/web_dashboard.h \
  .pio/libdeps/esp32dev/ESPAsyncWebServer/src/ESPAsyncWebServer.h \
+ /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/FS/src/FS.h \
  .pio/libdeps/esp32dev/AsyncTCP@src-7fb2940bccb78b8d2de6915ae328b7fc/src/AsyncTCP.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/lwip/lwip/src/include/lwip/pbuf.h \
  .pio/libdeps/esp32dev/ESPAsyncWebServer/src/literals.h \
@@ -228,7 +225,4 @@
  .pio/libdeps/esp32dev/ESPAsyncWebServer/src/WebHandlerImpl.h \
  .pio/libdeps/esp32dev/ESPAsyncWebServer/src/WebResponseImpl.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/cores/esp32/StreamString.h \
- include/highscore.h include/game_engine.h include/input_manager.h \
- include/display_tft.h include/display_oled.h include/game_tetris.h \
- include/game_engine.h include/game_dino.h include/sensors.h \
- include/sprites.h
+ /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src/LittleFS.h

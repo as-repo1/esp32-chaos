@@ -1,32 +1,302 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Chaos Arcade</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nothing OS Workstation Hub</title>
     <style>
-        body { background:#111; color:#0f0; font-family:monospace; margin:20px; text-align:center; }
-        h1 { margin-bottom: 30px; }
-        .score-card { background:#222; border:1px solid #0f0; padding:20px; margin:20px auto; max-width: 300px; border-radius: 10px; }
-        .game-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
-        .score-val { font-size: 36px; }
+        :root {
+            --bg: #000000;
+            --card-bg: #0b0b0b;
+            --text-main: #ffffff;
+            --text-muted: #777777;
+            --nothing-red: #e60000;
+            --border-color: #262626;
+            --dot-color: #1a1a1a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Courier New', Courier, monospace, system-ui;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 24px;
+            background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+            background-size: 12px 12px;
+            min-height: 100vh;
+        }
+
+        header {
+            max-width: 900px;
+            margin: 0 auto 32px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+
+        .brand {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .red-dot {
+            width: 14px;
+            height: 14px;
+            background-color: var(--nothing-red);
+            border-radius: 50%;
+            display: inline-block;
+            box-shadow: 0 0 10px var(--nothing-red);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        .uptime-badge {
+            color: var(--text-muted);
+            font-size: 14px;
+            border: 1px dashed var(--border-color);
+            padding: 6px 12px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 24px;
+            position: relative;
+            border-radius: 2px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px dotted var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 38px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 12px 0;
+            color: var(--text-main);
+        }
+
+        .card-sub {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: var(--border-color);
+            margin-top: 16px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--nothing-red);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            background-color: transparent;
+            border: 1px solid var(--text-main);
+            color: var(--text-main);
+            padding: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background-color: var(--text-main);
+            color: var(--bg);
+        }
+
+        button.primary {
+            border-color: var(--nothing-red);
+            color: var(--nothing-red);
+        }
+
+        button.primary:hover {
+            background-color: var(--nothing-red);
+            color: #ffffff;
+        }
+
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        .telemetry-item {
+            border-left: 2px solid var(--border-color);
+            padding-left: 10px;
+        }
     </style>
 </head>
 <body>
-    <h1>🕹️ CHAOS ARCADE<br>HIGH SCORES</h1>
-    <div id="scores">Loading scores...</div>
+    <header>
+        <div class="brand"><span class="red-dot"></span> NOTHING STATION</div>
+        <div class="uptime-badge" id="uptime">UPTIME: 00:00:00</div>
+    </header>
+
+    <div class="container">
+        <!-- Climate Card -->
+        <div class="card">
+            <div>
+                <div class="card-header">
+                    <span>AMBIENT CLIMATE</span>
+                    <span id="temp-unit">°C</span>
+                </div>
+                <div class="card-value" id="temperature">--.-°</div>
+                <div class="card-sub" id="humidity">HUMIDITY: --% RH</div>
+                <div class="card-sub" id="pressure" style="margin-top: 8px; color: #00ff66;">AIR PRESSURE: ---- hPa</div>
+                <div class="card-sub" id="forecast" style="margin-top: 4px; color: var(--nothing-red); font-weight: bold;">FORECAST: NORMAL</div>
+            </div>
+            <div class="btn-group">
+                <button onclick="sendAction('toggle_units')">Swap °C / °F</button>
+            </div>
+        </div>
+
+        <!-- Pomodoro Focus Card -->
+        <div class="card">
+            <div>
+                <div class="card-header">
+                    <span>POMODORO FOCUS</span>
+                    <span id="pomo-state">READY</span>
+                </div>
+                <div class="card-value" id="pomo-time" style="font-size: 54px; text-align: center;">25:00</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="pomo-progress"></div>
+                </div>
+                <div class="card-sub" id="sessions" style="margin-top: 14px;">COMPLETED SESSIONS: 0</div>
+            </div>
+            <div class="btn-group">
+                <button class="primary" onclick="sendAction('toggle_pomo')">Start / Pause</button>
+                <button onclick="sendAction('reset_pomo')">Reset</button>
+            </div>
+        </div>
+
+        <!-- System Diagnostic Card -->
+        <div class="card">
+            <div>
+                <div class="card-header">
+                    <span>SYSTEM TELEMETRY</span>
+                    <span id="active-mode">CLIMATE HUB</span>
+                </div>
+                <div class="telemetry-grid">
+                    <div class="telemetry-item">
+                        <div class="card-sub">FREE RAM</div>
+                        <div style="font-size: 18px; font-weight: bold;" id="ram">--- KB</div>
+                    </div>
+                    <div class="telemetry-item">
+                        <div class="card-sub">WIFI SIGNAL</div>
+                        <div style="font-size: 18px; font-weight: bold;" id="rssi">-- dBm</div>
+                    </div>
+                    <div class="telemetry-item" style="margin-top: 12px;">
+                        <div class="card-sub">KEY TAPS</div>
+                        <div style="font-size: 18px; font-weight: bold;" id="keypresses">0</div>
+                    </div>
+                    <div class="telemetry-item" style="margin-top: 12px;">
+                        <div class="card-sub">DEVICE IP</div>
+                        <div style="font-size: 14px; color: var(--nothing-red); font-weight: bold;" id="ip">CONNECTED</div>
+                    </div>
+                </div>
+            </div>
+            <div class="btn-group">
+                <button onclick="sendAction('cycle_mode')">Cycle Device Screen Mode</button>
+            </div>
+        </div>
+    </div>
 
     <script>
-        fetch('/api/scores')
-            .then(response => response.json())
-            .then(data => {
-                let html = '';
-                html += `<div class="score-card"><div class="game-title">TETRIS</div><div class="score-val">${data.tetris}</div></div>`;
-                html += `<div class="score-card"><div class="game-title">DINO RUN</div><div class="score-val">${data.dino}</div></div>`;
-                document.getElementById('scores').innerHTML = html;
-            })
-            .catch(error => {
-                document.getElementById('scores').innerHTML = 'Error loading scores.';
-            });
+        document.getElementById('ip').textContent = window.location.hostname || "STANDALONE";
+
+        function updateDashboard() {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('temperature').textContent = data.temperature + "°" + data.temp_unit;
+                    document.getElementById('temp-unit').textContent = "°" + data.temp_unit;
+                    document.getElementById('humidity').textContent = "HUMIDITY: " + data.humidity + "% RH";
+                    document.getElementById('pressure').textContent = "AIR PRESSURE: " + data.pressure + " hPa";
+                    document.getElementById('forecast').textContent = "FORECAST: " + data.forecast;
+
+                    document.getElementById('pomo-state').textContent = data.pomo_state;
+                    document.getElementById('pomo-time').textContent = data.pomo_time;
+                    document.getElementById('pomo-progress').style.width = (data.pomo_progress * 100) + "%";
+                    document.getElementById('sessions').textContent = "COMPLETED SESSIONS: " + data.sessions;
+
+                    document.getElementById('active-mode').textContent = data.mode;
+                    document.getElementById('ram').textContent = data.ram_kb + " KB";
+                    document.getElementById('rssi').textContent = data.rssi + " dBm";
+                    document.getElementById('keypresses').textContent = data.keypresses;
+                    document.getElementById('uptime').textContent = "UPTIME: " + data.uptime;
+                })
+                .catch(err => console.log("Failed to sync telemetry:", err));
+        }
+
+        function sendAction(cmd) {
+            fetch('/api/action?cmd=' + cmd)
+                .then(res => res.text())
+                .then(txt => {
+                    console.log("Command executed:", txt);
+                    setTimeout(updateDashboard, 150);
+                });
+        }
+
+        // Auto-poll station every 1 second
+        setInterval(updateDashboard, 1000);
+        updateDashboard();
     </script>
 </body>
 </html>
