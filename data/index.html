@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chaos Arcade</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { background:#111; color:#0f0; font-family:monospace; margin:20px; text-align:center; }
+        h1 { margin-bottom: 30px; }
+        .score-card { background:#222; border:1px solid #0f0; padding:20px; margin:20px auto; max-width: 300px; border-radius: 10px; }
+        .game-title { font-size: 24px; font-weight: bold; margin-bottom: 10px; }
+        .score-val { font-size: 36px; }
+    </style>
+</head>
+<body>
+    <h1>🕹️ CHAOS ARCADE<br>HIGH SCORES</h1>
+    <div id="scores">Loading scores...</div>
+
+    <script>
+        fetch('/api/scores')
+            .then(response => response.json())
+            .then(data => {
+                let html = '';
+                html += `<div class="score-card"><div class="game-title">TETRIS</div><div class="score-val">${data.tetris}</div></div>`;
+                html += `<div class="score-card"><div class="game-title">DINO RUN</div><div class="score-val">${data.dino}</div></div>`;
+                document.getElementById('scores').innerHTML = html;
+            })
+            .catch(error => {
+                document.getElementById('scores').innerHTML = 'Error loading scores.';
+            });
+    </script>
+</body>
+</html>
