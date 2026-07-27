@@ -59,10 +59,22 @@ public:
                     atmosView = (atmosView == VIEW_PRESSURE) ? VIEW_TEMPERATURE : VIEW_PRESSURE;
                     fullRedrawRequired = true;
                 } else if (currentMode == MODE_SYS) {
-                    // Tap right switch in SYSTEM card to instantly cycle through Themes!
+                    // Tap right switch in SYSTEM card to cycle through Themes!
                     themeManager.cycleTheme();
                     fullRedrawRequired = true;
                 }
+                break;
+
+            case EVENT_LEFT_DOUBLE_TAP:
+                // Double tap Left: Instantly toggle Dim Focus blackout mode!
+                dimFocusMode = !dimFocusMode;
+                fullRedrawRequired = true;
+                break;
+
+            case EVENT_RIGHT_DOUBLE_TAP:
+                // Double tap Right: Instantly cycle active Workstation Theme from ANY card!
+                themeManager.cycleTheme();
+                fullRedrawRequired = true;
                 break;
 
             case EVENT_RIGHT_HOLD:

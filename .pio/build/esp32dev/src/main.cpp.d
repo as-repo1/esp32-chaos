@@ -201,7 +201,7 @@
  /home/chaos/.platformio/packages/framework-arduinoespressif32/cores/esp32/esp32-hal.h \
  include/pomodoro_timer.h include/workstation_manager.h \
  include/input_manager.h include/sensors.h include/pomodoro_timer.h \
- include/display_tft.h \
+ include/theme.h include/display_tft.h \
  .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/Adafruit_GFX.h \
  .pio/libdeps/esp32dev/Adafruit\ GFX\ Library/gfxfont.h \
  .pio/libdeps/esp32dev/Adafruit\ BusIO/Adafruit_SPIDevice.h \
@@ -225,4 +225,5 @@
  .pio/libdeps/esp32dev/ESPAsyncWebServer/src/WebHandlerImpl.h \
  .pio/libdeps/esp32dev/ESPAsyncWebServer/src/WebResponseImpl.h \
  /home/chaos/.platformio/packages/framework-arduinoespressif32/cores/esp32/StreamString.h \
- /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src/LittleFS.h
+ /home/chaos/.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src/LittleFS.h \
+ include/theme.h
