@@ -81,7 +81,21 @@ nanodeck/
 
 ## 📅 Changelog
 
-### v2.4.0 — 2026-08-19 (GPIO Bus Telemetry App, 6 Multi-Mode OLED Screens, 8 Developer Palettes & 10-Option Settings)
+### v2.4.0 — 2026-08-19 (13 Watchfaces with Vintage LCDs, GPIO Bus Telemetry App, 6 Multi-Mode OLED Screens & 8 Palettes)
+- **13 Bespoke Clock Faces in `AppClock` (Optimized for Square & Portrait with Zero UI Collisions)**:
+  1. **Modern Cyber Digital**: Large typography (12h/24h), smooth fractional seconds progress bar, full date & live sensor pill.
+  2. **Precision Luxury Analog**: Continuous 60 FPS sub-second sweeping needle with counterweight tail, 12-hour precision ticks, date window & center cap jewel.
+  3. **Aviator Pilot / Cockpit Dial**: Military cockpit dial with 12/3/6/9 numerals, luminous hands & high-visibility orange sweeping seconds.
+  4. **Minimalist Radial Orbit**: Concentric orbiting planetary markers for Hour, Minute, and smooth sub-second with center digital time.
+  5. **Retro Sci-Fi Terminal**: CRT console scanline matrix with DOY, Uptime, Free Heap, NTP sync and sensor readout.
+  6. **Smart Sensor Dashboard**: Dual gauges for Temp/Humidity with live progress bars and Zambretti weather forecast banner.
+  7. **Binary Matrix Cyberpunk**: 3 rows of illuminated binary LEDs with real-time digital time decoder and WiFi RSSI.
+  8. **Typographic Word Clock**: Illuminated matrix lighting up english words ("IT IS HALF PAST TEN O'CLOCK").
+  9. **F-91 Retro Chrono (Square Vintage LCD)**: Iconic resin square bezel, day-of-week matrix (`SU MO TU WE TH FR SA` with highlight box), `WATER 50M RESIST`, `24H/PM`, `ALM/SIG` indicators, sub-second running LCD bar, and `ALARM CHRONO / ILLUMINATOR` legends.
+  10. **World Time Royale (AE-1200 Multi-Display)**: Multi-panel LCD layout with analog radar sub-dial (hour/min hands + sweeping radius), stylized world map continent grid with pulsing home-zone beacon, day/date banner, and recessed digital time.
+  11. **Square 5600 Tactical (Rugged Shock LCD)**: Reinforced corner bumper frame, solar charge meter (`[E ===== F]`), `MULTI-BAND 6`, bold time readout, Zambretti forecast status, and `PROTECTION · SHOCK RESIST 200M`.
+  12. **Vintage Gold Databank**: Segmented amber LCD header (`DATABANK 50`), full uppercase date matrix (`WED 19 AUG 2026`), 7-segment digital time, and 6-cell telemetry matrix (Temp, Hum, Heap, WiFi, Baro, Uptime) in a retro calculator keypad grid.
+  13. **Diver 200M Cushion Bezel**: Square cushion case with rotating 60-minute dive bezel, luminous inverted triangle pip, geometric hour markers (batons and dots), broad-arrow & sword hands, date window at 3 o'clock, and sweeping seconds hand with luminous lollipop.
 - **15th Built-in Application: GPIO Pin Telemetry & Logic Analyzer (`AppGPIO`)**:
   1. **Mode 0 (Pin Logic Matrix)**: 12-Pin live digital logic level grid (`GPIO 34, 35, 36, 39, 25, 26, 32, 33, 21, 22, 18, 23`) with high/low state indicators and live millivolt readings.
   2. **Mode 1 (ADC Voltmeter & Oscilloscope)**: Real-time analog waveform trace with $0\text{--}3.3\text{V}$ voltage calculation, $V_{pp}$ peak-to-peak telemetry, and ADC raw counts ($0\text{--}4095$).
