@@ -1,11 +1,8 @@
 #pragma once
 #include "app_base.h"
 
-
-
 // ── AppMedia ─────────────────────────────────────────────────────────────────
 class AppMedia : public AppBase {
-    uint8_t _theme = 0; // 0 = Cassette, 1 = Vinyl, 2 = Modern
 public:
     void onEnter() override;
     void onButtonLeft(bool isHold) override;
@@ -15,7 +12,7 @@ public:
     const char* getIconChar() override { return "M"; }
     const char* getCategory() override { return "Tools"; }
     const char* getDesc() override { return "Bluetooth Media Remote"; }
-    const char* getOledHint() override { return "< prev  > play  hold< nxt  hold> style"; }
+    const char* getOledHint() override { return "< prev  > play  hold< nxt  hold> vol+"; }
 };
 
 // ── AppVisualizer ────────────────────────────────────────────────────────────

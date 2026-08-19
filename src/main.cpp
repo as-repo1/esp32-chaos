@@ -1,5 +1,5 @@
 /*
- * NanoDeck — main.cpp (v2.0 Optimized)
+ * NanoDeck — main.cpp (v2.1 Bugfix & Concurrency Hardened)
  * High-performance dual-core ESP32 architecture
  * Core 0: Network (WiFi, Async Web Server, WebSocket, HTTP Polling, OTA)
  * Core 1: 60 FPS Sprite Double-Buffered Display, 400kHz Event OLED, Instant Input, Sensor Logging
@@ -32,7 +32,7 @@ SemaphoreHandle_t  g_cfgMtx    = nullptr;
 SemaphoreHandle_t  g_i2cMtx    = nullptr;
 QueueHandle_t      g_btnQueue  = nullptr;
 
-// ── App Registry (12 Apps) ───────────────────────────────────────────────────
+// ── App Registry (14 Apps) ───────────────────────────────────────────────────
 static AppClock       appClock;
 static AppWeather     appWeather;
 static AppGraph       appGraph;
@@ -61,7 +61,9 @@ static volatile NavState g_navState   = NavState::HOME;
 static volatile int8_t   g_currentApp = 0;
 
 static void navigateTo(NavState s, int8_t appIdx = -1) {
-    g_apps[g_currentApp]->onExit();
+    if (g_navState == NavState::IN_APP && g_currentApp >= 0 && g_currentApp < APP_COUNT) {
+        g_apps[g_currentApp]->onExit();
+    }
     if (appIdx >= 0 && appIdx < APP_COUNT) {
         g_currentApp = appIdx;
         g_apps[g_currentApp]->onEnter();
@@ -103,7 +105,7 @@ static void taskSensors(void* /*param*/) {
         if (now - lastRead >= SENSOR_READ_INTERVAL_MS) {
             lastRead = now;
             SensorManager::readSensors(s);
-            if (xSemaphoreTake(g_sensorMtx, pdMS_TO_TICKS(10)) == pdTRUE) {
+            if (g_sensorMtx && xSemaphoreTake(g_sensorMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
                 g_sensor = s;
                 xSemaphoreGive(g_sensorMtx);
             }
@@ -130,9 +132,9 @@ static void taskDisplay(void* /*param*/) {
     for (;;) {
         uint32_t frameStart = millis();
 
-        // 1. Process Button Queue
+        // 1. Process Button Queue (Instant, non-blocking)
         ButtonEvent ev;
-        while (xQueueReceive(g_btnQueue, &ev, 0) == pdTRUE) {
+        while (g_btnQueue && xQueueReceive(g_btnQueue, &ev, 0) == pdTRUE) {
             DisplayManager::handleActivity();
 
             // Global: Both buttons = Back / Quick Settings toggle
@@ -152,14 +154,23 @@ static void taskDisplay(void* /*param*/) {
                 continue;
             }
 
-            // Global: Right Long-Hold = In-App action (e.g. Vol+) or App Drawer toggle
+            // Global: Right Long-Hold = App Action OR Back to Drawer / Home
             if (ev.type == ButtonEvent::RIGHT_LONG) {
                 if (g_navState == NavState::IN_APP) {
-                    g_apps[g_currentApp]->onButtonRight(true);
-                } else if (g_navState != NavState::DRAWER) {
-                    navigateTo(NavState::DRAWER);
-                } else {
+                    // Apps with dedicated long-press action (Pomodoro reset, Media vol+)
+                    if (g_currentApp == 6 || g_currentApp == 9) {
+                        g_apps[g_currentApp]->onButtonRight(true);
+                    } else {
+                        // All other apps: Long right click returns to Drawer
+                        DisplayManager::setDrawerSelection(g_currentApp);
+                        navigateTo(NavState::DRAWER);
+                    }
+                } else if (g_navState == NavState::DRAWER) {
                     navigateTo(NavState::HOME);
+                } else if (g_navState == NavState::QUICK_SETTINGS || g_navState == NavState::ABOUT_MANUAL) {
+                    navigateTo(NavState::HOME);
+                } else {
+                    navigateTo(NavState::DRAWER);
                 }
                 continue;
             }
@@ -195,13 +206,15 @@ static void taskDisplay(void* /*param*/) {
             }
         }
 
-        // 2. Render 60 FPS Double-Buffered Frame
+        // 2. Render 60 FPS Double-Buffered Frame (Sprite + OLED)
         DisplayManager::renderFrame(g_navState, g_apps[g_currentApp], g_currentApp, g_apps, APP_COUNT);
 
         // 3. Cap Frame Time (60 FPS budget = 16ms)
         uint32_t elapsed = millis() - frameStart;
         if (elapsed < DISPLAY_REFRESH_MS) {
             vTaskDelay(pdMS_TO_TICKS(DISPLAY_REFRESH_MS - elapsed));
+        } else {
+            vTaskDelay(1); // Yield CPU to maintain system responsiveness
         }
     }
 }
@@ -218,8 +231,21 @@ static void taskInput(void* /*param*/) {
 // ── Setup & Loop ─────────────────────────────────────────────────────────────
 void setup() {
     Serial.begin(115200);
-    Serial.println("\n[NanoDeck] booting v" NANODECK_VER " (Optimized)");
+    Serial.println("\n[NanoDeck] booting v" NANODECK_VER " (Hardened)");
 
+    // 1. Initialize Global Synchronization Mutexes & Queues
+    g_sensorMtx = xSemaphoreCreateMutex();
+    g_netMtx    = xSemaphoreCreateMutex();
+    g_cfgMtx    = xSemaphoreCreateMutex();
+    g_i2cMtx    = xSemaphoreCreateMutex();
+    g_btnQueue  = xQueueCreate(32, sizeof(ButtonEvent));
+
+    // 2. Initialize Shared I2C Bus with safe hardware timeout
+    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+    Wire.setClock(400000);
+    Wire.setTimeOut(30); // 30ms timeout prevents hardware bus lockup
+
+    // 3. Mount Storage and load configuration
     StorageManager::begin();
     StorageManager::loadConfig(g_cfg);
     // Migrate stale server configs to current defaults
@@ -230,22 +256,13 @@ void setup() {
     }
     g_activeTheme = g_cfg.theme;
 
-    g_sensorMtx = xSemaphoreCreateMutex();
-    g_netMtx    = xSemaphoreCreateMutex();
-    g_cfgMtx    = xSemaphoreCreateMutex();
-    g_i2cMtx    = xSemaphoreCreateMutex();
-    g_btnQueue  = xQueueCreate(16, sizeof(ButtonEvent));
-
-    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-    Wire.setClock(400000);
-
-    // Core 0: Network
+    // 4. Core 0: Network Task
     xTaskCreatePinnedToCore(taskNetwork, "net",  16384, nullptr, TASK_PRIO_NET, nullptr, CORE_NET);
 
-    // Bluetooth BLE Media Remote
+    // 5. Bluetooth BLE Media Remote
     BleMedia::begin();
 
-    // Core 1: Sensors, Display, Input
+    // 6. Core 1: Sensors, Display, Input Tasks
     xTaskCreatePinnedToCore(taskSensors, "sens",  4096, nullptr, TASK_PRIO_SENSOR, nullptr, CORE_DISPLAY);
     xTaskCreatePinnedToCore(taskDisplay, "disp", 12288, nullptr, TASK_PRIO_DISPLAY, nullptr, CORE_DISPLAY);
     xTaskCreatePinnedToCore(taskInput,   "input", 2048, nullptr, TASK_PRIO_INPUT, nullptr, CORE_DISPLAY);

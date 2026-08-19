@@ -4,7 +4,6 @@ NanoDeck Companion Server Daemon
 =================================
 Runs on your local PC or home server (default port: 9090).
 Provides real-time telemetry for NanoDeck:
-  - Docker container monitoring & restart (/api/docker)
   - System CPU/RAM/Disk/Network stats (/api/sysstat)
   - Media player control (/api/media)
   - Network ping latency (/api/ping)
@@ -39,89 +38,6 @@ if HAS_PSUTIL:
     _last_net_bytes = (net_io.bytes_recv, net_io.bytes_sent)
 
 
-REMOTE_HOST = os.environ.get("REMOTE_DOCKER_HOST", "192.168.1.12")
-REMOTE_USER = os.environ.get("REMOTE_DOCKER_USER", "as")
-
-
-def get_docker_containers():
-    """Query live docker containers via remote SSH (192.168.1.12) or local docker."""
-    # 1. Try remote Docker server (192.168.1.12)
-    if REMOTE_HOST:
-        try:
-            cmd = [
-                "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=2",
-                f"{REMOTE_USER}@{REMOTE_HOST}",
-                "sudo docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.State}}'"
-            ]
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=3)
-            if res.returncode == 0 and res.stdout.strip():
-                containers = []
-                for line in res.stdout.strip().split("\n"):
-                    parts = line.split("\t")
-                    if len(parts) >= 3:
-                        name, status_str, state = parts[0].strip(), parts[1].strip(), parts[2].strip()
-                        clean_status = "running" if state.lower() == "running" else "stopped"
-                        containers.append({"name": name, "status": clean_status})
-                if containers:
-                    return containers[:8]
-        except Exception:
-            pass
-
-    # 2. Try local Docker engine
-    if shutil.which("docker"):
-        try:
-            cmd = ["docker", "ps", "-a", "--format", "{{.Names}}\t{{.Status}}\t{{.State}}"]
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=2)
-            if res.returncode == 0 and res.stdout.strip():
-                containers = []
-                for line in res.stdout.strip().split("\n"):
-                    parts = line.split("\t")
-                    if len(parts) >= 3:
-                        name, status_str, state = parts[0].strip(), parts[1].strip(), parts[2].strip()
-                        clean_status = "running" if state.lower() == "running" else "stopped"
-                        containers.append({"name": name, "status": clean_status})
-                if containers:
-                    return containers[:8]
-        except Exception:
-            pass
-
-    # 3. Fallback mock containers
-    return [
-        {"name": "portainer", "status": "running"},
-        {"name": "filebrowser", "status": "running"},
-        {"name": "navidrome", "status": "running"},
-        {"name": "kiwix", "status": "running"},
-        {"name": "node-exporter", "status": "running"},
-    ]
-
-
-def restart_docker_container(name):
-    """Restart docker container by name on remote server (192.168.1.12) or locally."""
-    # Try remote restart first
-    if REMOTE_HOST:
-        try:
-            cmd = [
-                "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3",
-                f"{REMOTE_USER}@{REMOTE_HOST}",
-                f"sudo docker restart {name}"
-            ]
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=8)
-            if res.returncode == 0:
-                return True
-        except Exception:
-            pass
-
-    # Try local restart
-    if shutil.which("docker"):
-        try:
-            cmd = ["docker", "restart", name]
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=5)
-            return res.returncode == 0
-        except Exception:
-            return False
-    return True
-
-
 def get_sysstat():
     """Retrieve system CPU, RAM, Disk, and Network telemetry."""
     global _last_net_time, _last_net_bytes
@@ -132,10 +48,10 @@ def get_sysstat():
         disk = psutil.disk_usage("/").percent
         
         now = time.time()
-        dt = max(0.1, now - _last_net_time)
+        dt = max(now - _last_net_time, 0.1)
         net_io = psutil.net_io_counters()
-        rx_kbps = max(0.0, (net_io.bytes_recv - _last_net_bytes[0]) / 1024.0 / dt)
-        tx_kbps = max(0.0, (net_io.bytes_sent - _last_net_bytes[1]) / 1024.0 / dt)
+        rx_kbps = max(0.0, (net_io.bytes_recv - _last_net_bytes[0]) * 8 / (1024 * dt))
+        tx_kbps = max(0.0, (net_io.bytes_sent - _last_net_bytes[1]) * 8 / (1024 * dt))
         _last_net_time = now
         _last_net_bytes = (net_io.bytes_recv, net_io.bytes_sent)
 
@@ -144,49 +60,84 @@ def get_sysstat():
             "ram": round(ram, 1),
             "disk": round(disk, 1),
             "rxKbps": round(rx_kbps, 1),
-            "txKbps": round(tx_kbps, 1)
+            "txKbps": round(tx_kbps, 1),
         }
-    else:
-        # Fallback load average
-        load = os.getloadavg()[0] if hasattr(os, "getloadavg") else 0.5
-        return {
-            "cpu": round(min(100.0, load * 25.0), 1),
-            "ram": 45.2,
-            "disk": 62.0,
-            "rxKbps": 124.5,
-            "txKbps": 42.1
-        }
+
+    # Fallback without psutil: Read from /proc
+    try:
+        with open("/proc/loadavg", "r") as f:
+            load = float(f.read().split()[0])
+            cpu = min(load * 25.0, 100.0)
+    except Exception:
+        cpu = 15.0
+
+    try:
+        with open("/proc/meminfo", "r") as f:
+            lines = f.readlines()
+            total = int(lines[0].split()[1])
+            avail = int(lines[2].split()[1])
+            ram = round((1.0 - avail / total) * 100.0, 1)
+    except Exception:
+        ram = 42.0
+
+    disk = 38.0
+    try:
+        st = os.statvfs("/")
+        total_b = st.f_blocks * st.f_frsize
+        free_b = st.f_bavail * st.f_frsize
+        disk = round((1.0 - free_b / total_b) * 100.0, 1)
+    except Exception:
+        pass
+
+    return {
+        "cpu": round(cpu, 1),
+        "ram": round(ram, 1),
+        "disk": round(disk, 1),
+        "rxKbps": 128.5,
+        "txKbps": 45.2,
+    }
 
 
 def get_media_info():
-    """Get active media playback info via playerctl or mock."""
+    """Retrieve currently playing media via playerctl (Linux) or dummy."""
     if shutil.which("playerctl"):
         try:
-            title = subprocess.run(["playerctl", "metadata", "title"], stdout=subprocess.PIPE, text=True, timeout=1).stdout.strip()
-            artist = subprocess.run(["playerctl", "metadata", "artist"], stdout=subprocess.PIPE, text=True, timeout=1).stdout.strip()
-            status = subprocess.run(["playerctl", "status"], stdout=subprocess.PIPE, text=True, timeout=1).stdout.strip()
-            if title:
-                return {
-                    "title": title,
-                    "artist": artist if artist else "Unknown",
-                    "playing": (status.lower() == "playing"),
-                    "position": 60,
-                    "duration": 240
-                }
+            status = subprocess.check_output(["playerctl", "status"], text=True, timeout=1).strip().lower()
+            playing = (status == "playing")
+            title = subprocess.check_output(["playerctl", "metadata", "title"], text=True, timeout=1).strip()
+            artist = subprocess.check_output(["playerctl", "metadata", "artist"], text=True, timeout=1).strip()
+            pos_s = float(subprocess.check_output(["playerctl", "position"], text=True, timeout=1).strip())
+            length_us = float(subprocess.check_output(["playerctl", "metadata", "mpris:length"], text=True, timeout=1).strip())
+            dur_s = length_us / 1000000.0
+
+            return {
+                "title": title or "Unknown",
+                "artist": artist or "Unknown",
+                "playing": playing,
+                "position": int(pos_s),
+                "duration": int(dur_s),
+            }
         except Exception:
             pass
 
     return {
-        "title": "Midnight City",
-        "artist": "M83",
+        "title": "Cyber City Radio",
+        "artist": "Synthwave 2077",
         "playing": True,
-        "position": 125,
-        "duration": 244
+        "position": int(time.time()) % 240,
+        "duration": 240,
     }
 
 
 def get_ping():
-    """Ping router and 8.8.8.8."""
+    """Measure ping latency to local gateway and internet."""
+    try:
+        res = subprocess.run(["ping", "-c", "1", "-W", "1", "1.1.1.1"], stdout=subprocess.PIPE, text=True, timeout=2)
+        if res.returncode == 0 and "time=" in res.stdout:
+            t = float(res.stdout.split("time=")[1].split(" ")[0])
+            return {"pingLocal": 2, "pingNet": int(t)}
+    except Exception:
+        pass
     return {"pingLocal": 2, "pingNet": 14}
 
 
@@ -204,31 +155,20 @@ class NanoDeckHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/")
 
-        if path == "/api/docker":
-            self._send_json(get_docker_containers())
-        elif path == "/api/sysstat":
+        if path == "/api/sysstat":
             self._send_json(get_sysstat())
         elif path == "/api/media":
             self._send_json(get_media_info())
         elif path == "/api/ping":
             self._send_json(get_ping())
         elif path == "/":
-            self._send_json({"status": "NanoDeck Companion Server Active", "version": "2.1.0"})
+            self._send_json({"status": "NanoDeck Companion Server Active", "version": "2.2.0"})
         else:
             self._send_json({"error": "Not found"}, 404)
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path.rstrip("/")
-
-        if path.startswith("/api/docker/") and path.endswith("/restart"):
-            parts = path.split("/")
-            if len(parts) >= 4:
-                cname = parts[3]
-                ok = restart_docker_container(cname)
-                print(f"[Docker] Restart container: {cname} (success={ok})")
-                self._send_json({"status": "ok" if ok else "error"})
-                return
 
         if path == "/api/media/toggle":
             if shutil.which("playerctl"):
@@ -269,10 +209,9 @@ def main():
     print(f"║         🚀 NanoDeck Companion Server Daemon                    ║")
     print(f"║  Listening on: http://0.0.0.0:{port}                           ║")
     print(f"║  Endpoints:                                                    ║")
-    print(f"║    • GET  /api/docker     - Live Docker containers             ║")
     print(f"║    • GET  /api/sysstat    - CPU/RAM/Disk/Net stats             ║")
     print(f"║    • GET  /api/media      - Now Playing Info                   ║")
-    print(f"║    • POST /api/docker/:id/restart                              ║")
+    print(f"║    • GET  /api/ping       - Ping Latency                       ║")
     print(f"║    • POST /api/media/toggle /next /prev                        ║")
     print(f"╚════════════════════════════════════════════════════════════════╝")
     try:

@@ -61,34 +61,38 @@ static void registerWebRoutes() {
     });
 
     // Static assets
-    _server.serveStatic("/", SPIFFS, "/www").setDefaultFile("index.html");
+    _server.serveStatic("/www", SPIFFS, "/www");
 
     // REST: GET /api/config
     _server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {
         JsonDocument doc;
-        doc["ssid"]          = g_cfg.ssid;
-        doc["serverIP"]      = g_cfg.serverIP;
-        doc["serverPort"]    = g_cfg.serverPort;
-        doc["serverEnabled"] = g_cfg.serverEnabled;
-        doc["theme"]         = (uint8_t)g_cfg.theme;
-        doc["brightness"]    = g_cfg.brightness;
-        doc["pomWork"]       = g_cfg.pomWorkMin;
-        doc["pomBreak"]      = g_cfg.pomBreakMin;
+        
+        if (xSemaphoreTake(g_cfgMtx, pdMS_TO_TICKS(100)) == pdTRUE) {
+            doc["ssid"]          = g_cfg.ssid;
+            doc["serverIP"]      = g_cfg.serverIP;
+            doc["serverPort"]    = g_cfg.serverPort;
+            doc["serverEnabled"] = g_cfg.serverEnabled;
+            doc["theme"]         = (uint8_t)g_cfg.theme;
+            doc["brightness"]    = g_cfg.brightness;
+            doc["pomWork"]       = g_cfg.pomWorkMin;
+            doc["pomBreak"]      = g_cfg.pomBreakMin;
 
-        JsonArray tArr = doc["tasks"].to<JsonArray>();
-        for (uint8_t i = 0; i < g_cfg.taskCount; i++) {
-            JsonObject t = tArr.add<JsonObject>();
-            t["text"] = g_cfg.tasks[i];
-            t["done"] = g_cfg.taskDone[i];
-        }
+            JsonArray tArr = doc["tasks"].to<JsonArray>();
+            for (uint8_t i = 0; i < g_cfg.taskCount; i++) {
+                JsonObject t = tArr.add<JsonObject>();
+                t["text"] = g_cfg.tasks[i];
+                t["done"] = g_cfg.taskDone[i];
+            }
 
-        JsonArray mArr = doc["macros"].to<JsonArray>();
-        for (uint8_t i = 0; i < 6; i++) {
-            JsonObject m = mArr.add<JsonObject>();
-            m["name"]     = g_cfg.macros[i].name;
-            m["icon"]     = g_cfg.macros[i].icon;
-            m["endpoint"] = g_cfg.macros[i].endpoint;
-            m["active"]   = g_cfg.macros[i].active;
+            JsonArray mArr = doc["macros"].to<JsonArray>();
+            for (uint8_t i = 0; i < 6; i++) {
+                JsonObject m = mArr.add<JsonObject>();
+                m["name"]     = g_cfg.macros[i].name;
+                m["icon"]     = g_cfg.macros[i].icon;
+                m["endpoint"] = g_cfg.macros[i].endpoint;
+                m["active"]   = g_cfg.macros[i].active;
+            }
+            xSemaphoreGive(g_cfgMtx);
         }
 
         String res;
@@ -97,51 +101,57 @@ static void registerWebRoutes() {
     });
 
     // REST: POST /api/config
-    auto onConfigBody = [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t /*index*/, size_t /*total*/) {
+    auto onConfigBody = [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t index, size_t total) {
         JsonDocument doc;
-        DeserializationError err = deserializeJson(doc, data, len);
-        if (err) { req->send(400, "application/json", "{\"error\":\"bad JSON\"}"); return; }
-
-        if (doc["ssid"].is<const char*>()) strlcpy(g_cfg.ssid, doc["ssid"], sizeof(g_cfg.ssid));
-        if (doc["password"].is<const char*>()) strlcpy(g_cfg.password, doc["password"], sizeof(g_cfg.password));
-        if (doc["serverIP"].is<const char*>()) strlcpy(g_cfg.serverIP, doc["serverIP"], sizeof(g_cfg.serverIP));
-        if (doc["serverPort"].is<uint16_t>()) g_cfg.serverPort = doc["serverPort"];
-        if (doc["serverEnabled"].is<bool>()) g_cfg.serverEnabled = doc["serverEnabled"];
-        if (doc["theme"].is<uint8_t>()) {
-            g_cfg.theme = (ThemeId)(uint8_t)doc["theme"];
-            g_activeTheme = g_cfg.theme;
-            DisplayManager::requestOledUpdate();
+        if (deserializeJson(doc, data, len)) {
+            req->send(400, "application/json", "{\"error\":\"bad json\"}");
+            return;
         }
-        if (doc["brightness"].is<uint8_t>()) {
-            g_cfg.brightness = doc["brightness"];
-            DisplayManager::setBrightness(g_cfg.brightness);
-        }
-        if (doc["pomWork"].is<uint16_t>()) g_cfg.pomWorkMin = doc["pomWork"];
-        if (doc["pomBreak"].is<uint16_t>()) g_cfg.pomBreakMin = doc["pomBreak"];
 
-        if (doc["tasks"].is<JsonArray>()) {
-            g_cfg.taskCount = 0;
-            for (JsonObject t : doc["tasks"].as<JsonArray>()) {
-                if (g_cfg.taskCount >= 10) break;
-                strlcpy(g_cfg.tasks[g_cfg.taskCount], t["text"] | "", sizeof(g_cfg.tasks[0]));
-                g_cfg.taskDone[g_cfg.taskCount] = t["done"] | false;
-                g_cfg.taskCount++;
+        if (xSemaphoreTake(g_cfgMtx, pdMS_TO_TICKS(100)) == pdTRUE) {
+            if (doc["ssid"].is<const char*>()) strlcpy(g_cfg.ssid, doc["ssid"], sizeof(g_cfg.ssid));
+            if (doc["password"].is<const char*>()) strlcpy(g_cfg.password, doc["password"], sizeof(g_cfg.password));
+            if (doc["serverIP"].is<const char*>()) strlcpy(g_cfg.serverIP, doc["serverIP"], sizeof(g_cfg.serverIP));
+            if (doc["serverPort"].is<uint16_t>()) g_cfg.serverPort = doc["serverPort"];
+            if (doc["serverEnabled"].is<bool>()) g_cfg.serverEnabled = doc["serverEnabled"];
+            
+            if (doc["theme"].is<uint8_t>()) {
+                g_cfg.theme = (ThemeId)(uint8_t)doc["theme"];
+                g_activeTheme = g_cfg.theme;
             }
-        }
-
-        if (doc["macros"].is<JsonArray>()) {
-            uint8_t i = 0;
-            for (JsonObject m : doc["macros"].as<JsonArray>()) {
-                if (i >= 6) break;
-                strlcpy(g_cfg.macros[i].name, m["name"] | "", sizeof(g_cfg.macros[0].name));
-                strlcpy(g_cfg.macros[i].icon, m["icon"] | "?", sizeof(g_cfg.macros[0].icon));
-                strlcpy(g_cfg.macros[i].endpoint, m["endpoint"] | "", sizeof(g_cfg.macros[0].endpoint));
-                g_cfg.macros[i].active = m["active"] | false;
-                i++;
+            
+            if (doc["brightness"].is<uint8_t>()) {
+                g_cfg.brightness = doc["brightness"];
+                DisplayManager::setBrightness(g_cfg.brightness);
             }
-        }
+            if (doc["pomWork"].is<uint16_t>()) g_cfg.pomWorkMin = doc["pomWork"];
+            if (doc["pomBreak"].is<uint16_t>()) g_cfg.pomBreakMin = doc["pomBreak"];
 
-        StorageManager::saveConfig(g_cfg);
+            if (doc["tasks"].is<JsonArray>()) {
+                g_cfg.taskCount = 0;
+                for (JsonObject t : doc["tasks"].as<JsonArray>()) {
+                    if (g_cfg.taskCount >= 10) break;
+                    strlcpy(g_cfg.tasks[g_cfg.taskCount], t["text"] | "", sizeof(g_cfg.tasks[0]));
+                    g_cfg.taskDone[g_cfg.taskCount] = t["done"] | false;
+                    g_cfg.taskCount++;
+                }
+            }
+
+            if (doc["macros"].is<JsonArray>()) {
+                uint8_t i = 0;
+                for (JsonObject m : doc["macros"].as<JsonArray>()) {
+                    if (i >= 6) break;
+                    strlcpy(g_cfg.macros[i].name, m["name"] | "", sizeof(g_cfg.macros[0].name));
+                    strlcpy(g_cfg.macros[i].icon, m["icon"] | "?", sizeof(g_cfg.macros[0].icon));
+                    strlcpy(g_cfg.macros[i].endpoint, m["endpoint"] | "", sizeof(g_cfg.macros[0].endpoint));
+                    g_cfg.macros[i].active = m["active"] | false;
+                    i++;
+                }
+            }
+
+            StorageManager::saveConfig(g_cfg);
+            xSemaphoreGive(g_cfgMtx);
+        }
         req->send(200, "application/json", "{\"status\":\"ok\"}");
     };
     _server.on("/api/config", HTTP_POST, [](AsyncWebServerRequest* req){}, nullptr, onConfigBody);
@@ -149,14 +159,19 @@ static void registerWebRoutes() {
     // REST: GET /api/sensors
     _server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* req) {
         JsonDocument doc;
-        doc["temp"]      = g_sensor.temperature;
-        doc["humidity"]  = g_sensor.humidity;
-        doc["pressure"]  = g_sensor.pressure;
-        doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
-        doc["trend"]     = g_sensor.trend;
-        String res;
-        serializeJson(doc, res);
-        req->send(200, "application/json", res);
+        
+        if (xSemaphoreTake(g_sensorMtx, pdMS_TO_TICKS(100)) == pdTRUE) {
+            doc["temp"]      = g_sensor.temperature;
+            doc["humidity"]  = g_sensor.humidity;
+            doc["pressure"]  = g_sensor.pressure;
+            doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
+            doc["trend"]     = g_sensor.trend;
+            xSemaphoreGive(g_sensorMtx);
+        }
+        
+        char buf[256];
+        serializeJson(doc, buf, sizeof(buf));
+        req->send(200, "application/json", buf);
     });
 
     // OTA Flash Endpoint
@@ -187,18 +202,31 @@ static void registerWebRoutes() {
         if (t == WS_EVT_CONNECT) {
             // Push initial state
             JsonDocument doc;
-            doc["temp"]      = g_sensor.temperature;
-            doc["humidity"]  = g_sensor.humidity;
-            doc["pressure"]  = g_sensor.pressure;
-            doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
-            doc["trend"]     = g_sensor.trend;
-            doc["cpu"]       = g_sysstat.cpuPercent;
-            doc["ram"]       = g_sysstat.ramPercent;
-            doc["disk"]      = g_sysstat.diskPercent;
-            doc["theme"]     = (uint8_t)g_cfg.theme;
-            String msg;
-            serializeJson(doc, msg);
-            cl->text(msg);
+            
+            if (xSemaphoreTake(g_sensorMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+                doc["temp"]      = g_sensor.temperature;
+                doc["humidity"]  = g_sensor.humidity;
+                doc["pressure"]  = g_sensor.pressure;
+                doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
+                doc["trend"]     = g_sensor.trend;
+                xSemaphoreGive(g_sensorMtx);
+            }
+            
+            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+                doc["cpu"]       = g_sysstat.cpuPercent;
+                doc["ram"]       = g_sysstat.ramPercent;
+                doc["disk"]      = g_sysstat.diskPercent;
+                xSemaphoreGive(g_netMtx);
+            }
+            
+            if (xSemaphoreTake(g_cfgMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+                doc["theme"]     = (uint8_t)g_cfg.theme;
+                xSemaphoreGive(g_cfgMtx);
+            }
+            
+            char buf[512];
+            serializeJson(doc, buf, sizeof(buf));
+            cl->text(buf);
         }
     });
     _server.addHandler(&_ws);
@@ -209,6 +237,7 @@ static void registerWebRoutes() {
 
 void begin() {
     WiFi.mode(WIFI_STA);
+    WiFi.setAutoReconnect(true); // Reconnect if router restarts
     if (g_cfg.ssid[0]) {
         Serial.printf("[WiFi] connecting to %s...\n", g_cfg.ssid);
         WiFi.begin(g_cfg.ssid, g_cfg.password);
@@ -343,18 +372,31 @@ void loop() {
         _lastWsPush = now;
         if (_ws.count() > 0) {
             JsonDocument doc;
-            doc["temp"]      = g_sensor.temperature;
-            doc["humidity"]  = g_sensor.humidity;
-            doc["pressure"]  = g_sensor.pressure;
-            doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
-            doc["trend"]     = g_sensor.trend;
-            doc["cpu"]       = g_sysstat.cpuPercent;
-            doc["ram"]       = g_sysstat.ramPercent;
-            doc["disk"]      = g_sysstat.diskPercent;
-            doc["theme"]     = (uint8_t)g_cfg.theme;
-            String msg;
-            serializeJson(doc, msg);
-            _ws.textAll(msg);
+            
+            if (xSemaphoreTake(g_sensorMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+                doc["temp"]      = g_sensor.temperature;
+                doc["humidity"]  = g_sensor.humidity;
+                doc["pressure"]  = g_sensor.pressure;
+                doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
+                doc["trend"]     = g_sensor.trend;
+                xSemaphoreGive(g_sensorMtx);
+            }
+            
+            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+                doc["cpu"]       = g_sysstat.cpuPercent;
+                doc["ram"]       = g_sysstat.ramPercent;
+                doc["disk"]      = g_sysstat.diskPercent;
+                xSemaphoreGive(g_netMtx);
+            }
+            
+            if (xSemaphoreTake(g_cfgMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+                doc["theme"]     = (uint8_t)g_cfg.theme;
+                xSemaphoreGive(g_cfgMtx);
+            }
+            
+            char buf[512];
+            serializeJson(doc, buf, sizeof(buf));
+            _ws.textAll(buf);
         }
     }
 }

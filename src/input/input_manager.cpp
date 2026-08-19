@@ -3,101 +3,109 @@
 
 namespace InputManager {
 
-struct BtnTracker {
-    bool     prevRaw    = false;
-    bool     pressed    = false;
-    bool     shortFired = false;
-    bool     longFired  = false;
-    bool     absorbed   = false;
-    uint32_t pressedAt  = 0;
-    uint32_t releasedAt = 0;
+struct BtnState {
+    uint8_t  pin;
+    bool     lastRawState   = false;
+    bool     debouncedState = false;
+    uint32_t lastChangeTime = 0;
+
+    bool     isPressed      = false;
+    uint32_t pressedAt      = 0;
+    bool     shortFired     = false;
+    bool     longFired      = false;
+    bool     absorbed       = false;
+
+    BtnState(uint8_t p) : pin(p) {}
 };
 
-static BtnTracker sL, sR;
+static BtnState sL(PIN_SW_LEFT);
+static BtnState sR(PIN_SW_RIGHT);
 
-static inline bool readRaw(uint8_t pin) { return digitalRead(pin) == LOW; }
+static inline bool readRaw(uint8_t pin) {
+    return digitalRead(pin) == LOW;
+}
 
 static inline void emit(ButtonEvent::Type t) {
     ButtonEvent ev{ t };
-    xQueueSend(g_btnQueue, &ev, 0);
+    if (g_btnQueue) {
+        xQueueSend(g_btnQueue, &ev, 0);
+    }
 }
 
-static void processBtn(BtnTracker& s, uint8_t pin, bool isRight) {
-    uint32_t now = millis();
-    bool raw = readRaw(pin);
+static void updateBtn(BtnState& s, bool isRight, uint32_t now) {
+    bool raw = readRaw(s.pin);
+    if (raw != s.lastRawState) {
+        s.lastChangeTime = now;
+        s.lastRawState   = raw;
+    }
 
-    bool rose = (!s.prevRaw && raw);
-    bool fell = (s.prevRaw  && !raw);
-    s.prevRaw = raw;
+    if ((now - s.lastChangeTime) >= (uint32_t)DEBOUNCE_MS) {
+        if (s.debouncedState != raw) {
+            s.debouncedState = raw;
 
-    // Press with debounce
-    if (rose && !s.pressed) {
-        if (now - s.releasedAt >= (uint32_t)DEBOUNCE_MS) {
-            s.pressed    = true;
-            s.pressedAt  = now;
-            s.shortFired = false;
-            s.longFired  = false;
+            if (s.debouncedState) {
+                // Button fell into pressed state (LOW)
+                s.isPressed  = true;
+                s.pressedAt  = now;
+                s.shortFired = false;
+                s.longFired  = false;
+                s.absorbed   = false;
+            } else {
+                // Button rose to released state (HIGH)
+                if (s.isPressed) {
+                    s.isPressed = false;
+                    if (!s.absorbed) {
+                        if (isRight) {
+                            if (!s.longFired) emit(ButtonEvent::RIGHT_SINGLE);
+                        } else {
+                            if (!s.shortFired) emit(ButtonEvent::LEFT_SINGLE);
+                        }
+                    }
+                    s.absorbed = false;
+                }
+            }
         }
     }
 
-    // Hold checks while pressed
-    if (s.pressed && !s.absorbed) {
+    // Active hold checks while debounced pressed
+    if (s.isPressed && !s.absorbed) {
         uint32_t held = now - s.pressedAt;
-
         if (isRight) {
-            // Right button: Long hold -> App Drawer
             if (!s.longFired && held >= (uint32_t)LONG_PRESS_MS) {
                 s.longFired = true;
                 emit(ButtonEvent::RIGHT_LONG);
             }
         } else {
-            // Left button: Short hold -> Back / Previous
             if (!s.shortFired && held >= (uint32_t)SHORT_HOLD_MS) {
                 s.shortFired = true;
                 emit(ButtonEvent::LEFT_HOLD);
             }
         }
     }
-
-    // Release: Instant-trigger single tap if no hold/absorption occurred
-    if (fell && s.pressed) {
-        s.pressed    = false;
-        s.releasedAt = now;
-
-        if (!s.absorbed) {
-            if (isRight) {
-                if (!s.longFired) emit(ButtonEvent::RIGHT_SINGLE);
-            } else {
-                if (!s.shortFired) emit(ButtonEvent::LEFT_SINGLE);
-            }
-        }
-        s.absorbed = false;
-    }
 }
 
 void begin() {
     pinMode(PIN_SW_LEFT,  INPUT_PULLUP);
     pinMode(PIN_SW_RIGHT, INPUT_PULLUP);
-    uint32_t t = millis() - DEBOUNCE_MS - 1;
-    sL.releasedAt = sR.releasedAt = t;
 }
 
 void update() {
     uint32_t now = millis();
+
+    // Simultaneous BOTH detection
     bool rawL = readRaw(PIN_SW_LEFT);
     bool rawR = readRaw(PIN_SW_RIGHT);
 
     static uint32_t bothStart = 0;
     static bool     bothFired = false;
 
-    // Simultaneous BOTH detection
     if (rawL && rawR) {
         if (bothStart == 0) bothStart = now;
         if (!bothFired && (now - bothStart >= (uint32_t)BOTH_PRESS_MS)) {
-            bothFired = true;
-            emit(ButtonEvent::BOTH);
+            bothFired   = true;
             sL.absorbed = true;
             sR.absorbed = true;
+            emit(ButtonEvent::BOTH);
         }
     } else {
         if (!rawL && !rawR) {
@@ -106,8 +114,8 @@ void update() {
         }
     }
 
-    processBtn(sL, PIN_SW_LEFT,  false);
-    processBtn(sR, PIN_SW_RIGHT, true);
+    updateBtn(sL, false, now);
+    updateBtn(sR, true,  now);
 }
 
 } // namespace InputManager

@@ -33,25 +33,19 @@ namespace SensorManager {
 
 void begin() {
     _dht.begin();
-    bool found = false;
-    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
-        found = _bmp.begin(0x76) || _bmp.begin(0x77);
-        xSemaphoreGive(g_i2cMtx);
-    }
-    
-    if (found) {
-        _bmpOk = true;
-        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, pdMS_TO_TICKS(100)) == pdTRUE) {
+        if (_bmp.begin(0x76) || _bmp.begin(0x77)) {
+            _bmpOk = true;
             _bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,
                              Adafruit_BMP280::SAMPLING_X2,
                              Adafruit_BMP280::SAMPLING_X16,
                              Adafruit_BMP280::FILTER_X16,
                              Adafruit_BMP280::STANDBY_MS_500);
-            xSemaphoreGive(g_i2cMtx);
+            Serial.println("[BMP280] initialized");
+        } else {
+            Serial.println("[BMP280] sensor not found");
         }
-        Serial.println("[BMP280] initialized");
-    } else {
-        Serial.println("[BMP280] sensor not found");
+        xSemaphoreGive(g_i2cMtx);
     }
 }
 
@@ -89,12 +83,22 @@ bool readSensors(SensorData& out) {
     if (!std::isnan(h)) out.humidity    = h;
 
     if (_bmpOk) {
-        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
-            out.pressure = _bmp.readPressure() / 100.0f; // Pa to hPa
-            out.altitude = _bmp.readAltitude(1013.25f);
+        float press = 1013.25f;
+        float alt = 0.0f;
+        bool readOk = false;
+
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
+            press = _bmp.readPressure() / 100.0f; // Pa to hPa
+            alt = _bmp.readAltitude(1013.25f);
             xSemaphoreGive(g_i2cMtx);
+            readOk = true;
         }
-        out.zambretti = calcZambretti(out.pressure, out.trend);
+
+        if (readOk) {
+            out.pressure = press;
+            out.altitude = alt;
+            out.zambretti = calcZambretti(out.pressure, out.trend);
+        }
     } else {
         out.pressure = 1013.25f;
         out.altitude = 0.0f;
@@ -159,7 +163,12 @@ uint16_t readWeatherLog(WeatherSample* out, uint16_t maxSamples) {
 
     WLogMeta meta = {0, 0};
     File mf = SPIFFS.open("/wlog_meta.bin", "r");
-    if (mf) { mf.read((uint8_t*)&meta, sizeof(meta)); mf.close(); }
+    if (mf) {
+        if (mf.read((uint8_t*)&meta, sizeof(meta)) != sizeof(meta)) {
+            meta = {0, 0};
+        }
+        mf.close();
+    }
 
     uint16_t toRead = (meta.count < maxSamples) ? meta.count : maxSamples;
     if (toRead == 0) return 0;

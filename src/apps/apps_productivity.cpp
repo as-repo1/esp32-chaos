@@ -218,7 +218,7 @@ void AppAlarm::onButtonRight(bool isLong) {
 void AppAlarm::checkAlarm() {
     if (!g_cfg.alarm.enabled) return;
     struct tm ti;
-    if (!getLocalTime(&ti)) return;
+    if (!getLocalTime(&ti, 0)) return;
 
     static bool  _alarmFired = false;
     static int   _alarmLastMin = -1;
@@ -265,7 +265,7 @@ void AppAlarm::renderTFT(TFT_eSprite& spr) {
     spr.drawString(g_cfg.alarm.enabled ? "ACTIVE (ON)" : "DISABLED (OFF)", 56, 92);
 
     struct tm ti;
-    if (getLocalTime(&ti)) {
+    if (getLocalTime(&ti, 0)) {
         char cur[24];
         snprintf(cur, sizeof(cur), "Now: %02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
         spr.setTextColor(T.dim);

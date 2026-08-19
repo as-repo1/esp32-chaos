@@ -35,7 +35,7 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
     DisplayManager::drawHeader(hdr);
 
     struct tm ti;
-    if (!getLocalTime(&ti)) {
+    if (!getLocalTime(&ti, 0)) {
         spr.setTextSize(2);
         spr.setTextColor(T.dim);
         spr.drawString("NTP Sync...", 16, 60);
@@ -808,14 +808,16 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
 // AppWeather
 // ══════════════════════════════════════════════════════════════════════════════
 void AppWeather::onButtonLeft(bool isHold) {
-    if (isHold) _theme = (_theme - 1 + THEME_COUNT) % THEME_COUNT;
-    else        _theme = (_theme + 1) % THEME_COUNT;
+    if (isHold) _theme = (_theme + 4) % 5;
+    else        _theme = (_theme + 1) % 5;
+    const char* themeNames[5] = { "Cyber Dashboard", "Sky Scene", "Analog Dials", "Retro Terminal", "Modern Minimal" };
+    DisplayManager::showToast(themeNames[_theme % 5]);
 }
 
 void AppWeather::onButtonRight(bool isLong) {
-    _theme = (_theme + 1) % THEME_COUNT;
-    const char* themeNames[] = { "Cyber Dashboard", "Sky Scene", "Analog Dials", "Retro Terminal", "Modern Minimal" };
-    DisplayManager::showToast(themeNames[_theme]);
+    _theme = (_theme + 1) % 5;
+    const char* themeNames[5] = { "Cyber Dashboard", "Sky Scene", "Analog Dials", "Retro Terminal", "Modern Minimal" };
+    DisplayManager::showToast(themeNames[_theme % 5]);
 }
 
 void AppWeather::renderTFT(TFT_eSprite& spr) {
@@ -1070,10 +1072,10 @@ void AppWeather::renderTFT(TFT_eSprite& spr) {
         DisplayManager::drawScrollingText(fc, 8, 124, TFT_W - 16, T.primary, 1);
     }
 
-    // Page indicator dots at bottom
-    for (uint8_t i = 0; i < THEME_COUNT; i++) {
+    // Page indicator dots at bottom (5 themes)
+    for (uint8_t i = 0; i < 5; i++) {
         uint16_t c = (i == _theme) ? T.primary : T.dim;
-        spr.fillCircle(TFT_W / 2 - (THEME_COUNT * 8) / 2 + i * 8 + 4, TFT_H - 8, 2, c);
+        spr.fillCircle(TFT_W / 2 - (5 * 8) / 2 + i * 8 + 4, TFT_H - 8, 2, c);
     }
 }
 
@@ -1536,7 +1538,7 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
                 strlcpy(val, ICON_STYLE_NAMES[g_cfg.iconStyle], sizeof(val));
                 valCol = T.primary;
             } else if (i == 3) {
-                strlcpy(val, OLED_MODE_NAMES[g_cfg.oledMode % 6], sizeof(val));
+                strlcpy(val, OLED_MODE_NAMES[g_cfg.oledMode % OLED_MODE_COUNT], sizeof(val));
                 valCol = T.accent;
             } else if (i == 4) {
                 strlcpy(val, g_cfg.tempUnitF ? "[°F]" : "[°C]", sizeof(val));
@@ -1621,6 +1623,6 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
 
         spr.setTextColor(T.dim);
         spr.setTextSize(1);
-        spr.drawString("< roll  > toggle  hold:back", 4, TFT_H - 10);
+        spr.drawString("< roll  > toggle  BB:exit", 6, TFT_H - 10);
     }
 }

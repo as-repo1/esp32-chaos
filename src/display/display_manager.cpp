@@ -133,8 +133,8 @@ void begin() {
     setBrightness(g_cfg.brightness);
     #endif
 
-    // 3. Initialize OLED
-    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+    // 3. Initialize Fast 400kHz OLED
+    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, pdMS_TO_TICKS(100)) == pdTRUE) {
         if (_oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
             _oled.clearDisplay();
             _oled.setTextColor(SSD1306_WHITE);
@@ -173,40 +173,101 @@ void showToast(const char* msg, uint32_t durMs) {
 }
 
 void showBoot() {
-    const char* phases[] = { "Mounting SPIFFS...", "Loading Config...", "Init Sensors...", "Connecting WiFi...", "Ready!" };
-    for (int p = 0; p < 5; p++) {
-        _spr.fillSprite(THEMES[THEME_CYBERPUNK].bg);
+    const ThemePalette& T = THEMES[THEME_CYBERPUNK];
 
-        // Neon Logo
-        _spr.setTextSize(2);
-        _spr.setTextColor(THEMES[THEME_CYBERPUNK].primary);
-        _spr.drawString("NANODECK", 16, 28);
-        _spr.setTextSize(1);
-        _spr.setTextColor(THEMES[THEME_CYBERPUNK].secondary);
-        _spr.drawString("v" NANODECK_VER " dual-core", 22, 50);
-
-        // Progress Bar
-        drawProgressBar(14, 80, TFT_W - 28, 10, (p + 1) / 5.0f, THEMES[THEME_CYBERPUNK].primary);
-
-        _spr.setTextColor(THEMES[THEME_CYBERPUNK].dim);
-        _spr.drawString(phases[p], 14, 100);
-
-        _spr.pushSprite(0, 0);
-
+    // OLED simple boot
+    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
         _oled.clearDisplay();
         _oled.setCursor(0, 16);
         _oled.setTextSize(2);
         _oled.print("NanoDeck");
-        _oled.setTextSize(1);
-        _oled.setCursor(0, 36);
-        _oled.print(phases[p]);
-        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
-            _oled.display();
-            xSemaphoreGive(g_i2cMtx);
-        }
-
-        delay(160);
+        _oled.display();
+        xSemaphoreGive(g_i2cMtx);
     }
+
+    const char* lines[] = {
+        "> INIT CORE_0...",
+        "> INIT CORE_1...",
+        "> MOUNT SPIFFS...",
+        "> VFS READY.",
+        "> SYS_TICK: 100HZ",
+        "> WIFI_MODE: STA",
+        "> MEM_CHECK: OK"
+    };
+    
+    // 1. Terminal-like print
+    for (int i = 0; i < 7; i++) {
+        _spr.fillSprite(T.bg);
+        
+        // Draw logo at top
+        _spr.setTextSize(2);
+        _spr.setTextColor(T.primary);
+        _spr.drawString("NANO", 16, 20);
+        _spr.setTextColor(T.secondary);
+        _spr.drawString("DECK", 64, 20);
+        
+        _spr.setTextSize(1);
+        _spr.setTextColor(T.dim);
+        
+        // Draw previous lines
+        for (int j = 0; j <= i; j++) {
+            _spr.drawString(lines[j], 10, 56 + (j * 10));
+        }
+        
+        _spr.pushSprite(0, 0);
+        delay(60 + (rand() % 60)); // Random terminal delay
+    }
+    
+    // 2. Glitch effect on Logo
+    for (int g = 0; g < 6; g++) {
+        _spr.fillSprite(T.bg);
+        
+        int xOff = (rand() % 7) - 3; // -3 to +3
+        int yOff = (rand() % 5) - 2; // -2 to +2
+        
+        _spr.setTextSize(2);
+        _spr.setTextColor((g % 2 == 0) ? T.primary : T.accent);
+        _spr.drawString("NANO", 16 + xOff, 20 + yOff);
+        _spr.setTextColor((g % 2 == 0) ? T.secondary : RGB565(255,255,255));
+        _spr.drawString("DECK", 64 - xOff, 20 - yOff);
+        
+        _spr.setTextSize(1);
+        _spr.setTextColor(T.dim);
+        for (int j = 0; j < 7; j++) {
+            _spr.drawString(lines[j], 10, 56 + (j * 10));
+        }
+        
+        // Glitch horizontal lines across logo
+        _spr.drawFastHLine(0, 20 + (rand()%16), TFT_W, T.primary);
+        _spr.drawFastHLine(0, 20 + (rand()%16), TFT_W, T.secondary);
+        
+        _spr.pushSprite(0, 0);
+        delay(40);
+    }
+    
+    // 3. Final clean frame with progress bar
+    for (int p = 0; p <= 10; p++) {
+        _spr.fillSprite(T.bg);
+        
+        _spr.setTextSize(2);
+        _spr.setTextColor(T.primary);
+        _spr.drawString("NANO", 16, 20);
+        _spr.setTextColor(T.secondary);
+        _spr.drawString("DECK", 64, 20);
+        
+        _spr.setTextSize(1);
+        _spr.setTextColor(T.dim);
+        for (int j = 0; j < 7; j++) {
+            _spr.drawString(lines[j], 10, 56 + (j * 10));
+        }
+        
+        drawProgressBar(14, 136, 100, 8, p / 10.0f, T.accent);
+        
+        _spr.pushSprite(0, 0);
+        delay(25);
+    }
+    
+    delay(200);
 }
 
 // ── Common Sprite Drawing Helpers ────────────────────────────────────────────
@@ -264,7 +325,7 @@ static void renderHomeScreen() {
     drawHeader("NanoDeck");
 
     struct tm ti;
-    bool hasTime = getLocalTime(&ti);
+    bool hasTime = getLocalTime(&ti, 0);
 
     if (_homeWidgetIdx == 0) {
         if (hasTime) {
@@ -1254,7 +1315,7 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
 
     // If stealth mode and no active toast, turn OLED completely off
     if (g_cfg.oledMode == OLED_MODE_OFF && !(millis() < _toastExpires && _toastMsg[0])) {
-        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
             _oled.display();
             xSemaphoreGive(g_i2cMtx);
         }
@@ -1277,7 +1338,7 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
         _oled.setTextSize(1);
         _oled.setCursor(0, 52);
         _oled.print("~~~~~~~~~~~~~~~~~~~~~");
-        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
             _oled.display();
             xSemaphoreGive(g_i2cMtx);
         }
@@ -1285,7 +1346,7 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
     }
 
     struct tm ti;
-    bool hasTime = getLocalTime(&ti);
+    bool hasTime = getLocalTime(&ti, 0);
 
     if (g_cfg.oledMode == OLED_MODE_CLOCK) {
         // ── OLED Mode 1: Live Digital Clock & Environmental Mini Dashboard ──
@@ -1558,6 +1619,8 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
             char ipBuf[28];
             snprintf(ipBuf, sizeof(ipBuf), "IP: %s", WiFi.localIP().toString().c_str());
             _oled.print(ipBuf);
+        } else if (WiFi.getMode() == WIFI_AP || WiFi.getMode() == WIFI_AP_STA) {
+            _oled.print("AP: NanoDeck-Setup");
         } else {
             _oled.print("WiFi: Connecting...");
         }
@@ -1571,7 +1634,8 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
             _oled.print("Server: OFF");
         }
     }
-    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+
+    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, pdMS_TO_TICKS(50)) == pdTRUE) {
         _oled.display();
         xSemaphoreGive(g_i2cMtx);
     }
@@ -1610,7 +1674,7 @@ void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBa
     }
 
     struct tm ti;
-    uint32_t sec = getLocalTime(&ti) ? ti.tm_sec : (millis() / 1000);
+    uint32_t sec = getLocalTime(&ti, 0) ? ti.tm_sec : (millis() / 1000);
     if (_oledNeedsRedraw || (sec != _lastOledSec) || (g_sensor.updatedAt != _lastOledSensor)) {
         _lastOledSec = sec;
         _lastOledSensor = g_sensor.updatedAt;

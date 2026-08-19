@@ -170,8 +170,8 @@ enum OledMode : uint8_t {
 
 struct AppConfig {
     // WiFi
-    char ssid[32]       = "";
-    char password[64]   = "";
+    char ssid[32]       = "Airtel_a204";
+    char password[64]   = "rahulkhanki";
     // Local server
     char serverIP[24]   = "192.168.1.12";
     uint16_t serverPort = 9090;
@@ -200,8 +200,8 @@ struct AppConfig {
     char ntpServer[48]   = "pool.ntp.org";
     int8_t tzOffsetH     = 5;
     uint8_t tzOffsetM    = 30;
-    // App Drawer Visibility Mask (15 apps, bit 0..14, default 0x7FFF all visible)
-    uint16_t appVisibleMask = 0x7FFF;
+    // App Drawer Visibility Mask (14 apps, bit 0..13, default 0x3FFF all visible)
+    uint16_t appVisibleMask = 0x3FFF;
 };
 
 // ── Global state (owned by respective tasks, shared via mutex) ───────────────
@@ -209,7 +209,6 @@ extern SensorData   g_sensor;
 extern SystemStats  g_sysstat;
 extern MediaInfo    g_media;
 extern NetStats     g_net;
-
 extern AppConfig    g_cfg;
 
 // Mutexes
