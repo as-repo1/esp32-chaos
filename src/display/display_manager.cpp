@@ -460,16 +460,21 @@ static float _rollerAnimY = 0.0f;
 static void renderDrawer(AppBase** apps, uint8_t appCount) {
     const ThemePalette& T = theme();
 
-    static const char* APP_NAMES[] = {
-        "CLOCK", "WEATHER", "GRAPH", "NETWORK", "SYSSTAT", "TIMER",
-        "TASKS", "ALARM", "DOCKER", "MEDIA", "KEYS", "QUOTES"
-    };
+    uint8_t visibleIndices[16];
+    uint8_t visibleCount = 0;
+    for (uint8_t i = 0; i < appCount; i++) {
+        if ((g_cfg.appVisibleMask & (1 << i)) != 0) {
+            visibleIndices[visibleCount++] = i;
+        }
+    }
+    if (visibleCount == 0) {
+        visibleIndices[0] = 0;
+        visibleIndices[1] = 5;
+        visibleCount = 2;
+    }
 
-    static const char* APP_BADGES[] = {
-        "5 Watchfaces", "Live Sensors", "48h History", "WiFi Station",
-        "Dual-Core Stats", "Focus & Break", "Checklist", "Daily Alarm",
-        "Containers", "BT Remote", "Hotkeys", "Inspirations"
-    };
+    if (_drawerSel >= visibleCount) _drawerSel = 0;
+    uint8_t currentRealIdx = visibleIndices[_drawerSel];
 
     // ── 1. Top Hero Showcase Card (y = 2 .. 84) ──────────────────────────────
     const int16_t heroX = 4;
@@ -481,60 +486,55 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
     _spr.drawRoundRect(heroX, heroY, heroW, heroH, 4, T.primary);
     _spr.drawRoundRect(heroX + 1, heroY + 1, heroW - 2, heroH - 2, 3, T.secondary);
 
-    if (_drawerSel < appCount) {
-        const char* cat = apps[_drawerSel]->getCategory();
-        uint16_t catColor = T.primary;
-        if (strcmp(cat, "Productivity") == 0) catColor = T.secondary;
-        else if (strcmp(cat, "Tools") == 0)   catColor = T.accent;
+    const char* cat = apps[currentRealIdx]->getCategory();
+    uint16_t catColor = T.primary;
+    if (strcmp(cat, "Productivity") == 0) catColor = T.secondary;
+    else if (strcmp(cat, "Tools") == 0)   catColor = T.accent;
 
-        // Top Header: Category Tag + Index Indicator
-        char catTag[20];
-        snprintf(catTag, sizeof(catTag), "[%s]", cat);
-        _spr.setTextSize(1);
-        _spr.setTextColor(catColor);
-        _spr.drawString(catTag, heroX + 6, heroY + 6);
+    // Top Header: Category Tag + Index Indicator
+    char catTag[20];
+    snprintf(catTag, sizeof(catTag), "[%s]", cat);
+    _spr.setTextSize(1);
+    _spr.setTextColor(catColor);
+    _spr.drawString(catTag, heroX + 6, heroY + 6);
 
-        char idxBuf[12];
-        snprintf(idxBuf, sizeof(idxBuf), "%02d/%02d", _drawerSel + 1, appCount);
-        _spr.setTextColor(T.secondary);
-        _spr.drawString(idxBuf, heroX + heroW - 6 - strlen(idxBuf) * 6, heroY + 6);
+    char idxBuf[12];
+    snprintf(idxBuf, sizeof(idxBuf), "%02d/%02d", _drawerSel + 1, visibleCount);
+    _spr.setTextColor(T.secondary);
+    _spr.drawString(idxBuf, heroX + heroW - 6 - strlen(idxBuf) * 6, heroY + 6);
 
-        // Big Neon Cyberpunk Vector Logo
-        drawBigAppLogo(_spr, heroX + 26, heroY + 44, _drawerSel, T.primary, T.secondary);
+    // Big Neon Cyberpunk Vector Logo matching currentRealIdx
+    drawBigAppLogo(_spr, heroX + 26, heroY + 44, currentRealIdx, T.primary, T.secondary);
 
-        // Right side: Bold App Title & Subtitle Badge
-        _spr.setTextSize(1);
-        _spr.setTextColor(T.text);
-        const char* selName = (_drawerSel < 12) ? APP_NAMES[_drawerSel] : apps[_drawerSel]->getTitle();
-        _spr.drawString(selName, heroX + 50, heroY + 34);
+    // Right side: App Title & Subtitle Badge dynamically from the app
+    _spr.setTextSize(1);
+    _spr.setTextColor(T.text);
+    _spr.drawString(apps[currentRealIdx]->getTitle(), heroX + 50, heroY + 34);
 
-        const char* badge = (_drawerSel < 12) ? APP_BADGES[_drawerSel] : apps[_drawerSel]->getDesc();
-        _spr.setTextColor(catColor);
-        _spr.drawString(badge, heroX + 50, heroY + 48);
+    _spr.setTextColor(catColor);
+    _spr.drawString(apps[currentRealIdx]->getDesc(), heroX + 50, heroY + 48);
 
-        // Subtitle / Hint
-        _spr.setTextColor(T.dim);
-        _spr.drawString("> Launch", heroX + 50, heroY + 62);
-    }
+    // Subtitle / Hint
+    _spr.setTextColor(T.dim);
+    _spr.drawString("> Launch", heroX + 50, heroY + 62);
 
     // ── 2. Linear Position Track & Progress Bar (y = 87 .. 91) ───────────────
     _spr.drawFastHLine(4, 87, TFT_W - 8, T.dim);
-    float progPct = (appCount > 1) ? (float)_drawerSel / (appCount - 1) : 0.0f;
+    float progPct = (visibleCount > 1) ? (float)_drawerSel / (visibleCount - 1) : 0.0f;
     int16_t trackW = TFT_W - 8;
-    int16_t thumbW = trackW / appCount;
+    int16_t thumbW = max((int16_t)6, (int16_t)(trackW / visibleCount));
     int16_t thumbX = 4 + (int16_t)(progPct * (trackW - thumbW));
     _spr.fillRect(thumbX, 86, thumbW, 3, T.secondary);
 
     // ── 3. Bottom iPod-Style Vertical Roller Wheel (y = 93 .. 158) ───────────
     const float rowH = 21.0f;
     float targetRollerY = _drawerSel * rowH;
-    // Elastic spring easing
     _rollerAnimY += (targetRollerY - _rollerAnimY) * 0.32f;
     if (fabsf(targetRollerY - _rollerAnimY) < 0.1f) _rollerAnimY = targetRollerY;
 
     const int16_t rollerCenterY = 124; // Center slot for the selected item
 
-    for (int8_t i = 0; i < appCount; i++) {
+    for (int8_t i = 0; i < visibleCount; i++) {
         float itemY = rollerCenterY + (i * rowH - _rollerAnimY);
         int16_t y = (int16_t)itemY;
 
@@ -543,12 +543,13 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
         float distFromCenter = fabsf(itemY - rollerCenterY);
         bool isCurrent = (distFromCenter < 11.0f);
 
-        const char* name = (i < 12) ? APP_NAMES[i] : apps[i]->getTitle();
-        const char* cat = apps[i]->getCategory();
+        uint8_t realIdx = visibleIndices[i];
+        const char* name = apps[realIdx]->getTitle();
+        const char* itemCat = apps[realIdx]->getCategory();
 
-        uint16_t catColor = T.primary;
-        if (strcmp(cat, "Productivity") == 0) catColor = T.secondary;
-        else if (strcmp(cat, "Tools") == 0)   catColor = T.accent;
+        uint16_t itemCatColor = T.primary;
+        if (strcmp(itemCat, "Productivity") == 0) itemCatColor = T.secondary;
+        else if (strcmp(itemCat, "Tools") == 0)   itemCatColor = T.accent;
 
         if (isCurrent) {
             // Selected Active Row: Highlighted Glowing Pill
@@ -561,7 +562,7 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
             _spr.drawString(name, 20, y - 4);
 
             _spr.setTextColor(T.bg);
-            _spr.drawString(cat, TFT_W - 10 - strlen(cat) * 6, y - 4);
+            _spr.drawString(itemCat, TFT_W - 10 - strlen(itemCat) * 6, y - 4);
 
         } else {
             // Adjacent Roller Slots: Receded Curvature
@@ -869,14 +870,28 @@ void onHomeButton(const ButtonEvent& ev) {
 }
 
 int8_t onDrawerButton(const ButtonEvent& ev, uint8_t appCount) {
+    uint8_t visibleIndices[16];
+    uint8_t visibleCount = 0;
+    for (uint8_t i = 0; i < appCount; i++) {
+        if ((g_cfg.appVisibleMask & (1 << i)) != 0) {
+            visibleIndices[visibleCount++] = i;
+        }
+    }
+    if (visibleCount == 0) {
+        visibleIndices[0] = 0;
+        visibleIndices[1] = 5;
+        visibleCount = 2;
+    }
+
     if (ev.type == ButtonEvent::LEFT_SINGLE) {
-        _drawerSel = (_drawerSel + 1) % appCount;
+        _drawerSel = (_drawerSel + 1) % visibleCount;
         _oledNeedsRedraw = true;
     } else if (ev.type == ButtonEvent::LEFT_HOLD) {
-        _drawerSel = (_drawerSel - 1 + appCount) % appCount;
+        _drawerSel = (_drawerSel - 1 + visibleCount) % visibleCount;
         _oledNeedsRedraw = true;
     } else if (ev.type == ButtonEvent::RIGHT_SINGLE) {
-        return _drawerSel;
+        if (_drawerSel >= visibleCount) _drawerSel = 0;
+        return visibleIndices[_drawerSel];
     }
     return -1;
 }

@@ -68,7 +68,9 @@ public:
 
 // ── AppSettings ─────────────────────────────────────────────────────────────
 class AppSettings : public AppBase {
-    int8_t _sel = 0; // 0=Theme, 1=Brightness, 2=Local Srv, 3=Info
+    int8_t _mode   = 0; // 0=Main Settings, 1=Menu Apps Visibility Editor
+    int8_t _sel    = 0; // 0=Theme, 1=Brightness, 2=Local Srv, 3=Menu Apps, 4=Info
+    int8_t _appSel = 0; // 0..12 (13 apps)
 public:
     void onButtonLeft(bool isHold) override;
     void onButtonRight(bool isLong) override;
@@ -76,5 +78,5 @@ public:
     const char* getTitle() override { return "Settings"; }
     const char* getIconChar() override { return "⚙"; }
     const char* getCategory() override { return "System"; }
-    const char* getDesc() override { return "Theme, Brightness & Server"; }
+    const char* getDesc() override { return "Theme, Apps & Server"; }
 };

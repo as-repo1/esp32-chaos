@@ -42,6 +42,7 @@ bool loadConfig(AppConfig& cfg) {
     if (doc["brightness"].is<uint8_t>()) cfg.brightness = doc["brightness"];
     if (doc["pomWork"].is<uint16_t>()) cfg.pomWorkMin = doc["pomWork"];
     if (doc["pomBreak"].is<uint16_t>()) cfg.pomBreakMin = doc["pomBreak"];
+    if (doc["appVisibleMask"].is<uint16_t>()) cfg.appVisibleMask = doc["appVisibleMask"];
 
     if (doc["tasks"].is<JsonArray>()) {
         cfg.taskCount = 0;
@@ -90,6 +91,7 @@ bool saveConfig(const AppConfig& cfg) {
     doc["brightness"] = cfg.brightness;
     doc["pomWork"] = cfg.pomWorkMin;
     doc["pomBreak"] = cfg.pomBreakMin;
+    doc["appVisibleMask"] = cfg.appVisibleMask;
 
     JsonArray tArr = doc["tasks"].to<JsonArray>();
     for (uint8_t i = 0; i < cfg.taskCount; i++) {

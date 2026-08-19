@@ -599,84 +599,180 @@ void AppSysstat::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 // AppSettings
 // ══════════════════════════════════════════════════════════════════════════════
+static const char* ALL_APP_NAMES[13] = {
+    "Clock", "Weather", "Graph", "Network", "System",
+    "Settings", "Pomodoro", "Notepad", "Alarm",
+    "Docker", "Media", "Macros", "Quotes"
+};
+
 void AppSettings::onButtonLeft(bool isHold) {
-    if (isHold) _sel = (_sel - 1 + 4) % 4;
-    else        _sel = (_sel + 1) % 4;
+    if (_mode == 0) {
+        if (isHold) _sel = (_sel - 1 + 5) % 5;
+        else        _sel = (_sel + 1) % 5;
+    } else {
+        // App Visibility Editor: 13 apps + 1 Back button = 14 items
+        if (isHold) _appSel = (_appSel - 1 + 14) % 14;
+        else        _appSel = (_appSel + 1) % 14;
+    }
 }
 
 void AppSettings::onButtonRight(bool isLong) {
-    if (_sel == 0) {
-        uint8_t next = ((uint8_t)g_cfg.theme + 1) % THEME_COUNT;
-        g_cfg.theme = (ThemeId)next;
-        g_activeTheme = g_cfg.theme;
+    if (_mode == 0) {
+        if (_sel == 0) {
+            uint8_t next = ((uint8_t)g_cfg.theme + 1) % THEME_COUNT;
+            g_cfg.theme = (ThemeId)next;
+            g_activeTheme = g_cfg.theme;
+            StorageManager::saveConfig(g_cfg);
+            DisplayManager::showToast(THEMES[next].name);
+        } else if (_sel == 1) {
+            g_cfg.brightness = (g_cfg.brightness + 64 > 255) ? 64 : g_cfg.brightness + 64;
+            DisplayManager::setBrightness(g_cfg.brightness);
+            StorageManager::saveConfig(g_cfg);
+            char msg[24]; snprintf(msg, sizeof(msg), "Light: %d%%", (int)(g_cfg.brightness * 100 / 255));
+            DisplayManager::showToast(msg);
+        } else if (_sel == 2) {
+            g_cfg.serverEnabled = !g_cfg.serverEnabled;
+            StorageManager::saveConfig(g_cfg);
+            DisplayManager::showToast(g_cfg.serverEnabled ? "Server: ON" : "Server: OFF");
+        } else if (_sel == 3) {
+            // Enter Menu Apps Visibility Editor
+            _mode = 1;
+            _appSel = 0;
+        } else if (_sel == 4) {
+            char ip[32]; snprintf(ip, sizeof(ip), "IP: %s", WiFi.localIP().toString().c_str());
+            DisplayManager::showToast(ip);
+        }
+    } else {
+        // Mode 1: App Visibility Editor
+        if (_appSel == 13 || isLong) {
+            // Exit back to Main Settings
+            _mode = 0;
+            StorageManager::saveConfig(g_cfg);
+            DisplayManager::showToast("Menu Apps Saved!");
+            return;
+        }
+
+        if (_appSel == 5) {
+            // Settings app is locked ON so user is never locked out
+            DisplayManager::showToast("Settings always ON");
+            return;
+        }
+
+        // Toggle visibility bit
+        g_cfg.appVisibleMask ^= (1 << _appSel);
+        // Ensure Settings (bit 5) remains ON
+        g_cfg.appVisibleMask |= (1 << 5);
         StorageManager::saveConfig(g_cfg);
-        DisplayManager::showToast(THEMES[next].name);
-    } else if (_sel == 1) {
-        g_cfg.brightness = (g_cfg.brightness + 64 > 255) ? 64 : g_cfg.brightness + 64;
-        DisplayManager::setBrightness(g_cfg.brightness);
-        StorageManager::saveConfig(g_cfg);
-        char msg[24]; snprintf(msg, sizeof(msg), "Light: %d%%", (int)(g_cfg.brightness * 100 / 255));
+
+        bool isVis = (g_cfg.appVisibleMask & (1 << _appSel)) != 0;
+        char msg[32];
+        snprintf(msg, sizeof(msg), "%s: %s", ALL_APP_NAMES[_appSel], isVis ? "SHOWN" : "HIDDEN");
         DisplayManager::showToast(msg);
-    } else if (_sel == 2) {
-        g_cfg.serverEnabled = !g_cfg.serverEnabled;
-        StorageManager::saveConfig(g_cfg);
-        DisplayManager::showToast(g_cfg.serverEnabled ? "Server: ON" : "Server: OFF");
-    } else if (_sel == 3) {
-        char ip[32]; snprintf(ip, sizeof(ip), "IP: %s", WiFi.localIP().toString().c_str());
-        DisplayManager::showToast(ip);
     }
 }
 
 void AppSettings::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-    DisplayManager::drawHeader("Settings");
 
-    const char* labels[] = { "Theme", "Light", "Server", "WiFi IP" };
+    if (_mode == 0) {
+        DisplayManager::drawHeader("Settings");
 
-    for (int i = 0; i < 4; i++) {
-        int16_t y = 24 + i * 28;
-        bool sel = (i == _sel);
+        const char* labels[] = { "Theme", "Light", "Server", "Menu Apps", "WiFi IP" };
 
-        spr.fillRoundRect(4, y, TFT_W - 8, 24, 4, T.surface);
-        if (sel) {
-            spr.drawRoundRect(4, y, TFT_W - 8, 24, 4, T.primary);
-            spr.drawRoundRect(5, y + 1, TFT_W - 10, 22, 3, T.secondary);
-        } else {
-            spr.drawRoundRect(4, y, TFT_W - 8, 24, 4, T.dim);
-        }
+        for (int i = 0; i < 5; i++) {
+            int16_t y = 22 + i * 24;
+            bool sel = (i == _sel);
 
-        spr.setTextSize(1);
-        spr.setTextColor(sel ? T.primary : T.text);
-        char lbl[24];
-        snprintf(lbl, sizeof(lbl), "%s%s", sel ? "> " : "  ", labels[i]);
-        spr.drawString(lbl, 8, y + 8);
-
-        char val[24] = "";
-        uint16_t valCol = T.secondary;
-        if (i == 0) {
-            strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
-            valCol = T.accent;
-        } else if (i == 1) {
-            snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
-            valCol = T.secondary;
-        } else if (i == 2) {
-            if (g_cfg.serverEnabled) {
-                strlcpy(val, "ON", sizeof(val));
-                valCol = T.secondary;
+            spr.fillRoundRect(4, y, TFT_W - 8, 22, 3, T.surface);
+            if (sel) {
+                spr.drawRoundRect(4, y, TFT_W - 8, 22, 3, T.primary);
+                spr.drawRoundRect(5, y + 1, TFT_W - 10, 20, 2, T.secondary);
             } else {
-                strlcpy(val, "OFF", sizeof(val));
-                valCol = T.dim;
+                spr.drawRoundRect(4, y, TFT_W - 8, 22, 3, T.dim);
             }
-        } else if (i == 3) {
-            strlcpy(val, WiFi.localIP().toString().c_str(), sizeof(val));
-            valCol = T.primary;
+
+            spr.setTextSize(1);
+            spr.setTextColor(sel ? T.primary : T.text);
+            char lbl[24];
+            snprintf(lbl, sizeof(lbl), "%s%s", sel ? "> " : "  ", labels[i]);
+            spr.drawString(lbl, 8, y + 7);
+
+            char val[24] = "";
+            uint16_t valCol = T.secondary;
+            if (i == 0) {
+                strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
+                valCol = T.accent;
+            } else if (i == 1) {
+                snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
+                valCol = T.secondary;
+            } else if (i == 2) {
+                strlcpy(val, g_cfg.serverEnabled ? "ON" : "OFF", sizeof(val));
+                valCol = g_cfg.serverEnabled ? T.secondary : T.dim;
+            } else if (i == 3) {
+                strlcpy(val, "Edit >", sizeof(val));
+                valCol = T.accent;
+            } else if (i == 4) {
+                strlcpy(val, WiFi.localIP().toString().c_str(), sizeof(val));
+                valCol = T.primary;
+            }
+
+            spr.setTextColor(valCol);
+            spr.drawString(val, TFT_W - 14 - strlen(val) * 6, y + 7);
         }
 
-        spr.setTextColor(valCol);
-        spr.drawString(val, TFT_W - 14 - strlen(val) * 6, y + 8);
-    }
+        spr.setTextColor(T.dim);
+        spr.setTextSize(1);
+        spr.drawString("< roll  > edit  BB:exit", 6, TFT_H - 10);
 
-    spr.setTextColor(T.dim);
-    spr.setTextSize(1);
-    spr.drawString("< roll  > edit  BB:exit", 6, TFT_H - 10);
+    } else {
+        // Mode 1: Menu Apps Visibility Editor
+        DisplayManager::drawHeader("Menu Apps (Hide/Show)");
+
+        // Frame
+        const int16_t padX = 4, padY = 20, padW = TFT_W - 8, padH = 124;
+        spr.fillRect(padX, padY, padW, padH, T.surface);
+        spr.drawRect(padX, padY, padW, padH, T.primary);
+        spr.drawRect(padX + 1, padY + 1, padW - 2, padH - 2, T.dim);
+
+        uint8_t start = (_appSel > 3) ? _appSel - 3 : 0;
+        for (uint8_t i = start; i < 14 && i < start + 5; i++) {
+            int16_t rowY = padY + 8 + (i - start) * 22;
+            bool sel = (i == (uint8_t)_appSel);
+
+            // Ruled line
+            spr.drawFastHLine(padX + 4, rowY + 20, padW - 8, T.bg);
+
+            if (sel) {
+                spr.fillRect(padX + 2, rowY, padW - 4, 20, T.bg);
+                spr.drawRect(padX + 2, rowY, padW - 4, 20, T.secondary);
+            }
+
+            if (i < 13) {
+                bool isVis = (g_cfg.appVisibleMask & (1 << i)) != 0;
+                uint16_t cbCol = isVis ? T.secondary : T.dim;
+                spr.drawRect(padX + 6, rowY + 4, 11, 11, cbCol);
+                if (isVis) {
+                    spr.fillRect(padX + 8, rowY + 6, 7, 7, T.secondary);
+                }
+
+                spr.setTextSize(1);
+                spr.setTextColor(sel ? T.primary : (isVis ? T.text : T.dim));
+                char name[16];
+                snprintf(name, sizeof(name), "%s%s", ALL_APP_NAMES[i], (i == 5) ? " (Lock)" : "");
+                spr.drawString(name, padX + 22, rowY + 6);
+
+                spr.setTextColor(isVis ? T.secondary : T.dim);
+                spr.drawString(isVis ? "SHOW" : "HIDE", TFT_W - 38, rowY + 6);
+            } else {
+                // Item 13: Back / Save
+                spr.setTextSize(1);
+                spr.setTextColor(sel ? T.primary : T.accent);
+                spr.drawString("< Back & Save", padX + 14, rowY + 6);
+            }
+        }
+
+        spr.setTextColor(T.dim);
+        spr.setTextSize(1);
+        spr.drawString("< roll  > toggle  hold:back", 4, TFT_H - 10);
+    }
 }
