@@ -12,7 +12,8 @@
 // AppClock
 // ══════════════════════════════════════════════════════════════════════════════
 static const char* FACE_NAMES[] = {
-    "Modern", "Analog", "Aviator", "Radial", "Terminal", "Dashboard", "Matrix", "Word Clock"
+    "Modern", "Analog", "Aviator", "Radial", "Terminal", "Dashboard", "Matrix", "Word Clock",
+    "F-91 Retro", "Royale World", "Square 5600", "Gold Databank", "Diver 200M"
 };
 
 void AppClock::onButtonLeft(bool isHold) {
@@ -418,12 +419,391 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
         char dStr[20]; snprintf(dStr, sizeof(dStr), "%02d/%02d/%04d", ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
         spr.setTextColor(T.dim);
         spr.drawString(dStr, (TFT_W - strlen(dStr) * 6) / 2, 124);
+
+    } else if (_face == 8) {
+        // ── Face 8: Retro F-91 LCD Chrono (Square Vintage Bezel) ─────────────
+        // Outer Resin Beveled Case Frame
+        spr.fillRoundRect(4, 20, TFT_W - 8, 126, 6, T.surface);
+        spr.drawRoundRect(4, 20, TFT_W - 8, 126, 6, T.dim);
+        spr.drawRoundRect(5, 21, TFT_W - 10, 124, 5, T.primary);
+
+        // Corner screw accents
+        spr.fillCircle(8, 24, 1, T.dim);
+        spr.fillCircle(TFT_W - 8, 24, 1, T.dim);
+        spr.fillCircle(8, 142, 1, T.dim);
+        spr.fillCircle(TFT_W - 8, 142, 1, T.dim);
+
+        // Top Case Markings
+        spr.setTextSize(1);
+        spr.setTextColor(T.secondary);
+        spr.drawString("WATER 50M RESIST", (TFT_W - 16 * 6) / 2, 25);
+
+        // Inner LCD Glass Window
+        spr.fillRect(10, 36, TFT_W - 20, 78, T.bg);
+        spr.drawRect(10, 36, TFT_W - 20, 78, T.dim);
+        spr.drawRect(11, 37, TFT_W - 22, 76, T.surface);
+
+        // Day of Week Matrix: [SU] [MO] [TU] [WE] [TH] [FR] [SA]
+        const char* dowNames[] = {"SU","MO","TU","WE","TH","FR","SA"};
+        for (uint8_t d = 0; d < 7; d++) {
+            int16_t dx = 14 + d * 14;
+            if (d == ti.tm_wday) {
+                spr.fillRect(dx - 1, 40, 13, 9, T.primary);
+                spr.setTextColor(T.bg);
+            } else {
+                spr.setTextColor(T.dim);
+            }
+            spr.drawString(dowNames[d], dx, 41);
+        }
+
+        // Date Box in Top-Right
+        char dateBox[10];
+        snprintf(dateBox, sizeof(dateBox), "%d-%02d", ti.tm_mon + 1, ti.tm_mday);
+        spr.setTextColor(T.primary);
+        spr.drawString(dateBox, TFT_W - 16 - strlen(dateBox) * 6, 52);
+
+        // Indicator Pills: [24H] [ALM] [SIG]
+        spr.setTextColor(T.accent);
+        if (g_cfg.clock12h) {
+            spr.drawString(ti.tm_hour >= 12 ? "PM" : "AM", 14, 52);
+        } else {
+            spr.drawString("24H", 14, 52);
+        }
+        spr.setTextColor(T.dim);
+        spr.drawString("ALM", 38, 52);
+        spr.drawString("SIG", 62, 52);
+
+        // Big Retro LCD 7-Segment Main Digits
+        char hrMin[8];
+        if (g_cfg.clock12h) {
+            uint8_t h12 = (ti.tm_hour % 12 == 0) ? 12 : (ti.tm_hour % 12);
+            snprintf(hrMin, sizeof(hrMin), "%2d:%02d", h12, ti.tm_min);
+        } else {
+            snprintf(hrMin, sizeof(hrMin), "%02d:%02d", ti.tm_hour, ti.tm_min);
+        }
+        spr.setTextSize(3);
+        spr.setTextColor(T.text);
+        spr.drawString(hrMin, 14, 66);
+
+        // Smaller Seconds Box
+        char secStr[6];
+        snprintf(secStr, sizeof(secStr), "%02d", ti.tm_sec);
+        spr.setTextSize(2);
+        spr.setTextColor(T.secondary);
+        spr.drawString(secStr, 96, 73);
+
+        // Sub-second Animated LCD Running Bar
+        spr.setTextSize(1);
+        int16_t barW = (int16_t)(smoothSec * ((TFT_W - 28.0f) / 60.0f));
+        spr.drawFastHLine(14, 94, TFT_W - 28, T.dim);
+        spr.fillRect(14, 93, barW, 3, T.accent);
+
+        // Sensor / Battery Readout at LCD Bottom
+        char batSens[28];
+        snprintf(batSens, sizeof(batSens), "%.1f%s  |  %.0f%%RH", tempVal, tempUnitStr, g_sensor.humidity);
+        spr.setTextColor(T.dim);
+        spr.drawString(batSens, (TFT_W - strlen(batSens) * 6) / 2, 101);
+
+        // Bottom Case Badges
+        spr.drawFastHLine(16, 120, TFT_W - 32, T.dim);
+        spr.setTextColor(T.primary);
+        spr.drawString("ALARM CHRONOGRAPH", (TFT_W - 17 * 6) / 2, 124);
+        spr.setTextColor(T.accent);
+        spr.drawString("ILLUMINATOR", (TFT_W - 11 * 6) / 2, 135);
+
+    } else if (_face == 9) {
+        // ── Face 9: World Time Royale Multi-Display AE-1200 ──────────────────
+        // Case Bezel
+        spr.fillRoundRect(4, 20, TFT_W - 8, 126, 4, T.surface);
+        spr.drawRoundRect(4, 20, TFT_W - 8, 126, 4, T.dim);
+
+        // Sub-Dial 1 (Top-Left): Analog Radar Clock
+        const int16_t ax = 26, ay = 42, ar = 18;
+        spr.fillCircle(ax, ay, ar, T.bg);
+        spr.drawCircle(ax, ay, ar, T.primary);
+        for (int i = 0; i < 12; i++) {
+            float a = i * (6.2831853f / 12.0f);
+            int16_t p1 = (i % 3 == 0) ? ar - 3 : ar - 2;
+            spr.drawLine(ax + (int16_t)(p1 * sinf(a)), ay - (int16_t)(p1 * cosf(a)),
+                         ax + (int16_t)(ar * sinf(a)), ay - (int16_t)(ar * cosf(a)), T.dim);
+        }
+        // Mini hour & min hands
+        float ha = smoothHour * (6.2831853f / 12.0f);
+        spr.drawLine(ax, ay, ax + (int16_t)(9 * sinf(ha)), ay - (int16_t)(9 * cosf(ha)), T.secondary);
+        float ma = smoothMin * (6.2831853f / 60.0f);
+        spr.drawLine(ax, ay, ax + (int16_t)(14 * sinf(ma)), ay - (int16_t)(14 * cosf(ma)), T.text);
+        spr.fillCircle(ax, ay, 2, T.primary);
+
+        // Sub-Dial 2 (Top-Right): World Map LCD Wireframe
+        spr.fillRoundRect(50, 24, TFT_W - 56, 36, 3, T.bg);
+        spr.drawRoundRect(50, 24, TFT_W - 56, 36, 3, T.dim);
+        // Stylized World map continents
+        spr.fillRect(56, 30, 14, 8, T.surface);
+        spr.fillRect(72, 28, 18, 10, T.surface);
+        spr.fillRect(94, 32, 16, 12, T.surface);
+        spr.fillRect(60, 42, 10, 12, T.surface);
+        spr.fillRect(80, 44, 12, 10, T.surface);
+        // Pulsing home timezone dot
+        spr.fillCircle(78, 34, 2, T.accent);
+        spr.drawCircle(78, 34, 4, T.primary);
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString("WORLD TIME", 54, 26);
+
+        // Middle Banner: Day of Week & Date
+        spr.fillRoundRect(6, 64, TFT_W - 12, 20, 2, T.bg);
+        spr.drawRoundRect(6, 64, TFT_W - 12, 20, 2, T.dim);
+
+        const char* daysFull[] = {"SUN","MON","TUE","WED","THU","FRI","SAT"};
+        char banner[28];
+        snprintf(banner, sizeof(banner), "%s  %02d-%02d-%04d", daysFull[ti.tm_wday], ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
+        spr.setTextSize(1);
+        spr.setTextColor(T.accent);
+        spr.drawString(banner, (TFT_W - strlen(banner) * 6) / 2, 70);
+
+        // Main Digital Display Window
+        spr.fillRoundRect(6, 88, TFT_W - 12, 36, 3, T.bg);
+        spr.drawRoundRect(6, 88, TFT_W - 12, 36, 3, T.primary);
+
+        char timeStr[12];
+        snprintf(timeStr, sizeof(timeStr), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+        spr.setTextSize(3);
+        spr.setTextColor(T.text);
+        spr.drawString(timeStr, (TFT_W - strlen(timeStr) * 18) / 2, 95);
+
+        // Bottom Telemetry Bar
+        char botSens[32];
+        snprintf(botSens, sizeof(botSens), "%.1f%s  %.0fhPa  %.0f%%", tempVal, tempUnitStr, g_sensor.pressure, g_sensor.humidity);
+        spr.setTextSize(1);
+        spr.setTextColor(T.dim);
+        spr.drawString(botSens, (TFT_W - strlen(botSens) * 6) / 2, 130);
+
+    } else if (_face == 10) {
+        // ── Face 10: Square 5600 Tactical Shock ──────────────────────────────
+        // Thick Rugged Shock-Resist Case
+        spr.fillRoundRect(4, 20, TFT_W - 8, 126, 6, T.surface);
+        spr.drawRoundRect(4, 20, TFT_W - 8, 126, 6, T.primary);
+        spr.drawRoundRect(6, 22, TFT_W - 12, 122, 4, T.secondary);
+
+        // Corner bumper blocks
+        spr.fillRect(2, 34, 4, 14, T.primary);
+        spr.fillRect(TFT_W - 6, 34, 4, 14, T.primary);
+        spr.fillRect(2, 118, 4, 14, T.primary);
+        spr.fillRect(TFT_W - 6, 118, 4, 14, T.primary);
+
+        // Inscriptions
+        spr.setTextSize(1);
+        spr.setTextColor(T.accent);
+        spr.drawString("TOUGH SOLAR", 12, 24);
+        spr.setTextColor(T.dim);
+        spr.drawString("MULTI BAND 6", TFT_W - 12 - 12 * 6, 24);
+
+        // Central Recessed LCD Display
+        spr.fillRect(10, 36, TFT_W - 20, 84, T.bg);
+        spr.drawRect(10, 36, TFT_W - 20, 84, T.dim);
+
+        // Solar Battery Gauge: [E |||||| F]
+        spr.setTextColor(T.dim);
+        spr.drawString("PS", 14, 40);
+        spr.drawString("SOLAR", 32, 40);
+        spr.drawRect(66, 41, 46, 6, T.dim);
+        spr.fillRect(68, 43, 40, 2, T.secondary);
+
+        // Upper Section: Year-Month-Day + Day of Week
+        char ymd[16];
+        snprintf(ymd, sizeof(ymd), "%04d.%d-%d", ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday);
+        spr.setTextColor(T.primary);
+        spr.drawString(ymd, 14, 52);
+
+        const char* dowTough[] = {"[SU]","[MO]","[TU]","[WE]","[TH]","[FR]","[SA]"};
+        spr.setTextColor(T.accent);
+        spr.drawString(dowTough[ti.tm_wday], TFT_W - 16 - strlen(dowTough[ti.tm_wday]) * 6, 52);
+
+        // Big Tactical Time Readout
+        char tTough[8];
+        snprintf(tTough, sizeof(tTough), "%02d:%02d", ti.tm_hour, ti.tm_min);
+        spr.setTextSize(3);
+        spr.setTextColor(T.text);
+        spr.drawString(tTough, 14, 66);
+
+        char sTough[6];
+        snprintf(sTough, sizeof(sTough), "%02d", ti.tm_sec);
+        spr.setTextSize(2);
+        spr.setTextColor(T.secondary);
+        spr.drawString(sTough, 96, 74);
+
+        // Tactical Telemetry & Zambretti Status
+        spr.setTextSize(1);
+        spr.drawFastHLine(14, 96, TFT_W - 28, T.dim);
+        const char* zfc = SensorManager::getForecastLabel(g_sensor.zambretti);
+        spr.setTextColor(T.accent);
+        spr.drawString(zfc, 14, 102);
+
+        // Bottom Protection Inscription
+        spr.setTextColor(T.primary);
+        spr.drawString("PROTECTION", (TFT_W - 10 * 6) / 2, 124);
+        spr.setTextColor(T.secondary);
+        spr.drawString("SHOCK RESIST 200M", (TFT_W - 17 * 6) / 2, 135);
+
+    } else if (_face == 11) {
+        // ── Face 11: Vintage Gold Databank ───────────────────────────────────
+        spr.fillRoundRect(4, 20, TFT_W - 8, 126, 4, T.surface);
+        spr.drawRoundRect(4, 20, TFT_W - 8, 126, 4, T.primary);
+
+        // Top Databank Mode Banner
+        spr.fillRect(6, 22, TFT_W - 12, 12, T.bg);
+        spr.setTextSize(1);
+        spr.setTextColor(T.accent);
+        spr.drawString("DATABANK 50", 10, 24);
+        char pgBuf[16]; snprintf(pgBuf, sizeof(pgBuf), "P:%02d/12", ti.tm_sec % 12 + 1);
+        spr.setTextColor(T.dim);
+        spr.drawString(pgBuf, TFT_W - 10 - strlen(pgBuf) * 6, 24);
+
+        // Full Date Matrix
+        char dMat[28];
+        const char* mNames[] = {"JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"};
+        const char* dNames[] = {"SUN","MON","TUE","WED","THU","FRI","SAT"};
+        snprintf(dMat, sizeof(dMat), "%s %02d %s %04d", dNames[ti.tm_wday], ti.tm_mday, mNames[ti.tm_mon], ti.tm_year + 1900);
+        spr.setTextColor(T.primary);
+        spr.drawString(dMat, (TFT_W - strlen(dMat) * 6) / 2, 38);
+
+        // Main 7-Segment Time Display
+        char timeStr[12];
+        snprintf(timeStr, sizeof(timeStr), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+        spr.setTextSize(2);
+        spr.setTextColor(T.text);
+        spr.drawString(timeStr, (TFT_W - strlen(timeStr) * 12) / 2, 52);
+
+        // 6-Cell Telemetry Data Matrix (3x2 grid)
+        const int16_t gx = 6, gy = 74, gw = TFT_W - 12, gh = 66;
+        spr.fillRect(gx, gy, gw, gh, T.bg);
+        spr.drawRect(gx, gy, gw, gh, T.dim);
+        spr.drawFastHLine(gx, gy + 22, gw, T.dim);
+        spr.drawFastHLine(gx, gy + 44, gw, T.dim);
+        spr.drawFastVLine(gx + gw / 2, gy, gh, T.dim);
+
+        auto drawCell = [&](int col, int row, const char* label, const char* val, uint16_t colr) {
+            int16_t cx = gx + col * (gw / 2) + 4;
+            int16_t cy = gy + row * 22 + 2;
+            spr.setTextSize(1);
+            spr.setTextColor(T.dim);
+            spr.drawString(label, cx, cy);
+            spr.setTextColor(colr);
+            spr.drawString(val, cx, cy + 10);
+        };
+
+        char c1[16]; snprintf(c1, sizeof(c1), "%.1f %s", tempVal, tempUnitStr);
+        char c2[16]; snprintf(c2, sizeof(c2), "%.0f %%", g_sensor.humidity);
+        char c3[16]; snprintf(c3, sizeof(c3), "%u kB", (unsigned)(ESP.getFreeHeap() / 1024));
+        char c4[16]; snprintf(c4, sizeof(c4), "%d dBm", (int)WiFi.RSSI());
+        char c5[16]; snprintf(c5, sizeof(c5), "%.0f hPa", g_sensor.pressure);
+        char c6[16]; snprintf(c6, sizeof(c6), "%02uh%02um", (unsigned)(millis()/3600000), (unsigned)((millis()%3600000)/60000));
+
+        drawCell(0, 0, "TEMP", c1, T.primary);
+        drawCell(1, 0, "HUMID", c2, T.secondary);
+        drawCell(0, 1, "HEAP", c3, T.accent);
+        drawCell(1, 1, "WIFI", c4, T.text);
+        drawCell(0, 2, "BARO", c5, T.primary);
+        drawCell(1, 2, "UPTIME", c6, T.secondary);
+
+    } else if (_face == 12) {
+        // ── Face 12: Diver 200M Cushion Watch ────────────────────────────────
+        const int16_t cx = TFT_W / 2, cy = 82;
+
+        // Cushion Case Shape (Heavy rounded square case)
+        spr.fillRoundRect(cx - 58, cy - 58, 116, 116, 16, T.surface);
+        spr.drawRoundRect(cx - 58, cy - 58, 116, 116, 16, T.dim);
+        spr.drawRoundRect(cx - 56, cy - 56, 112, 112, 14, T.primary);
+
+        // Rotating Bezel Ring (r=48)
+        spr.drawCircle(cx, cy, 48, T.secondary);
+        spr.drawCircle(cx, cy, 47, T.dim);
+
+        // 12 O'clock Inverted Triangle Luminous Pip
+        spr.fillTriangle(cx - 5, cy - 44, cx + 5, cy - 44, cx, cy - 36, T.accent);
+        spr.fillCircle(cx, cy - 40, 2, TFT_WHITE);
+
+        // Bezel Numbers (10, 20, 30, 40, 50)
+        spr.setTextSize(1);
+        spr.setTextColor(T.secondary);
+        spr.drawString("10", cx + 26, cy - 30);
+        spr.drawString("20", cx + 34, cy + 8);
+        spr.drawString("30", cx - 6,  cy + 37);
+        spr.drawString("40", cx - 44, cy + 8);
+        spr.drawString("50", cx - 36, cy - 30);
+
+        // Dial Face (r=36)
+        spr.fillCircle(cx, cy, 36, T.bg);
+        spr.drawCircle(cx, cy, 36, T.dim);
+
+        // Geometric Luminous Hour Markers
+        for (int i = 0; i < 12; i++) {
+            float a = i * (6.2831853f / 12.0f);
+            int16_t mx = cx + (int16_t)(29 * sinf(a));
+            int16_t my = cy - (int16_t)(29 * cosf(a));
+            if (i == 0) {
+                // Inverted triangle at 12
+                spr.fillTriangle(mx - 4, my - 3, mx + 4, my - 3, mx, my + 3, T.accent);
+            } else if (i == 6 || i == 9) {
+                // Baton at 6 and 9
+                spr.fillRect(mx - 2, my - 3, 5, 7, T.primary);
+            } else if (i == 3) {
+                // Date Window at 3 o'clock
+                spr.fillRoundRect(mx - 4, my - 4, 14, 10, 2, T.surface);
+                spr.drawRoundRect(mx - 4, my - 4, 14, 10, 2, T.dim);
+                char dDay[4]; snprintf(dDay, sizeof(dDay), "%02d", ti.tm_mday);
+                spr.setTextColor(T.primary);
+                spr.drawString(dDay, mx - 2, my - 3);
+            } else {
+                // Round Phosphor Dots
+                spr.fillCircle(mx, my, 2, T.primary);
+            }
+        }
+
+        // Diver Inscription
+        spr.setTextColor(T.accent);
+        spr.drawString("DIVER 200m", cx - 28, cy + 12);
+
+        // Broad Arrow Hour Hand
+        float ha = smoothHour * (6.2831853f / 12.0f);
+        int16_t hx = cx + (int16_t)(18 * sinf(ha));
+        int16_t hy = cy - (int16_t)(18 * cosf(ha));
+        spr.drawLine(cx, cy, hx, hy, T.secondary);
+        spr.drawLine(cx + 1, cy, hx + 1, hy, T.secondary);
+        spr.fillCircle(hx, hy, 3, T.secondary);
+
+        // Sword Minute Hand
+        float ma = smoothMin * (6.2831853f / 60.0f);
+        int16_t mx = cx + (int16_t)(27 * sinf(ma));
+        int16_t my = cy - (int16_t)(27 * cosf(ma));
+        spr.drawLine(cx, cy, mx, my, T.text);
+        spr.drawLine(cx + 1, cy, mx + 1, my, T.text);
+
+        // Sweeping Second Needle with Luminous Lollipop
+        float sa = smoothSec * (6.2831853f / 60.0f);
+        int16_t sx = cx + (int16_t)(31 * sinf(sa));
+        int16_t sy = cy - (int16_t)(31 * cosf(sa));
+        int16_t tx = cx - (int16_t)(8 * sinf(sa));
+        int16_t ty = cy + (int16_t)(8 * cosf(sa));
+        spr.drawLine(tx, ty, sx, sy, T.accent);
+        // Luminous lollipop
+        int16_t lx = cx + (int16_t)(20 * sinf(sa));
+        int16_t ly = cy - (int16_t)(20 * cosf(sa));
+        spr.fillCircle(lx, ly, 3, T.accent);
+        spr.drawCircle(lx, ly, 3, TFT_WHITE);
+
+        spr.fillCircle(cx, cy, 2, TFT_WHITE);
+
+        // Bottom Date Line
+        char dLine[16]; snprintf(dLine, sizeof(dLine), "%02d / %02d", ti.tm_mday, ti.tm_mon + 1);
+        spr.setTextColor(T.dim);
+        spr.drawString(dLine, (TFT_W - strlen(dLine) * 6) / 2, 142);
     }
 
-    // Page indicator dots at bottom
+    // Page indicator dots at bottom (Centered & Scaled for 13 faces)
     for (uint8_t i = 0; i < FACE_COUNT; i++) {
         uint16_t c = (i == _face) ? T.primary : T.dim;
-        spr.fillCircle(TFT_W / 2 - (FACE_COUNT * 8) / 2 + i * 8 + 4, TFT_H - 8, 2, c);
+        spr.fillCircle(TFT_W / 2 - (FACE_COUNT * 6) / 2 + i * 6 + 3, TFT_H - 6, 1, c);
     }
 }
 
