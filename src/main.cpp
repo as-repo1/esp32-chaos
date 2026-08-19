@@ -11,6 +11,7 @@
 #include "input/input_manager.h"
 #include "display/display_manager.h"
 #include "net/network_manager.h"
+#include "net/ble_media.h"
 #include "apps/apps_system.h"
 #include "apps/apps_productivity.h"
 #include "apps/apps_tools.h"
@@ -227,9 +228,12 @@ void setup() {
     // Core 0: Network
     xTaskCreatePinnedToCore(taskNetwork, "net",   8192, nullptr, TASK_PRIO_NET, nullptr, CORE_NET);
 
+    // Bluetooth BLE Media Remote
+    BleMedia::begin();
+
     // Core 1: Sensors, Display, Input
     xTaskCreatePinnedToCore(taskSensors, "sens",  4096, nullptr, TASK_PRIO_SENSOR, nullptr, CORE_DISPLAY);
-    xTaskCreatePinnedToCore(taskDisplay, "disp",  8192, nullptr, TASK_PRIO_DISPLAY, nullptr, CORE_DISPLAY);
+    xTaskCreatePinnedToCore(taskDisplay, "disp", 12288, nullptr, TASK_PRIO_DISPLAY, nullptr, CORE_DISPLAY);
     xTaskCreatePinnedToCore(taskInput,   "input", 2048, nullptr, TASK_PRIO_INPUT, nullptr, CORE_DISPLAY);
 
     Serial.println("[NanoDeck] all tasks pinned and active");
