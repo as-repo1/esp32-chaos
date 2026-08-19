@@ -308,26 +308,47 @@ void AppGraph::onButtonRight(bool isLong) {
 
 void AppGraph::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-    const char* titles[] = { "Weather 48h", "Temp 48h", "Humidity 48h", "Pressure 48h" };
+    const char* titles[] = { "Weather 48h", "Temp [°C]", "Humidity [%]", "Pressure [hPa]" };
     DisplayManager::drawHeader(titles[_mode]);
 
     if (_sampleCount < 2) {
         spr.setTextColor(T.dim);
         spr.setTextSize(1);
-        spr.drawString("Logging weather...", 12, 60);
-        spr.drawString("Need >= 2 samples", 12, 74);
+        spr.drawString("Logging weather...", 16, 60);
+        spr.drawString("Need >= 2 samples", 16, 76);
+        spr.drawString("Log interval: 10m", 16, 92);
         return;
     }
 
-    const int16_t gx = 6, gy = 24, gw = TFT_W - 12, gh = 100;
+    // Chart dimensions (Leave 24px on left for Y-axis labels and 16px at bottom for X-axis labels)
+    const int16_t gx = 24, gy = 20, gw = TFT_W - 28, gh = 84;
+
+    // Outer Plot Area
+    spr.fillRect(gx, gy, gw, gh, T.surface);
     spr.drawRect(gx, gy, gw, gh, T.dim);
 
-    // Draw grid lines
-    for (int y = gy + 25; y < gy + gh; y += 25) {
-        spr.drawFastHLine(gx + 1, y, gw - 2, T.surface);
-    }
+    // Horizontal & Vertical Grid Lines
+    spr.drawFastHLine(gx + 1, gy + gh / 4,     gw - 2, T.bg);
+    spr.drawFastHLine(gx + 1, gy + gh / 2,     gw - 2, T.bg);
+    spr.drawFastHLine(gx + 1, gy + 3 * gh / 4, gw - 2, T.bg);
 
-    auto drawLine = [&](float WeatherSample::*field, uint16_t color) {
+    spr.drawFastVLine(gx + gw / 4,     gy + 1, gh - 2, T.bg);
+    spr.drawFastVLine(gx + gw / 2,     gy + 1, gh - 2, T.bg);
+    spr.drawFastVLine(gx + 3 * gw / 4, gy + 1, gh - 2, T.bg);
+
+    // Y-Axis Tick Marks on left border
+    spr.drawFastHLine(gx - 3, gy,          3, T.text);
+    spr.drawFastHLine(gx - 2, gy + gh / 2, 2, T.dim);
+    spr.drawFastHLine(gx - 3, gy + gh - 1, 3, T.text);
+
+    // X-Axis Tick Marks on bottom border
+    spr.drawFastVLine(gx,              gy + gh, 3, T.text);
+    spr.drawFastVLine(gx + gw / 2,     gy + gh, 2, T.dim);
+    spr.drawFastVLine(gx + gw - 1,     gy + gh, 3, T.text);
+
+    // Helper lambda to draw series and determine min/max
+    float curMin = 0, curMax = 0, curLatest = 0;
+    auto drawSeries = [&](float WeatherSample::*field, uint16_t color, bool computeLabels) {
         float minV = _samples[0].*field, maxV = _samples[0].*field;
         for (uint16_t i = 1; i < _sampleCount; i++) {
             float v = _samples[i].*field;
@@ -336,28 +357,128 @@ void AppGraph::renderTFT(TFT_eSprite& spr) {
         }
         if (maxV - minV < 0.01f) maxV += 1.0f;
 
+        if (computeLabels) {
+            curMin = minV;
+            curMax = maxV;
+            curLatest = _samples[_sampleCount - 1].*field;
+        }
+
         int16_t prevPx = -1, prevPy = -1;
         for (uint16_t i = 0; i < _sampleCount; i++) {
             float v = _samples[i].*field;
             int16_t px = gx + (int16_t)((float)i / (_sampleCount - 1) * (gw - 2)) + 1;
             int16_t py = gy + gh - 2 - (int16_t)((v - minV) / (maxV - minV) * (gh - 4));
-            if (prevPx >= 0) spr.drawLine(prevPx, prevPy, px, py, color);
+            if (prevPx >= 0) {
+                spr.drawLine(prevPx, prevPy, px, py, color);
+                spr.drawLine(prevPx, prevPy + 1, px, py + 1, color);
+            }
             prevPx = px; prevPy = py;
         }
     };
 
-    if (_mode == ALL || _mode == TEMP)   drawLine(&WeatherSample::temp,     RGB565(255, 60,  60));
-    if (_mode == ALL || _mode == HUMID)  drawLine(&WeatherSample::humidity, RGB565(60,  180, 255));
-    if (_mode == ALL || _mode == PRESS)  drawLine(&WeatherSample::pressure, RGB565(80,  230, 80));
+    if (_mode == ALL) {
+        drawSeries(&WeatherSample::temp,     RGB565(255, 70,  70),  false);
+        drawSeries(&WeatherSample::humidity, RGB565(70,  190, 255), false);
+        drawSeries(&WeatherSample::pressure, RGB565(90,  240, 90),  false);
 
-    // Legend
+        // Y-Axis generic scale for ALL mode
+        spr.setTextSize(1);
+        spr.setTextColor(T.dim);
+        spr.drawString("MAX", 2, gy - 2);
+        spr.drawString("MID", 2, gy + gh / 2 - 3);
+        spr.drawString("MIN", 2, gy + gh - 8);
+    } else if (_mode == TEMP) {
+        drawSeries(&WeatherSample::temp, RGB565(255, 70, 70), true);
+        spr.setTextSize(1);
+        spr.setTextColor(RGB565(255, 100, 100));
+        char yMaxBuf[8], yMidBuf[8], yMinBuf[8];
+        snprintf(yMaxBuf, sizeof(yMaxBuf), "%.0fC", curMax);
+        snprintf(yMidBuf, sizeof(yMidBuf), "%.0fC", (curMax + curMin) * 0.5f);
+        snprintf(yMinBuf, sizeof(yMinBuf), "%.0fC", curMin);
+        spr.drawString(yMaxBuf, 2, gy - 2);
+        spr.drawString(yMidBuf, 2, gy + gh / 2 - 3);
+        spr.drawString(yMinBuf, 2, gy + gh - 8);
+    } else if (_mode == HUMID) {
+        drawSeries(&WeatherSample::humidity, RGB565(70, 190, 255), true);
+        spr.setTextSize(1);
+        spr.setTextColor(RGB565(100, 200, 255));
+        char yMaxBuf[8], yMidBuf[8], yMinBuf[8];
+        snprintf(yMaxBuf, sizeof(yMaxBuf), "%.0f%%", curMax);
+        snprintf(yMidBuf, sizeof(yMidBuf), "%.0f%%", (curMax + curMin) * 0.5f);
+        snprintf(yMinBuf, sizeof(yMinBuf), "%.0f%%", curMin);
+        spr.drawString(yMaxBuf, 2, gy - 2);
+        spr.drawString(yMidBuf, 2, gy + gh / 2 - 3);
+        spr.drawString(yMinBuf, 2, gy + gh - 8);
+    } else if (_mode == PRESS) {
+        drawSeries(&WeatherSample::pressure, RGB565(90, 240, 90), true);
+        spr.setTextSize(1);
+        spr.setTextColor(RGB565(120, 250, 120));
+        char yMaxBuf[8], yMidBuf[8], yMinBuf[8];
+        snprintf(yMaxBuf, sizeof(yMaxBuf), "%.0f", curMax);
+        snprintf(yMidBuf, sizeof(yMidBuf), "%.0f", (curMax + curMin) * 0.5f);
+        snprintf(yMinBuf, sizeof(yMinBuf), "%.0f", curMin);
+        spr.drawString(yMaxBuf, 0, gy - 2);
+        spr.drawString(yMidBuf, 0, gy + gh / 2 - 3);
+        spr.drawString(yMinBuf, 0, gy + gh - 8);
+    }
+
+    // ── X-Axis Time Domain Labels ────────────────────────────────────────────
+    uint32_t totalMin = (_sampleCount - 1) * 10;
+    char xOld[8], xMid[8];
+    if (totalMin >= 60) {
+        snprintf(xOld, sizeof(xOld), "-%dh", (int)(totalMin / 60));
+        snprintf(xMid, sizeof(xMid), "-%dh", (int)(totalMin / 120));
+    } else {
+        snprintf(xOld, sizeof(xOld), "-%dm", (int)totalMin);
+        snprintf(xMid, sizeof(xMid), "-%dm", (int)(totalMin / 2));
+    }
+
     spr.setTextSize(1);
-    spr.setTextColor(RGB565(255, 60, 60));  spr.drawString("T:Red", 4, 130);
-    spr.setTextColor(RGB565(60, 180, 255)); spr.drawString("H:Blu", 46, 130);
-    spr.setTextColor(RGB565(80, 230, 80));  spr.drawString("P:Grn", 88, 130);
-
+    spr.setTextColor(T.text);
+    spr.drawString(xOld, gx, gy + gh + 4);
     spr.setTextColor(T.dim);
-    spr.drawString("< mode  > reload", 4, TFT_H - 10);
+    spr.drawString(xMid, gx + gw / 2 - (strlen(xMid) * 3), gy + gh + 4);
+    spr.setTextColor(T.primary);
+    spr.drawString("NOW", gx + gw - 18, gy + gh + 4);
+
+    // ── Legend & Current Stats Row (y = 118 .. 144) ──────────────────────────
+    spr.drawFastHLine(4, 118, TFT_W - 8, T.surface);
+
+    if (_mode == ALL) {
+        spr.setTextSize(1);
+        spr.setTextColor(RGB565(255, 70, 70));  spr.drawString("T:Red", 4, 124);
+        spr.setTextColor(RGB565(70, 190, 255)); spr.drawString("H:Blu", 46, 124);
+        spr.setTextColor(RGB565(90, 240, 90));  spr.drawString("P:Grn", 88, 124);
+
+        char summary[32];
+        snprintf(summary, sizeof(summary), "%.1fC  %.0f%%  %.0fhPa",
+                 _samples[_sampleCount - 1].temp,
+                 _samples[_sampleCount - 1].humidity,
+                 _samples[_sampleCount - 1].pressure);
+        spr.setTextColor(T.secondary);
+        spr.drawString(summary, (TFT_W - strlen(summary) * 6) / 2, 136);
+    } else {
+        char statBuf[32];
+        if (_mode == TEMP) {
+            snprintf(statBuf, sizeof(statBuf), "Now: %.1fC  [Lo:%.1f Hi:%.1f]", curLatest, curMin, curMax);
+        } else if (_mode == HUMID) {
+            snprintf(statBuf, sizeof(statBuf), "Now: %.0f%%  [Lo:%.0f Hi:%.0f]", curLatest, curMin, curMax);
+        } else if (_mode == PRESS) {
+            snprintf(statBuf, sizeof(statBuf), "Now: %.0f [Lo:%.0f Hi:%.0f]", curLatest, curMin, curMax);
+        }
+        spr.setTextSize(1);
+        spr.setTextColor(T.text);
+        spr.drawString(statBuf, (TFT_W - strlen(statBuf) * 6) / 2, 126);
+
+        spr.setTextColor(T.dim);
+        char smpBuf[24];
+        snprintf(smpBuf, sizeof(smpBuf), "Samples: %d / %d", _sampleCount, WLOG_MAX_SAMPLES);
+        spr.drawString(smpBuf, (TFT_W - strlen(smpBuf) * 6) / 2, 137);
+    }
+
+    // ── Navigation Hint ──────────────────────────────────────────────────────
+    spr.setTextColor(T.dim);
+    spr.drawString("< mode  hold< prev  > reload", 4, TFT_H - 10);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
