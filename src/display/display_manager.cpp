@@ -277,38 +277,138 @@ static void renderHomeScreen() {
 
 static void renderDrawer(AppBase** apps, uint8_t appCount) {
     const ThemePalette& T = theme();
-    drawHeader("App Drawer");
 
-    const int16_t cols = 3;
-    const int16_t cellW = (TFT_W - 8) / cols;
-    const int16_t cellH = 38;
+    // ── Header: "APPLICATIONS" + "[03/12]" Counter ────────────────────────────
+    _spr.fillRect(0, 0, TFT_W, 18, T.surface);
+    _spr.drawFastHLine(0, 18, TFT_W, T.dim);
+
+    _spr.setTextSize(1);
+    _spr.setTextColor(T.primary);
+    _spr.drawString("APPLICATIONS", 6, 5);
+
+    char countBuf[12];
+    snprintf(countBuf, sizeof(countBuf), "[%02d/%02d]", _drawerSel + 1, appCount);
+    _spr.setTextColor(T.secondary);
+    _spr.drawString(countBuf, TFT_W - 6 - strlen(countBuf) * 6, 5);
+
+    // ── 2-Column Grid Layout (2 cards/row, 3 rows visible = 6 cards) ────────
+    const int16_t cols = 2;
+    const int16_t totalRows = (appCount + cols - 1) / cols; // 6 rows for 12 apps
+    const int16_t cellW = 56;
+    const int16_t cellH = 32;
+    const int16_t gapX = 4;
+    const int16_t gapY = 3;
+    const int16_t gridStartY = 22;
 
     int16_t selRow = _drawerSel / cols;
-    int16_t targetScroll = selRow * (cellH + 4);
-    if (targetScroll > _drawerScrollY + 80) _drawerScrollY = targetScroll - 80;
-    if (targetScroll < _drawerScrollY)      _drawerScrollY = targetScroll;
+    // Calculate top visible row (shows 3 rows at a time: 0..2, 1..3, 2..4, 3..5)
+    int16_t topRow = 0;
+    if (selRow <= 1)                  topRow = 0;
+    else if (selRow >= totalRows - 2) topRow = totalRows - 3;
+    else                              topRow = selRow - 1;
+    if (topRow < 0) topRow = 0;
+
+    int16_t targetScrollY = topRow * (cellH + gapY);
+    _drawerScrollY = targetScrollY;
 
     for (uint8_t i = 0; i < appCount; i++) {
         int16_t col = i % cols;
         int16_t row = i / cols;
-        int16_t x = 4 + col * cellW;
-        int16_t y = 22 + row * (cellH + 4) - _drawerScrollY;
+        int16_t x = 4 + col * (cellW + gapX);
+        int16_t y = gridStartY + row * (cellH + gapY) - _drawerScrollY;
 
-        if (y < 16 || y > TFT_H) continue;
+        // Clip cards outside viewport
+        if (y < 20 || y + cellH > 130) continue;
 
         bool sel = (i == _drawerSel);
-        _spr.fillRoundRect(x, y, cellW - 2, cellH, 4, sel ? T.primary : T.surface);
-        _spr.drawRoundRect(x, y, cellW - 2, cellH, 4, sel ? T.secondary : T.dim);
 
-        _spr.setTextColor(sel ? T.bg : T.primary);
-        _spr.setTextSize(2);
-        _spr.drawString(apps[i]->getIconChar(), x + cellW / 2 - 5, y + 4);
+        // Category Color Coding
+        const char* cat = apps[i]->getCategory();
+        uint16_t catColor = T.primary;
+        if (strcmp(cat, "Productivity") == 0) catColor = T.secondary;
+        else if (strcmp(cat, "Tools") == 0)   catColor = T.accent;
 
-        _spr.setTextColor(sel ? T.bg : T.text);
+        if (sel) {
+            // Selected Card (Vibrant Active Border & High Contrast Fill)
+            _spr.fillRoundRect(x, y, cellW, cellH, 3, T.primary);
+            _spr.drawRoundRect(x, y, cellW, cellH, 3, T.secondary);
+            _spr.drawRoundRect(x + 1, y + 1, cellW - 2, cellH - 2, 2, T.bg);
+
+            // Inverted Left Emblem Badge
+            _spr.fillRoundRect(x + 3, y + 4, 18, 24, 2, T.bg);
+            _spr.setTextSize(2);
+            _spr.setTextColor(T.primary);
+            _spr.drawString(apps[i]->getIconChar(), x + 7, y + 8);
+
+            // App Title
+            _spr.setTextSize(1);
+            _spr.setTextColor(T.bg);
+            char lbl[8];
+            strlcpy(lbl, apps[i]->getTitle(), sizeof(lbl));
+            _spr.drawString(lbl, x + 24, y + 7);
+
+            // Category tag in badge
+            _spr.setTextColor(T.bg);
+            char miniCat[6];
+            strlcpy(miniCat, cat, sizeof(miniCat));
+            _spr.drawString(miniCat, x + 24, y + 18);
+
+        } else {
+            // Unselected Card (Sleek Glassmorphic Surface)
+            _spr.fillRoundRect(x, y, cellW, cellH, 3, T.surface);
+            _spr.drawRoundRect(x, y, cellW, cellH, 3, T.dim);
+
+            // Left Emblem Badge
+            _spr.fillRoundRect(x + 3, y + 4, 18, 24, 2, T.bg);
+            _spr.drawRoundRect(x + 3, y + 4, 18, 24, 2, T.dim);
+            _spr.setTextSize(2);
+            _spr.setTextColor(catColor);
+            _spr.drawString(apps[i]->getIconChar(), x + 7, y + 8);
+
+            // App Title
+            _spr.setTextSize(1);
+            _spr.setTextColor(T.text);
+            char lbl[8];
+            strlcpy(lbl, apps[i]->getTitle(), sizeof(lbl));
+            _spr.drawString(lbl, x + 24, y + 7);
+
+            // Category tag
+            _spr.setTextColor(T.dim);
+            char miniCat[6];
+            strlcpy(miniCat, cat, sizeof(miniCat));
+            _spr.drawString(miniCat, x + 24, y + 18);
+        }
+    }
+
+    // ── Slim Vertical Scrollbar Track on Right Edge ──────────────────────────
+    const int16_t sbX = TFT_W - 3;
+    const int16_t sbY = gridStartY;
+    const int16_t sbH = 3 * (cellH + gapY) - gapY;
+    _spr.drawFastVLine(sbX, sbY, sbH, T.dim);
+    int16_t thumbH = sbH / 3;
+    int16_t thumbY = sbY + (int16_t)((float)topRow / (totalRows - 3) * (sbH - thumbH));
+    _spr.fillRect(sbX - 1, thumbY, 3, thumbH, T.secondary);
+
+    // ── Bottom Focus Inspector Card (Active App Metadata & Description) ─────
+    const int16_t inspY = 130;
+    const int16_t inspH = 27;
+    _spr.fillRoundRect(4, inspY, TFT_W - 8, inspH, 3, T.surface);
+    _spr.drawRoundRect(4, inspY, TFT_W - 8, inspH, 3, T.secondary);
+
+    if (_drawerSel < appCount) {
         _spr.setTextSize(1);
-        char lbl[8];
-        strlcpy(lbl, apps[i]->getTitle(), sizeof(lbl));
-        _spr.drawString(lbl, x + 3, y + 24);
+        _spr.setTextColor(T.primary);
+        char titleBuf[20];
+        snprintf(titleBuf, sizeof(titleBuf), "> %s", apps[_drawerSel]->getTitle());
+        _spr.drawString(titleBuf, 8, inspY + 4);
+
+        _spr.setTextColor(T.secondary);
+        char catTag[16];
+        snprintf(catTag, sizeof(catTag), "[%s]", apps[_drawerSel]->getCategory());
+        _spr.drawString(catTag, TFT_W - 10 - strlen(catTag) * 6, inspY + 4);
+
+        _spr.setTextColor(T.text);
+        drawScrollingText(apps[_drawerSel]->getDesc(), 8, inspY + 15, TFT_W - 20, T.text, 1);
     }
 }
 
@@ -463,7 +563,7 @@ static void renderAboutManual() {
 }
 
 // ── OLED Status Bar Render (Fast, Event-Driven) ──────────────────────────────
-static void renderOledStatusBar(NavState state, AppBase* activeApp) {
+static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** allApps = nullptr, uint8_t appCount = 0) {
     _oled.clearDisplay();
 
     struct tm ti;
@@ -520,7 +620,15 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp) {
         _oled.print(activeApp->getOledHint());
         activeApp->renderOLED(_oled);
     } else if (state == NavState::DRAWER) {
-        _oled.print("< nav  hold< back  > open");
+        if (allApps && _drawerSel < appCount) {
+            char oledBuf[32];
+            snprintf(oledBuf, sizeof(oledBuf), "[%s] %s", allApps[_drawerSel]->getCategory(), allApps[_drawerSel]->getTitle());
+            _oled.print(oledBuf);
+        } else {
+            _oled.print("< nav  hold< back  > open");
+        }
+        _oled.setCursor(0, 52);
+        _oled.print("< nav   hold< back   > open");
     } else if (state == NavState::QUICK_SETTINGS) {
         _oled.print("< sel  > cycle  BB=exit");
     } else if (state == NavState::ABOUT_MANUAL) {
@@ -569,7 +677,7 @@ void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBa
         _lastOledSec = sec;
         _lastOledSensor = g_sensor.updatedAt;
         _oledNeedsRedraw = false;
-        renderOledStatusBar(state, activeApp);
+        renderOledStatusBar(state, activeApp, allApps, appCount);
     }
 }
 

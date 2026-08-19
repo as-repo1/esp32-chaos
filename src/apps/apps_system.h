@@ -12,6 +12,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Clock"; }
     const char* getIconChar() override { return "C"; }
+    const char* getCategory() override { return "System"; }
+    const char* getDesc() override { return "5 Watchfaces & NTP Sync"; }
     const char* getOledHint() override { return "< prev face  > next face"; }
 };
 
@@ -21,6 +23,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Weather"; }
     const char* getIconChar() override { return "W"; }
+    const char* getCategory() override { return "System"; }
+    const char* getDesc() override { return "BMP280+DHT11 & Zambretti"; }
 };
 
 // ── AppGraph ─────────────────────────────────────────────────────────────────
@@ -35,6 +39,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Graph"; }
     const char* getIconChar() override { return "G"; }
+    const char* getCategory() override { return "System"; }
+    const char* getDesc() override { return "48h Environmental History"; }
     const char* getOledHint() override { return "< mode  > cycle"; }
 };
 
@@ -45,6 +51,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Network"; }
     const char* getIconChar() override { return "N"; }
+    const char* getCategory() override { return "System"; }
+    const char* getDesc() override { return "WiFi Signal & Server IP"; }
     const char* getOledHint() override { return "> toggle server"; }
 };
 
@@ -54,4 +62,6 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "System"; }
     const char* getIconChar() override { return "S"; }
+    const char* getCategory() override { return "System"; }
+    const char* getDesc() override { return "CPU, RAM & Disk Monitor"; }
 };

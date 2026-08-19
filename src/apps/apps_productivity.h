@@ -17,6 +17,8 @@ public:
     void renderOLED(Adafruit_SSD1306& oled) override;
     const char* getTitle() override { return "Pomo"; }
     const char* getIconChar() override { return "P"; }
+    const char* getCategory() override { return "Productivity"; }
+    const char* getDesc() override { return "Focus & Break Interval Timer"; }
     const char* getOledHint() override { return "> play/pause  hold> rst"; }
 };
 
@@ -30,6 +32,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Tasks"; }
     const char* getIconChar() override { return "T"; }
+    const char* getCategory() override { return "Productivity"; }
+    const char* getDesc() override { return "Todo Checklist on SPIFFS"; }
     const char* getOledHint() override { return "< nav  > toggle"; }
 };
 
@@ -43,5 +47,7 @@ public:
     static void checkAlarm();
     const char* getTitle() override { return "Alarm"; }
     const char* getIconChar() override { return "A"; }
+    const char* getCategory() override { return "Productivity"; }
+    const char* getDesc() override { return "Daily Audio/Visual Alarm"; }
     const char* getOledHint() override { return "< field  > change"; }
 };

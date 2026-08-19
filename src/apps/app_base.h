@@ -14,5 +14,7 @@ public:
     virtual void renderOLED(Adafruit_SSD1306& oled) {}
     virtual const char* getTitle() = 0;
     virtual const char* getIconChar() { return "?"; }
+    virtual const char* getCategory() { return "App"; }
+    virtual const char* getDesc() { return "NanoDeck Application"; }
     virtual const char* getOledHint() { return "< fwd  hold< back  > act"; }
 };

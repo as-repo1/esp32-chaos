@@ -10,6 +10,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Docker"; }
     const char* getIconChar() override { return "D"; }
+    const char* getCategory() override { return "Tools"; }
+    const char* getDesc() override { return "Remote Containers Monitor"; }
     const char* getOledHint() override { return "< nav  > restart"; }
 };
 
@@ -21,6 +23,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Media"; }
     const char* getIconChar() override { return "M"; }
+    const char* getCategory() override { return "Tools"; }
+    const char* getDesc() override { return "Now Playing & Playback Ctrl"; }
     const char* getOledHint() override { return "< prev  hold< next  > play"; }
 };
 
@@ -33,6 +37,8 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Macros"; }
     const char* getIconChar() override { return "K"; }
+    const char* getCategory() override { return "Tools"; }
+    const char* getDesc() override { return "6 Quick-Action Remote Keys"; }
     const char* getOledHint() override { return "< select  > trigger"; }
 };
 
@@ -46,5 +52,7 @@ public:
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Quotes"; }
     const char* getIconChar() override { return "Q"; }
+    const char* getCategory() override { return "Tools"; }
+    const char* getDesc() override { return "Stoic & Daily Wisdom"; }
     const char* getOledHint() override { return "> next quote"; }
 };
