@@ -275,33 +275,114 @@ static void renderHomeScreen() {
     }
 }
 
+// ── Vector Mini App Logos (14x14) ───────────────────────────────────────────
+static void drawMiniAppLogo(TFT_eSprite& spr, int16_t x, int16_t y, uint8_t idx, uint16_t color) {
+    switch (idx) {
+        case 0: // Clock (Minimal Dial & Hands)
+            spr.drawCircle(x + 6, y + 6, 6, color);
+            spr.drawFastVLine(x + 6, y + 2, 5, color);
+            spr.drawFastHLine(x + 6, y + 6, 4, color);
+            spr.drawPixel(x + 6, y + 6, color);
+            break;
+        case 1: // Weather (Sun + Cloud)
+            spr.drawCircle(x + 9, y + 3, 2, color);
+            spr.fillCircle(x + 4, y + 8, 3, color);
+            spr.fillCircle(x + 8, y + 7, 4, color);
+            spr.fillRoundRect(x + 2, y + 8, 10, 4, 2, color);
+            break;
+        case 2: // Graph (3 Step Bars)
+            spr.fillRect(x + 1, y + 8, 2, 4, color);
+            spr.fillRect(x + 5, y + 5, 2, 7, color);
+            spr.fillRect(x + 9, y + 2, 2, 10, color);
+            spr.drawFastHLine(x, y + 12, 12, color);
+            break;
+        case 3: // Net (WiFi Wave Arcs)
+            spr.drawFastHLine(x + 1, y + 2, 11, color);
+            spr.drawFastHLine(x + 3, y + 5, 7, color);
+            spr.drawFastHLine(x + 5, y + 8, 3, color);
+            spr.fillCircle(x + 6, y + 11, 1, color);
+            break;
+        case 4: // Stats (Microchip CPU)
+            spr.drawRect(x + 2, y + 2, 9, 9, color);
+            spr.fillRect(x + 4, y + 4, 5, 5, color);
+            spr.drawFastHLine(x, y + 4, 2, color); spr.drawFastHLine(x, y + 7, 2, color);
+            spr.drawFastHLine(x + 11, y + 4, 2, color); spr.drawFastHLine(x + 11, y + 7, 2, color);
+            spr.drawFastVLine(x + 4, y, 2, color); spr.drawFastVLine(x + 7, y, 2, color);
+            spr.drawFastVLine(x + 4, y + 11, 2, color); spr.drawFastVLine(x + 7, y + 11, 2, color);
+            break;
+        case 5: // Timer (Hourglass)
+            spr.drawFastHLine(x + 1, y + 1, 11, color);
+            spr.drawLine(x + 1, y + 1, x + 11, y + 11, color);
+            spr.drawLine(x + 11, y + 1, x + 1, y + 11, color);
+            spr.drawFastHLine(x + 1, y + 11, 11, color);
+            spr.drawPixel(x + 6, y + 6, color);
+            break;
+        case 6: // Tasks (Checklist Box)
+            spr.drawRoundRect(x + 1, y + 1, 11, 11, 2, color);
+            spr.drawLine(x + 3, y + 6, x + 5, y + 9, color);
+            spr.drawLine(x + 5, y + 9, x + 9, y + 3, color);
+            break;
+        case 7: // Alarm (Bell)
+            spr.drawCircle(x + 6, y + 5, 4, color);
+            spr.drawFastHLine(x + 2, y + 9, 9, color);
+            spr.drawPixel(x + 6, y + 1, color);
+            spr.drawPixel(x + 6, y + 11, color);
+            break;
+        case 8: // Docker (Cargo Blocks)
+            spr.drawRect(x + 1, y + 2, 4, 4, color);
+            spr.drawRect(x + 7, y + 2, 4, 4, color);
+            spr.drawRect(x + 1, y + 7, 4, 4, color);
+            spr.drawRect(x + 7, y + 7, 4, 4, color);
+            break;
+        case 9: // Media (Play Arrow)
+            spr.fillTriangle(x + 3, y + 1, x + 3, y + 11, x + 11, y + 6, color);
+            break;
+        case 10: // Keys (>_ Prompt)
+            spr.drawLine(x + 1, y + 3, x + 5, y + 6, color);
+            spr.drawLine(x + 5, y + 6, x + 1, y + 9, color);
+            spr.drawFastHLine(x + 7, y + 9, 4, color);
+            break;
+        case 11: // Quotes (Quotation Marks)
+            spr.fillCircle(x + 3, y + 5, 2, color); spr.drawLine(x + 3, y + 5, x + 1, y + 9, color);
+            spr.fillCircle(x + 8, y + 5, 2, color); spr.drawLine(x + 8, y + 5, x + 6, y + 9, color);
+            break;
+        default:
+            spr.drawCircle(x + 6, y + 6, 5, color);
+            break;
+    }
+}
+
 static void renderDrawer(AppBase** apps, uint8_t appCount) {
     const ThemePalette& T = theme();
 
-    // ── Header: "APPLICATIONS" + "[03/12]" Counter ────────────────────────────
+    static const char* MINIMAL_NAMES[] = {
+        "Clock", "Weather", "Graph", "Net", "Stats", "Timer",
+        "Tasks", "Alarm", "Docker", "Media", "Keys", "Quotes"
+    };
+
+    // ── Minimal Header: "· APPS ·" + "[03/12]" ──────────────────────────────
     _spr.fillRect(0, 0, TFT_W, 18, T.surface);
     _spr.drawFastHLine(0, 18, TFT_W, T.dim);
 
     _spr.setTextSize(1);
-    _spr.setTextColor(T.primary);
-    _spr.drawString("APPLICATIONS", 6, 5);
+    _spr.setTextColor(T.text);
+    _spr.drawString("· APPS ·", 6, 5);
 
     char countBuf[12];
-    snprintf(countBuf, sizeof(countBuf), "[%02d/%02d]", _drawerSel + 1, appCount);
-    _spr.setTextColor(T.secondary);
+    snprintf(countBuf, sizeof(countBuf), "%02d/%02d", _drawerSel + 1, appCount);
+    _spr.setTextColor(T.dim);
     _spr.drawString(countBuf, TFT_W - 6 - strlen(countBuf) * 6, 5);
 
-    // ── 2-Column Grid Layout (2 cards/row, 3 rows visible = 6 cards) ────────
+    // ── Minimalist 2-Column Grid (56x30 cards) ──────────────────────────────
     const int16_t cols = 2;
-    const int16_t totalRows = (appCount + cols - 1) / cols; // 6 rows for 12 apps
+    const int16_t totalRows = (appCount + cols - 1) / cols;
     const int16_t cellW = 56;
-    const int16_t cellH = 32;
+    const int16_t cellH = 30;
     const int16_t gapX = 4;
-    const int16_t gapY = 3;
-    const int16_t gridStartY = 22;
+    const int16_t gapY = 4;
+    const int16_t gridStartY = 23;
 
     int16_t selRow = _drawerSel / cols;
-    // Calculate top visible row (shows 3 rows at a time: 0..2, 1..3, 2..4, 3..5)
     int16_t topRow = 0;
     if (selRow <= 1)                  topRow = 0;
     else if (selRow >= totalRows - 2) topRow = totalRows - 3;
@@ -317,70 +398,48 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
         int16_t x = 4 + col * (cellW + gapX);
         int16_t y = gridStartY + row * (cellH + gapY) - _drawerScrollY;
 
-        // Clip cards outside viewport
         if (y < 20 || y + cellH > 130) continue;
 
         bool sel = (i == _drawerSel);
-
-        // Category Color Coding
         const char* cat = apps[i]->getCategory();
         uint16_t catColor = T.primary;
         if (strcmp(cat, "Productivity") == 0) catColor = T.secondary;
         else if (strcmp(cat, "Tools") == 0)   catColor = T.accent;
 
+        const char* minName = (i < 12) ? MINIMAL_NAMES[i] : apps[i]->getTitle();
+
         if (sel) {
-            // Selected Card (Vibrant Active Border & High Contrast Fill)
+            // Selected Minimal Card
             _spr.fillRoundRect(x, y, cellW, cellH, 3, T.primary);
             _spr.drawRoundRect(x, y, cellW, cellH, 3, T.secondary);
-            _spr.drawRoundRect(x + 1, y + 1, cellW - 2, cellH - 2, 2, T.bg);
 
-            // Inverted Left Emblem Badge
-            _spr.fillRoundRect(x + 3, y + 4, 18, 24, 2, T.bg);
-            _spr.setTextSize(2);
-            _spr.setTextColor(T.primary);
-            _spr.drawString(apps[i]->getIconChar(), x + 7, y + 8);
+            // Active indicator bar
+            _spr.fillRect(x + 2, y + 6, 2, cellH - 12, T.bg);
 
-            // App Title
+            // Mini Logo in high contrast
+            drawMiniAppLogo(_spr, x + 7, y + 8, i, T.bg);
+
+            // Minimal Name
             _spr.setTextSize(1);
             _spr.setTextColor(T.bg);
-            char lbl[8];
-            strlcpy(lbl, apps[i]->getTitle(), sizeof(lbl));
-            _spr.drawString(lbl, x + 24, y + 7);
-
-            // Category tag in badge
-            _spr.setTextColor(T.bg);
-            char miniCat[6];
-            strlcpy(miniCat, cat, sizeof(miniCat));
-            _spr.drawString(miniCat, x + 24, y + 18);
+            _spr.drawString(minName, x + 23, y + 11);
 
         } else {
-            // Unselected Card (Sleek Glassmorphic Surface)
+            // Unselected Minimal Card
             _spr.fillRoundRect(x, y, cellW, cellH, 3, T.surface);
             _spr.drawRoundRect(x, y, cellW, cellH, 3, T.dim);
 
-            // Left Emblem Badge
-            _spr.fillRoundRect(x + 3, y + 4, 18, 24, 2, T.bg);
-            _spr.drawRoundRect(x + 3, y + 4, 18, 24, 2, T.dim);
-            _spr.setTextSize(2);
-            _spr.setTextColor(catColor);
-            _spr.drawString(apps[i]->getIconChar(), x + 7, y + 8);
+            // Mini Logo in Category Color
+            drawMiniAppLogo(_spr, x + 7, y + 8, i, catColor);
 
-            // App Title
+            // Minimal Name
             _spr.setTextSize(1);
             _spr.setTextColor(T.text);
-            char lbl[8];
-            strlcpy(lbl, apps[i]->getTitle(), sizeof(lbl));
-            _spr.drawString(lbl, x + 24, y + 7);
-
-            // Category tag
-            _spr.setTextColor(T.dim);
-            char miniCat[6];
-            strlcpy(miniCat, cat, sizeof(miniCat));
-            _spr.drawString(miniCat, x + 24, y + 18);
+            _spr.drawString(minName, x + 23, y + 11);
         }
     }
 
-    // ── Slim Vertical Scrollbar Track on Right Edge ──────────────────────────
+    // ── Slim Vertical Scroll Track ──────────────────────────────────────────
     const int16_t sbX = TFT_W - 3;
     const int16_t sbY = gridStartY;
     const int16_t sbH = 3 * (cellH + gapY) - gapY;
@@ -389,22 +448,23 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
     int16_t thumbY = sbY + (int16_t)((float)topRow / (totalRows - 3) * (sbH - thumbH));
     _spr.fillRect(sbX - 1, thumbY, 3, thumbH, T.secondary);
 
-    // ── Bottom Focus Inspector Card (Active App Metadata & Description) ─────
+    // ── Minimal Bottom Focus Inspector ──────────────────────────────────────
     const int16_t inspY = 130;
-    const int16_t inspH = 27;
+    const int16_t inspH = 26;
     _spr.fillRoundRect(4, inspY, TFT_W - 8, inspH, 3, T.surface);
-    _spr.drawRoundRect(4, inspY, TFT_W - 8, inspH, 3, T.secondary);
+    _spr.drawRoundRect(4, inspY, TFT_W - 8, inspH, 3, T.dim);
 
     if (_drawerSel < appCount) {
         _spr.setTextSize(1);
         _spr.setTextColor(T.primary);
+        const char* selName = (_drawerSel < 12) ? MINIMAL_NAMES[_drawerSel] : apps[_drawerSel]->getTitle();
         char titleBuf[20];
-        snprintf(titleBuf, sizeof(titleBuf), "> %s", apps[_drawerSel]->getTitle());
+        snprintf(titleBuf, sizeof(titleBuf), "%s", selName);
         _spr.drawString(titleBuf, 8, inspY + 4);
 
-        _spr.setTextColor(T.secondary);
+        _spr.setTextColor(T.dim);
         char catTag[16];
-        snprintf(catTag, sizeof(catTag), "[%s]", apps[_drawerSel]->getCategory());
+        snprintf(catTag, sizeof(catTag), "%s", apps[_drawerSel]->getCategory());
         _spr.drawString(catTag, TFT_W - 10 - strlen(catTag) * 6, inspY + 4);
 
         _spr.setTextColor(T.text);
