@@ -81,6 +81,15 @@ nanodeck/
 
 ## 📅 Changelog
 
+### v2.2.0 — 2026-08-19 (iPod Vertical Roller, Cassette Deck Media & Complete UI Makeover)
+- **iPod-Style Vertical Roller Menu**: Elastic spring physics, glowing active pill, receded wheel curvature, and Neon Cyberpunk 36×36 vector logos.
+- **Retro Stereo Cassette Media Remote**: Dedicated BLE HID Consumer Control, spinning dual tape reels, dynamic analog VU needle meters, and illuminated control badges.
+- **Dedicated Settings App (13 Apps Total)**: Theme picker, 25% brightness adjustment, and server toggle.
+- **Unobtrusive Companion OLED**: Shows live local device IP and Server status cleanly without text wrap or clutter.
+- **X & Y Labeled Graph**: Weather 48h history with min/mid/max values, units (`°C`, `%`, `hPa`), and time domain labels (`-48h`, `-24h`, `NOW`).
+- **Square-Bordered Notepad & Quotes**: Crisp framed ruled notepad and typography-fitted quote cards that fit the 128×160 display.
+- **Live Docker Daemon**: Companion server connected to monitor and restart live Docker containers.
+
 ### v2.1.0 — 2026-08-19 (UI Redesign, Watchfaces & Notification Routing)
 - **Local Server Control**: Hardware toggle in Quick Settings, Network App, and Web UI with dynamic IP indicator.
 - **Distraction-Free TFT**: Action messages and toasts routed exclusively to secondary OLED screen.

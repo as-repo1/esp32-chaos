@@ -140,42 +140,61 @@ void AppTasks::renderTFT(TFT_eSprite& spr) {
     uint8_t done = 0;
     for (int i = 0; i < g_cfg.taskCount; i++) if (g_cfg.taskDone[i]) done++;
     char hdr[32];
-    snprintf(hdr, sizeof(hdr), "Tasks %d/%d", done, g_cfg.taskCount);
+    snprintf(hdr, sizeof(hdr), "Notepad [%d/%d]", done, g_cfg.taskCount);
     DisplayManager::drawHeader(hdr);
 
+    // Square Notepad Frame (x=4, y=20, w=120, h=124)
+    const int16_t padX = 4, padY = 20, padW = TFT_W - 8, padH = 124;
+    spr.fillRect(padX, padY, padW, padH, T.surface);
+    spr.drawRect(padX, padY, padW, padH, T.primary);
+    spr.drawRect(padX + 1, padY + 1, padW - 2, padH - 2, T.dim);
+
+    // Top progress bar inside notepad header
     float pct = (g_cfg.taskCount > 0) ? (float)done / g_cfg.taskCount : 0.0f;
-    DisplayManager::drawProgressBar(4, 20, TFT_W - 8, 4, pct, T.secondary);
+    DisplayManager::drawProgressBar(padX + 4, padY + 4, padW - 8, 4, pct, T.secondary);
 
     if (g_cfg.taskCount == 0) {
         spr.setTextColor(T.dim);
         spr.setTextSize(1);
-        spr.drawString("No tasks yet", 12, 60);
-        spr.drawString("Add via Web Dashboard", 12, 74);
-        return;
-    }
+        spr.drawString("Notepad is empty", padX + 12, padY + 36);
+        spr.drawString("Add notes via web", padX + 12, padY + 52);
+        spr.setTextColor(T.secondary);
+        spr.drawString("IP: 192.168.1.15", padX + 12, padY + 70);
+    } else {
+        uint8_t start = (_sel > 3) ? _sel - 3 : 0;
+        for (uint8_t i = start; i < g_cfg.taskCount && i < start + 5; i++) {
+            int16_t rowY = padY + 12 + (i - start) * 21;
+            bool sel = (i == (uint8_t)_sel);
 
-    uint8_t start = (_sel > 2) ? _sel - 2 : 0;
-    for (uint8_t i = start; i < g_cfg.taskCount && i < start + 5; i++) {
-        int16_t y = 28 + (i - start) * 22;
-        bool sel = (i == (uint8_t)_sel);
+            // Ruled line at bottom of each note row
+            spr.drawFastHLine(padX + 4, rowY + 19, padW - 8, T.bg);
 
-        spr.fillRoundRect(3, y, TFT_W - 6, 20, 3, sel ? T.primary : T.surface);
-        spr.drawRoundRect(3, y, TFT_W - 6, 20, 3, sel ? T.secondary : T.dim);
+            // Highlight selected row with subtle background & cursor
+            if (sel) {
+                spr.fillRect(padX + 2, rowY, padW - 4, 19, T.bg);
+                spr.drawRect(padX + 2, rowY, padW - 4, 19, T.secondary);
+            }
 
-        // Checkbox box
-        uint16_t cbCol = g_cfg.taskDone[i] ? T.secondary : T.dim;
-        spr.drawRect(8, y + 4, 11, 11, cbCol);
-        if (g_cfg.taskDone[i]) {
-            spr.fillRect(10, y + 6, 7, 7, cbCol);
+            // Checkbox / Bullet box
+            uint16_t cbCol = g_cfg.taskDone[i] ? T.secondary : (sel ? T.primary : T.dim);
+            spr.drawRect(padX + 6, rowY + 4, 11, 11, cbCol);
+            if (g_cfg.taskDone[i]) {
+                spr.fillRect(padX + 8, rowY + 6, 7, 7, T.secondary);
+            }
+
+            // Text Label
+            spr.setTextSize(1);
+            spr.setTextColor(g_cfg.taskDone[i] ? T.dim : (sel ? T.primary : T.text));
+            char label[16];
+            strlcpy(label, g_cfg.tasks[i], sizeof(label));
+            spr.drawString(label, padX + 22, rowY + 6);
         }
-
-        // Label
-        spr.setTextSize(1);
-        spr.setTextColor(sel ? T.bg : (g_cfg.taskDone[i] ? T.dim : T.text));
-        char label[20];
-        strlcpy(label, g_cfg.tasks[i], sizeof(label));
-        spr.drawString(label, 24, y + 6);
     }
+
+    // Bottom Navigation Help
+    spr.setTextColor(T.dim);
+    spr.setTextSize(1);
+    spr.drawString("< roll  > check  BB:exit", 4, TFT_H - 10);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

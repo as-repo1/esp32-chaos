@@ -21,15 +21,16 @@ NanoDeck is a palm-sized, open-source desk companion built on an ESP32 microcont
 It bridges your physical desk with your digital world:
 
 - 🌩️ **Local weather intelligence** — real-time temperature, humidity, barometric pressure, and a [Zambretti algorithm](#-zambretti-storm-forecasting) storm forecast
-- 📈 **Historical weather graphs** — 48-hour sensor log with a colour-coded line chart
+- 📈 **Historical weather graphs** — 48-hour sensor log with labeled X/Y-axes, units, and min/mid/max telemetry
 - ⏱️ **Pomodoro focus timer** — animated ring progress, work/break phases
-- ✅ **Task checklist** — editable via web dashboard, persisted to SPIFFS
-- 💻 **System stats** — CPU, RAM, disk, network pulled from your local server
-- 🐋 **Docker monitor** — live container status, restart via button
-- 🎵 **Media controls** — play/pause/next/prev via your local music server
+- 📝 **Square Notepad Checklist** — ruled notepad deck with checkboxes, persisted to SPIFFS
+- 💻 **System stats** — CPU, RAM, disk, network pulled from your local server daemon
+- 🐋 **Docker monitor** — live container status, scroll list, restart via button
+- 📼 **Bluetooth Media Remote** — standalone BLE HID Consumer Control with Retro Stereo Cassette Deck UI, spinning reels & dual VU meters
+- ⚙️ **Settings App** — on-device Theme selector, Brightness adjustment, and Server config
 - ⌨️ **Macro deck** — 6 HTTP-POST shortcuts to any local or remote endpoint
 - ⏰ **Alarm** — set via button scroll, fires toast notification
-- 💬 **Quotes** — rotating motivational messages, auto-cycle every 30 s
+- 💬 **Quotes & Inspiration** — framed square cards with rotating motivational messages
 
 ---
 

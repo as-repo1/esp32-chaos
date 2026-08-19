@@ -378,32 +378,48 @@ void AppQuotes::renderTFT(TFT_eSprite& spr) {
         _lastCycle = millis();
     }
 
-    DisplayManager::drawHeader("Inspiration");
+    char hdr[32];
+    snprintf(hdr, sizeof(hdr), "Quotes [%d/%d]", _idx + 1, QUOTE_COUNT);
+    DisplayManager::drawHeader(hdr);
 
-    spr.drawRoundRect(4, 22, TFT_W - 8, 114, 4, T.surface);
+    // Square Outer Card Frame (x=4, y=20, w=120, h=124)
+    const int16_t cardX = 4, cardY = 20, cardW = TFT_W - 8, cardH = 124;
+    spr.fillRect(cardX, cardY, cardW, cardH, T.surface);
+    spr.drawRect(cardX, cardY, cardW, cardH, T.primary);
+    spr.drawRect(cardX + 1, cardY + 1, cardW - 2, cardH - 2, T.dim);
 
-    // Multi-line quote text
-    spr.setTextColor(T.primary);
+    // Quote Opening Glyph (")
+    spr.setTextColor(T.accent);
     spr.setTextSize(2);
+    spr.drawString("\"", cardX + 8, cardY + 8);
+
+    // Multi-line Quote Text with Font Size 1 (perfect fit, up to 18 chars/line)
+    spr.setTextSize(1);
+    spr.setTextColor(T.text);
+
     const char* q = QUOTES_BANK[_idx];
-    char line[24];
-    int16_t y = 36;
+    char line[32];
+    int16_t y = cardY + 28;
     const char* p = q;
     while (*p) {
         const char* nl = strchr(p, '\n');
         size_t len = nl ? nl - p : strlen(p);
-        strlcpy(line, p, min(len + 1, (size_t)24));
-        int16_t x = (TFT_W - strlen(line) * 12) / 2;
-        spr.drawString(line, max((int16_t)8, x), y);
-        y += 20;
+        strlcpy(line, p, min(len + 1, (size_t)32));
+        int16_t textW = strlen(line) * 6;
+        int16_t x = cardX + (cardW - textW) / 2;
+        spr.drawString(line, max((int16_t)(cardX + 10), x), y);
+        y += 14;
         if (!nl) break;
         p = nl + 1;
     }
 
-    // Dots indicator
-    int16_t dotY = TFT_H - 12;
-    for (uint8_t i = 0; i < QUOTE_COUNT; i++) {
-        uint16_t col = (i == _idx) ? T.primary : T.dim;
-        spr.fillCircle(TFT_W / 2 - (QUOTE_COUNT * 6) / 2 + i * 6 + 3, dotY, 2, col);
-    }
+    // Quote Closing Glyph (")
+    spr.setTextColor(T.accent);
+    spr.setTextSize(2);
+    spr.drawString("\"", cardX + cardW - 18, y + 2);
+
+    // Footer Help Row
+    spr.setTextColor(T.dim);
+    spr.setTextSize(1);
+    spr.drawString("< auto (30s)  > next quote", 4, TFT_H - 10);
 }
