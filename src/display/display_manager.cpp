@@ -71,6 +71,10 @@ static int8_t   _drawerScrollY   = 0;
 // Quick settings state
 static int8_t   _qsSel           = 0;
 
+// About & Manual state
+static uint8_t  _aboutPage       = 0; // 0=Info, 1=Controls, 2=Apps, 3=Sensors
+static const uint8_t ABOUT_TOTAL_PAGES = 4;
+
 namespace DisplayManager {
 
 void begin() {
@@ -190,7 +194,6 @@ void drawScrollingText(const char* text, int16_t x, int16_t y, int16_t maxW, uin
     if (textW <= maxW) {
         _spr.drawString(text, x, y);
     } else {
-        // Smooth scroll based on millis()
         int16_t overflow = textW - maxW + 20;
         int16_t offset = (millis() / 40) % (overflow * 2);
         if (offset > overflow) offset = overflow * 2 - offset;
@@ -207,7 +210,6 @@ static void renderHomeScreen() {
     bool hasTime = getLocalTime(&ti);
 
     if (_homeWidgetIdx == 0) {
-        // Widget 0: Big Clock + Date + Zambretti
         if (hasTime) {
             char timeBuf[10];
             snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", ti.tm_hour, ti.tm_min);
@@ -232,7 +234,6 @@ static void renderHomeScreen() {
             _spr.drawString("Syncing...", 12, 40);
         }
 
-        // Mini Sensor Bar
         drawCard(4, 76, TFT_W - 8, 36, "Sensor Summary");
         char sensBuf[32];
         snprintf(sensBuf, sizeof(sensBuf), "%.1f C  %.0f%%", g_sensor.temperature, g_sensor.humidity);
@@ -240,14 +241,12 @@ static void renderHomeScreen() {
         _spr.setTextSize(1);
         _spr.drawString(sensBuf, 12, 94);
 
-        // Zambretti Forecast Badge
         const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
         _spr.fillRoundRect(4, 118, TFT_W - 8, 18, 3, T.surface);
         _spr.drawRoundRect(4, 118, TFT_W - 8, 18, 3, T.secondary);
         drawScrollingText(fc, 8, 123, TFT_W - 16, T.secondary, 1);
 
     } else if (_homeWidgetIdx == 1) {
-        // Widget 1: System Quick Glance
         drawCard(4, 24, TFT_W - 8, 110, "Server Health");
         _spr.setTextColor(T.text);
         _spr.setTextSize(1);
@@ -270,7 +269,6 @@ static void renderHomeScreen() {
         _spr.drawString(ip, 10, 110);
     }
 
-    // Dots indicator for home widgets
     for (int i = 0; i < 2; i++) {
         uint16_t c = (i == _homeWidgetIdx) ? T.primary : T.dim;
         _spr.fillCircle(TFT_W / 2 - 6 + i * 12, TFT_H - 8, 2, c);
@@ -281,12 +279,10 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
     const ThemePalette& T = theme();
     drawHeader("App Drawer");
 
-    // 3 Columns grid, 40px height per row
     const int16_t cols = 3;
     const int16_t cellW = (TFT_W - 8) / cols;
     const int16_t cellH = 38;
 
-    // Auto-scroll vertically to keep selection visible
     int16_t selRow = _drawerSel / cols;
     int16_t targetScroll = selRow * (cellH + 4);
     if (targetScroll > _drawerScrollY + 80) _drawerScrollY = targetScroll - 80;
@@ -304,12 +300,10 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
         _spr.fillRoundRect(x, y, cellW - 2, cellH, 4, sel ? T.primary : T.surface);
         _spr.drawRoundRect(x, y, cellW - 2, cellH, 4, sel ? T.secondary : T.dim);
 
-        // App Icon
         _spr.setTextColor(sel ? T.bg : T.primary);
         _spr.setTextSize(2);
         _spr.drawString(apps[i]->getIconChar(), x + cellW / 2 - 5, y + 4);
 
-        // App Label
         _spr.setTextColor(sel ? T.bg : T.text);
         _spr.setTextSize(1);
         char lbl[8];
@@ -322,7 +316,7 @@ static void renderQuickSettings() {
     const ThemePalette& T = theme();
     drawHeader("Quick Settings");
 
-    const char* items[] = { "Theme", "Brightness", "WiFi", "About" };
+    const char* items[] = { "Theme", "Brightness", "WiFi", "About >" };
     for (int i = 0; i < 4; i++) {
         int16_t y = 24 + i * 28;
         bool sel = (i == _qsSel);
@@ -334,12 +328,11 @@ static void renderQuickSettings() {
         _spr.setTextColor(sel ? T.bg : T.text);
         _spr.drawString(items[i], 10, y + 8);
 
-        // Values
         char val[16] = "";
         if (i == 0) strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
         if (i == 1) snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
         if (i == 2) strlcpy(val, WiFi.status() == WL_CONNECTED ? "OK" : "Disc", sizeof(val));
-        if (i == 3) strlcpy(val, "v" NANODECK_VER, sizeof(val));
+        if (i == 3) strlcpy(val, "Manual", sizeof(val));
 
         _spr.setTextColor(sel ? T.bg : T.secondary);
         _spr.drawString(val, TFT_W - 14 - strlen(val) * 6, y + 8);
@@ -347,7 +340,117 @@ static void renderQuickSettings() {
 
     _spr.setTextColor(T.dim);
     _spr.setTextSize(1);
-    _spr.drawString("< nav  > change  BB=exit", 4, TFT_H - 10);
+    _spr.drawString("< nav  > sel/edit  BB=exit", 4, TFT_H - 10);
+}
+
+// ── About & Manual Screen (4 Pages) ──────────────────────────────────────────
+static void renderAboutManual() {
+    const ThemePalette& T = theme();
+    char hdr[32];
+    snprintf(hdr, sizeof(hdr), "Manual (%d/%d)", _aboutPage + 1, ABOUT_TOTAL_PAGES);
+    drawHeader(hdr);
+
+    if (_aboutPage == 0) {
+        // Page 0: System Specs & Info
+        drawCard(4, 22, TFT_W - 8, 122, "Device Specs");
+        _spr.setTextSize(1);
+
+        _spr.setTextColor(T.primary);
+        _spr.drawString(NANODECK_NAME " v" NANODECK_VER, 10, 36);
+
+        _spr.setTextColor(T.text);
+        _spr.drawString("MCU: ESP32 240MHz", 10, 50);
+        _spr.drawString("RAM: 320KB | 4MB Fls", 10, 64);
+
+        char heap[24];
+        snprintf(heap, sizeof(heap), "Free: %d kB", (int)(ESP.getFreeHeap() / 1024));
+        _spr.drawString(heap, 10, 78);
+
+        char ipStr[32];
+        snprintf(ipStr, sizeof(ipStr), "IP: %s", WiFi.localIP().toString().c_str());
+        _spr.setTextColor(T.secondary);
+        _spr.drawString(ipStr, 10, 94);
+
+        char themeStr[24];
+        snprintf(themeStr, sizeof(themeStr), "Theme: %s", THEMES[g_cfg.theme].name);
+        _spr.setTextColor(T.dim);
+        _spr.drawString(themeStr, 10, 110);
+
+    } else if (_aboutPage == 1) {
+        // Page 1: Gesture Controls Manual
+        drawCard(4, 22, TFT_W - 8, 122, "Hardware Controls");
+        _spr.setTextSize(1);
+
+        _spr.setTextColor(T.primary);
+        _spr.drawString("[Left Click]", 10, 36);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Next Widget/Option", 10, 48);
+
+        _spr.setTextColor(T.primary);
+        _spr.drawString("[Left Hold]", 10, 62);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Prev Widget/Back", 10, 74);
+
+        _spr.setTextColor(T.secondary);
+        _spr.drawString("[Right Click]", 10, 88);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Select / Trigger", 10, 100);
+
+        _spr.setTextColor(T.secondary);
+        _spr.drawString("[Right Hold / Both]", 10, 114);
+        _spr.setTextColor(T.dim);
+        _spr.drawString("Drawer / QuickSet", 10, 126);
+
+    } else if (_aboutPage == 2) {
+        // Page 2: Core Applications
+        drawCard(4, 22, TFT_W - 8, 122, "12 Core Apps");
+        _spr.setTextSize(1);
+        _spr.setTextColor(T.primary);
+        _spr.drawString("* System Suite:", 10, 36);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Clock, Weath, Graph,", 10, 48);
+        _spr.drawString("Network, Sysstat", 10, 58);
+
+        _spr.setTextColor(T.secondary);
+        _spr.drawString("* Productivity:", 10, 72);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Pomo, Tasks, Alarm", 10, 84);
+
+        _spr.setTextColor(T.accent);
+        _spr.drawString("* Tools & Remote:", 10, 98);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Docker, Media, Macro", 10, 110);
+        _spr.drawString("Quotes, Web Dashboard", 10, 122);
+
+    } else if (_aboutPage == 3) {
+        // Page 3: Sensors & Intelligence
+        drawCard(4, 22, TFT_W - 8, 122, "Sensors & Weather");
+        _spr.setTextSize(1);
+
+        _spr.setTextColor(T.primary);
+        _spr.drawString("* BMP280 Sensor:", 10, 36);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Barometer + Altitude", 10, 48);
+
+        _spr.setTextColor(T.secondary);
+        _spr.drawString("* DHT11 Sensor:", 10, 62);
+        _spr.setTextColor(T.text);
+        _spr.drawString("Temp + Humidity", 10, 74);
+
+        _spr.setTextColor(T.accent);
+        _spr.drawString("* Zambretti AI:", 10, 88);
+        _spr.setTextColor(T.text);
+        _spr.drawString("26-State Storm Pred.", 10, 100);
+
+        _spr.setTextColor(T.dim);
+        _spr.drawString("48h SPIFFS Log Buff", 10, 118);
+    }
+
+    // Page dots indicator
+    for (uint8_t i = 0; i < ABOUT_TOTAL_PAGES; i++) {
+        uint16_t c = (i == _aboutPage) ? T.primary : T.dim;
+        _spr.fillCircle(TFT_W / 2 - (ABOUT_TOTAL_PAGES * 8) / 2 + i * 8 + 4, TFT_H - 8, 2, c);
+    }
 }
 
 // ── OLED Status Bar Render (Fast, Event-Driven) ──────────────────────────────
@@ -357,7 +460,6 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp) {
     struct tm ti;
     bool hasTime = getLocalTime(&ti);
 
-    // Row 1: Time + WiFi RSSI Bars
     if (hasTime) {
         char buf[12];
         snprintf(buf, sizeof(buf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
@@ -380,7 +482,6 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp) {
         else          _oled.drawRect(bx, by, 4, bh, SSD1306_WHITE);
     }
 
-    // Row 2: Sensors Summary
     _oled.setTextSize(1);
     _oled.setCursor(0, 18);
     char sensBuf[32];
@@ -388,7 +489,6 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp) {
              g_sensor.temperature, g_sensor.humidity, g_sensor.pressure);
     _oled.print(sensBuf);
 
-    // Row 3: Date
     if (hasTime) {
         char dateBuf[24];
         const char* days[] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
@@ -400,7 +500,6 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp) {
 
     _oled.drawFastHLine(0, 38, OLED_WIDTH, SSD1306_WHITE);
 
-    // Row 4: Contextual Hints
     _oled.setCursor(0, 42);
     if (millis() < _toastExpires && _toastMsg[0]) {
         _oled.print(_toastMsg);
@@ -411,6 +510,12 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp) {
         _oled.print("< nav  hold< back  > open");
     } else if (state == NavState::QUICK_SETTINGS) {
         _oled.print("< sel  > cycle  BB=exit");
+    } else if (state == NavState::ABOUT_MANUAL) {
+        char manualBuf[24];
+        snprintf(manualBuf, sizeof(manualBuf), "Manual  [Page %d/%d]", _aboutPage + 1, ABOUT_TOTAL_PAGES);
+        _oled.print(manualBuf);
+        _oled.setCursor(0, 52);
+        _oled.print("< Prev   Next >   BB=Back");
     } else {
         _oled.print("< widget  hold> drawer");
         _oled.setCursor(0, 52);
@@ -437,9 +542,11 @@ void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBa
         case NavState::QUICK_SETTINGS:
             renderQuickSettings();
             break;
+        case NavState::ABOUT_MANUAL:
+            renderAboutManual();
+            break;
     }
 
-    // Toast overlay on TFT
     if (millis() < _toastExpires && _toastMsg[0]) {
         int16_t tw = strlen(_toastMsg) * 6 + 16;
         if (tw > TFT_W - 8) tw = TFT_W - 8;
@@ -451,10 +558,8 @@ void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBa
         _spr.drawString(_toastMsg, tx + 8, TFT_H - 18);
     }
 
-    // Push complete frame in single fast SPI burst
     _spr.pushSprite(0, 0);
 
-    // Event-driven OLED clock / status update
     struct tm ti;
     uint32_t sec = getLocalTime(&ti) ? ti.tm_sec : (millis() / 1000);
     if (_oledNeedsRedraw || (sec != _lastOledSec) || (g_sensor.updatedAt != _lastOledSensor)) {
@@ -489,7 +594,7 @@ int8_t onDrawerButton(const ButtonEvent& ev, uint8_t appCount) {
     return -1;
 }
 
-void onQuickSettingsButton(const ButtonEvent& ev) {
+int8_t onQuickSettingsButton(const ButtonEvent& ev) {
     if (ev.type == ButtonEvent::LEFT_SINGLE) {
         _qsSel = (_qsSel + 1) % 4;
         _oledNeedsRedraw = true;
@@ -505,7 +610,23 @@ void onQuickSettingsButton(const ButtonEvent& ev) {
             g_cfg.brightness = (g_cfg.brightness + 64 > 255) ? 64 : g_cfg.brightness + 64;
             setBrightness(g_cfg.brightness);
             StorageManager::saveConfig(g_cfg);
+        } else if (_qsSel == 3) {
+            // Open About Manual
+            return 1;
         }
+        _oledNeedsRedraw = true;
+    }
+    return 0;
+}
+
+void onAboutManualButton(const ButtonEvent& ev) {
+    if (ev.type == ButtonEvent::RIGHT_SINGLE) {
+        // Right button = Forward Page
+        _aboutPage = (_aboutPage + 1) % ABOUT_TOTAL_PAGES;
+        _oledNeedsRedraw = true;
+    } else if (ev.type == ButtonEvent::LEFT_SINGLE || ev.type == ButtonEvent::LEFT_HOLD) {
+        // Left button = Backward Page
+        _aboutPage = (_aboutPage + ABOUT_TOTAL_PAGES - 1) % ABOUT_TOTAL_PAGES;
         _oledNeedsRedraw = true;
     }
 }
@@ -513,6 +634,11 @@ void onQuickSettingsButton(const ButtonEvent& ev) {
 void resetDrawer() {
     _drawerSel = 0;
     _drawerScrollY = 0;
+    _oledNeedsRedraw = true;
+}
+
+void resetAboutManual() {
+    _aboutPage = 0;
     _oledNeedsRedraw = true;
 }
 

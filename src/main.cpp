@@ -129,10 +129,15 @@ static void taskDisplay(void* /*param*/) {
         // 1. Process Button Queue
         ButtonEvent ev;
         while (xQueueReceive(g_btnQueue, &ev, 0) == pdTRUE) {
-            // Global: Both buttons = Quick Settings toggle
+            // Global: Both buttons = Back / Quick Settings toggle
             if (ev.type == ButtonEvent::BOTH) {
-                if (g_navState != NavState::QUICK_SETTINGS) navigateTo(NavState::QUICK_SETTINGS);
-                else                                        navigateTo(NavState::HOME);
+                if (g_navState == NavState::ABOUT_MANUAL) {
+                    navigateTo(NavState::QUICK_SETTINGS);
+                } else if (g_navState != NavState::QUICK_SETTINGS) {
+                    navigateTo(NavState::QUICK_SETTINGS);
+                } else {
+                    navigateTo(NavState::HOME);
+                }
                 continue;
             }
 
@@ -167,7 +172,13 @@ static void taskDisplay(void* /*param*/) {
                     }
                     break;
                 case NavState::QUICK_SETTINGS:
-                    DisplayManager::onQuickSettingsButton(ev);
+                    if (DisplayManager::onQuickSettingsButton(ev) == 1) {
+                        DisplayManager::resetAboutManual();
+                        navigateTo(NavState::ABOUT_MANUAL);
+                    }
+                    break;
+                case NavState::ABOUT_MANUAL:
+                    DisplayManager::onAboutManualButton(ev);
                     break;
             }
         }

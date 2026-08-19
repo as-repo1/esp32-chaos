@@ -6,7 +6,7 @@
 #include "../apps/app_base.h"
 
 enum class NavState : uint8_t {
-    HOME, DRAWER, IN_APP, QUICK_SETTINGS
+    HOME, DRAWER, IN_APP, QUICK_SETTINGS, ABOUT_MANUAL
 };
 
 namespace DisplayManager {
@@ -30,6 +30,8 @@ namespace DisplayManager {
     // UI screen button handlers
     void onHomeButton(const ButtonEvent& ev);
     int8_t onDrawerButton(const ButtonEvent& ev, uint8_t appCount);
-    void onQuickSettingsButton(const ButtonEvent& ev);
+    int8_t onQuickSettingsButton(const ButtonEvent& ev); // returns 1 if About clicked
+    void onAboutManualButton(const ButtonEvent& ev);
     void resetDrawer();
+    void resetAboutManual();
 }
