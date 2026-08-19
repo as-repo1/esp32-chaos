@@ -4,8 +4,8 @@
 
 // ── AppClock ─────────────────────────────────────────────────────────────────
 class AppClock : public AppBase {
-    uint8_t _face = 0; // 0=Modern, 1=Analog, 2=Retro Terminal, 3=Dashboard, 4=Matrix Cyber
-    static constexpr uint8_t FACE_COUNT = 5;
+    uint8_t _face = 0; // 0=Modern, 1=Classic Analog, 2=Aviator Pilot, 3=Radial Orbit, 4=Terminal, 5=Dashboard, 6=Matrix, 7=Word Clock
+    static constexpr uint8_t FACE_COUNT = 8;
 public:
     void onButtonLeft(bool isHold) override;
     void onButtonRight(bool isLong) override;
@@ -13,7 +13,7 @@ public:
     const char* getTitle() override { return "Clock"; }
     const char* getIconChar() override { return "C"; }
     const char* getCategory() override { return "System"; }
-    const char* getDesc() override { return "5 Watchfaces & NTP Sync"; }
+    const char* getDesc() override { return "8 Watchfaces & Smooth Seconds"; }
     const char* getOledHint() override { return "< prev face  > next face"; }
 };
 

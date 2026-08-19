@@ -11,7 +11,9 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // AppClock
 // ══════════════════════════════════════════════════════════════════════════════
-static const char* FACE_NAMES[] = { "Modern", "Analog", "Terminal", "Dashboard", "Matrix" };
+static const char* FACE_NAMES[] = {
+    "Modern", "Analog", "Aviator", "Radial", "Terminal", "Dashboard", "Matrix", "Word Clock"
+};
 
 void AppClock::onButtonLeft(bool isHold) {
     if (isHold) _face = (_face + FACE_COUNT - 1) % FACE_COUNT;
@@ -31,7 +33,7 @@ void AppClock::onButtonRight(bool isLong) {
 void AppClock::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
     char hdr[32];
-    snprintf(hdr, sizeof(hdr), "Clock - %s", FACE_NAMES[_face]);
+    snprintf(hdr, sizeof(hdr), "Clock: %s", FACE_NAMES[_face]);
     DisplayManager::drawHeader(hdr);
 
     struct tm ti;
@@ -42,150 +44,284 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
         return;
     }
 
+    // High precision fractional seconds for buttery smooth 60 FPS movement
+    float subSec = (millis() % 1000) / 1000.0f;
+    float smoothSec = ti.tm_sec + subSec;
+    float smoothMin = ti.tm_min + smoothSec / 60.0f;
+    float smoothHour = (ti.tm_hour % 12) + smoothMin / 60.0f;
+
+    // Environmental temperature formatting helper
+    float tempVal = g_cfg.tempUnitF ? (g_sensor.temperature * 1.8f + 32.0f) : g_sensor.temperature;
+    const char* tempUnitStr = g_cfg.tempUnitF ? "F" : "C";
+
     if (_face == 0) {
         // ── Face 0: Modern Cyber Digital ─────────────────────────────────────
-        char timeBuf[10];
-        snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", ti.tm_hour, ti.tm_min);
+        char timeBuf[12];
+        if (g_cfg.clock12h) {
+            uint8_t h12 = (ti.tm_hour % 12 == 0) ? 12 : (ti.tm_hour % 12);
+            snprintf(timeBuf, sizeof(timeBuf), "%d:%02d", h12, ti.tm_min);
+        } else {
+            snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", ti.tm_hour, ti.tm_min);
+        }
+
         spr.setTextSize(3);
         spr.setTextColor(T.primary);
-        spr.drawString(timeBuf, (TFT_W - 5 * 18) / 2, 32);
+        int16_t tw = strlen(timeBuf) * 18;
+        spr.drawString(timeBuf, (TFT_W - tw) / 2 - 8, 26);
 
-        char secBuf[6];
+        char secBuf[8];
         snprintf(secBuf, sizeof(secBuf), ":%02d", ti.tm_sec);
         spr.setTextSize(2);
         spr.setTextColor(T.secondary);
-        spr.drawString(secBuf, (TFT_W - 5 * 18) / 2 + 5 * 18 + 2, 38);
+        spr.drawString(secBuf, (TFT_W + tw) / 2 - 6, 32);
 
-        // Seconds Progress Bar
-        DisplayManager::drawProgressBar(8, 66, TFT_W - 16, 6, ti.tm_sec / 59.0f, T.primary);
+        if (g_cfg.clock12h) {
+            spr.setTextSize(1);
+            spr.setTextColor(T.accent);
+            spr.drawString(ti.tm_hour >= 12 ? "PM" : "AM", (TFT_W + tw) / 2 - 4, 22);
+        }
+
+        // Smooth Sub-second Progress Bar
+        DisplayManager::drawProgressBar(8, 58, TFT_W - 16, 5, smoothSec / 60.0f, T.primary);
 
         // Full Date Card
-        DisplayManager::drawCard(6, 78, TFT_W - 12, 36, nullptr);
+        DisplayManager::drawCard(6, 68, TFT_W - 12, 38, nullptr);
         char dateBuf[24];
         const char* days[] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
         snprintf(dateBuf, sizeof(dateBuf), "%s", days[ti.tm_wday]);
         spr.setTextSize(1);
         spr.setTextColor(T.text);
-        spr.drawString(dateBuf, (TFT_W - strlen(dateBuf) * 6) / 2, 84);
+        spr.drawString(dateBuf, (TFT_W - strlen(dateBuf) * 6) / 2, 74);
 
         char dmy[24];
         snprintf(dmy, sizeof(dmy), "%02d / %02d / %04d", ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
         spr.setTextColor(T.dim);
-        spr.drawString(dmy, (TFT_W - strlen(dmy) * 6) / 2, 98);
+        spr.drawString(dmy, (TFT_W - strlen(dmy) * 6) / 2, 88);
 
         // Live Sensor Pill
         char sens[32];
-        snprintf(sens, sizeof(sens), "%.1f C  |  %.0f%% RH", g_sensor.temperature, g_sensor.humidity);
-        spr.fillRoundRect(6, 120, TFT_W - 12, 18, 3, T.surface);
-        spr.drawRoundRect(6, 120, TFT_W - 12, 18, 3, T.secondary);
+        snprintf(sens, sizeof(sens), "%.1f %s  |  %.0f%% RH", tempVal, tempUnitStr, g_sensor.humidity);
+        spr.fillRoundRect(6, 114, TFT_W - 12, 22, 3, T.surface);
+        spr.drawRoundRect(6, 114, TFT_W - 12, 22, 3, T.secondary);
         spr.setTextColor(T.secondary);
-        spr.drawString(sens, (TFT_W - strlen(sens) * 6) / 2, 125);
+        spr.drawString(sens, (TFT_W - strlen(sens) * 6) / 2, 121);
 
     } else if (_face == 1) {
-        // ── Face 1: Precision Analog Dial ────────────────────────────────────
-        const int16_t cx = TFT_W / 2, cy = 84, r = 44;
+        // ── Face 1: Precision Luxury Analog (Smooth 60 FPS Sweeping Hands) ────
+        const int16_t cx = TFT_W / 2, cy = 82, r = 48;
 
         spr.fillCircle(cx, cy, r, T.surface);
-        spr.drawCircle(cx, cy, r, T.secondary);
+        spr.drawCircle(cx, cy, r, T.dim);
+        spr.drawCircle(cx, cy, r - 1, T.secondary);
 
         // 12 Hour Ticks
         for (int i = 0; i < 12; i++) {
-            float a = i * 30.0f * 0.0174532925f;
-            int16_t x1 = cx + (int16_t)((r - 5) * sin(a));
-            int16_t y1 = cy - (int16_t)((r - 5) * cos(a));
-            int16_t x2 = cx + (int16_t)(r * sin(a));
-            int16_t y2 = cy - (int16_t)(r * cos(a));
+            float a = i * (6.2831853f / 12.0f);
+            int16_t len = (i % 3 == 0) ? 6 : 3;
+            int16_t x1 = cx + (int16_t)((r - len - 2) * sinf(a));
+            int16_t y1 = cy - (int16_t)((r - len - 2) * cosf(a));
+            int16_t x2 = cx + (int16_t)((r - 2) * sinf(a));
+            int16_t y2 = cy - (int16_t)((r - 2) * cosf(a));
             spr.drawLine(x1, y1, x2, y2, (i % 3 == 0) ? T.primary : T.dim);
         }
 
-        // Hour Hand
-        float ha = ((ti.tm_hour % 12) + ti.tm_min / 60.0f) * 30.0f * 0.0174532925f;
-        int16_t hx = cx + (int16_t)(22 * sin(ha));
-        int16_t hy = cy - (int16_t)(22 * cos(ha));
+        // Smooth Hour Hand
+        float ha = smoothHour * (6.2831853f / 12.0f);
+        int16_t hx = cx + (int16_t)(24 * sinf(ha));
+        int16_t hy = cy - (int16_t)(24 * cosf(ha));
         spr.drawLine(cx, cy, hx, hy, T.primary);
         spr.drawLine(cx + 1, cy, hx + 1, hy, T.primary);
+        spr.drawLine(cx - 1, cy, hx - 1, hy, T.primary);
 
-        // Minute Hand
-        float ma = (ti.tm_min + ti.tm_sec / 60.0f) * 6.0f * 0.0174532925f;
-        int16_t mx = cx + (int16_t)(34 * sin(ma));
-        int16_t my = cy - (int16_t)(34 * cos(ma));
+        // Smooth Minute Hand
+        float ma = smoothMin * (6.2831853f / 60.0f);
+        int16_t mx = cx + (int16_t)(36 * sinf(ma));
+        int16_t my = cy - (int16_t)(36 * cosf(ma));
         spr.drawLine(cx, cy, mx, my, T.text);
+        spr.drawLine(cx + 1, cy, mx + 1, my, T.text);
 
-        // Second Hand
-        float sa = ti.tm_sec * 6.0f * 0.0174532925f;
-        int16_t sx = cx + (int16_t)(38 * sin(sa));
-        int16_t sy = cy - (int16_t)(38 * cos(sa));
-        spr.drawLine(cx, cy, sx, sy, T.accent);
+        // Smooth 60 FPS Sweeping Second Hand with Counterbalance Tail
+        float sa = smoothSec * (6.2831853f / 60.0f);
+        int16_t sx = cx + (int16_t)(42 * sinf(sa));
+        int16_t sy = cy - (int16_t)(42 * cosf(sa));
+        int16_t tx = cx - (int16_t)(9 * sinf(sa));
+        int16_t ty = cy + (int16_t)(9 * cosf(sa));
+        spr.drawLine(tx, ty, sx, sy, T.accent);
 
-        // Center Pin
-        spr.fillCircle(cx, cy, 3, T.primary);
+        // Center Cap Jewel
+        spr.fillCircle(cx, cy, 3, T.accent);
+        spr.drawCircle(cx, cy, 3, T.primary);
 
-        // Bottom Date Box
-        char date[16];
-        snprintf(date, sizeof(date), "%02d/%02d", ti.tm_mday, ti.tm_mon + 1);
+        // Date Box at 3 o'clock
+        spr.fillRoundRect(cx + 16, cy - 5, 18, 11, 2, T.bg);
+        spr.drawRoundRect(cx + 16, cy - 5, 18, 11, 2, T.dim);
+        char dBox[8]; snprintf(dBox, sizeof(dBox), "%02d", ti.tm_mday);
         spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString(dBox, cx + 19, cy - 3);
+
+        // Bottom Date text
+        char date[16]; snprintf(date, sizeof(date), "%02d / %02d", ti.tm_mday, ti.tm_mon + 1);
         spr.setTextColor(T.dim);
-        spr.drawString(date, (TFT_W - strlen(date) * 6) / 2, 136);
+        spr.drawString(date, (TFT_W - strlen(date) * 6) / 2, 137);
 
     } else if (_face == 2) {
-        // ── Face 2: Retro Terminal LCD / Unix ────────────────────────────────
-        spr.fillRoundRect(6, 24, TFT_W - 12, 114, 4, T.surface);
-        spr.drawRoundRect(6, 24, TFT_W - 12, 114, 4, T.secondary);
+        // ── Face 2: Aviator Pilot / Military Cockpit Dial (Smooth Sweep) ──────
+        const int16_t cx = TFT_W / 2, cy = 82, r = 48;
+
+        spr.fillCircle(cx, cy, r, T.surface);
+        spr.drawCircle(cx, cy, r, T.dim);
+
+        // Aviator Numbers 12, 3, 6, 9
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString("12", cx - 6, cy - r + 4);
+        spr.drawString("3",  cx + r - 10, cy - 3);
+        spr.drawString("6",  cx - 3, cy + r - 11);
+        spr.drawString("9",  cx - r + 4, cy - 3);
+
+        // Minute Ticks
+        for (int i = 0; i < 60; i += 5) {
+            if (i % 15 == 0) continue;
+            float a = i * (6.2831853f / 60.0f);
+            int16_t x1 = cx + (int16_t)((r - 4) * sinf(a));
+            int16_t y1 = cy - (int16_t)((r - 4) * cosf(a));
+            int16_t x2 = cx + (int16_t)(r * sinf(a));
+            int16_t y2 = cy - (int16_t)(r * cosf(a));
+            spr.drawLine(x1, y1, x2, y2, T.dim);
+        }
+
+        // Luminous Pilot Sword Hands
+        float ha = smoothHour * (6.2831853f / 12.0f);
+        int16_t hx = cx + (int16_t)(25 * sinf(ha));
+        int16_t hy = cy - (int16_t)(25 * cosf(ha));
+        spr.drawLine(cx, cy, hx, hy, T.secondary);
+        spr.drawLine(cx + 1, cy, hx + 1, hy, T.secondary);
+
+        float ma = smoothMin * (6.2831853f / 60.0f);
+        int16_t mx = cx + (int16_t)(38 * sinf(ma));
+        int16_t my = cy - (int16_t)(38 * cosf(ma));
+        spr.drawLine(cx, cy, mx, my, T.primary);
+        spr.drawLine(cx + 1, cy, mx + 1, my, T.primary);
+
+        // Smooth Aviation Orange Second Needle
+        float sa = smoothSec * (6.2831853f / 60.0f);
+        int16_t sx = cx + (int16_t)(43 * sinf(sa));
+        int16_t sy = cy - (int16_t)(43 * cosf(sa));
+        int16_t tx = cx - (int16_t)(10 * sinf(sa));
+        int16_t ty = cy + (int16_t)(10 * cosf(sa));
+        spr.drawLine(tx, ty, sx, sy, T.accent);
+
+        spr.fillCircle(cx, cy, 3, T.accent);
+
+        // Header UTC offset pill
+        char utcBuf[16]; snprintf(utcBuf, sizeof(utcBuf), "UTC+%d:%02d", g_cfg.tzOffsetH, g_cfg.tzOffsetM);
+        spr.setTextColor(T.dim);
+        spr.drawString(utcBuf, (TFT_W - strlen(utcBuf) * 6) / 2, 137);
+
+    } else if (_face == 3) {
+        // ── Face 3: Minimalist Radial Orbit (Concentric Arcs) ────────────────
+        const int16_t cx = TFT_W / 2, cy = 80;
+
+        // Draw Orbit Tracks
+        spr.drawCircle(cx, cy, 48, T.dim);
+        spr.drawCircle(cx, cy, 36, T.dim);
+        spr.drawCircle(cx, cy, 24, T.dim);
+
+        // Smooth Second Orbital Dot on Outer Track (r=48)
+        float sa = smoothSec * (6.2831853f / 60.0f);
+        int16_t sx = cx + (int16_t)(48 * sinf(sa));
+        int16_t sy = cy - (int16_t)(48 * cosf(sa));
+        spr.fillCircle(sx, sy, 4, T.accent);
+
+        // Minute Orbital Dot on Middle Track (r=36)
+        float ma = smoothMin * (6.2831853f / 60.0f);
+        int16_t mx = cx + (int16_t)(36 * sinf(ma));
+        int16_t my = cy - (int16_t)(36 * cosf(ma));
+        spr.fillCircle(mx, my, 5, T.secondary);
+
+        // Hour Orbital Dot on Inner Track (r=24)
+        float ha = smoothHour * (6.2831853f / 12.0f);
+        int16_t hx = cx + (int16_t)(24 * sinf(ha));
+        int16_t hy = cy - (int16_t)(24 * cosf(ha));
+        spr.fillCircle(hx, hy, 5, T.primary);
+
+        // Center Digital Readout
+        char tBuf[10]; snprintf(tBuf, sizeof(tBuf), "%02d:%02d", ti.tm_hour, ti.tm_min);
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString(tBuf, cx - strlen(tBuf) * 3, cy - 3);
+
+        // Bottom Date Strip
+        char dBuf[24];
+        const char* days[] = {"SUN","MON","TUE","WED","THU","FRI","SAT"};
+        snprintf(dBuf, sizeof(dBuf), "%s  %02d/%02d", days[ti.tm_wday], ti.tm_mday, ti.tm_mon + 1);
+        spr.setTextColor(T.dim);
+        spr.drawString(dBuf, (TFT_W - strlen(dBuf) * 6) / 2, 137);
+
+    } else if (_face == 4) {
+        // ── Face 4: Retro Terminal LCD / Unix Console ─────────────────────────
+        spr.fillRoundRect(4, 22, TFT_W - 8, 122, 4, T.surface);
+        spr.drawRoundRect(4, 22, TFT_W - 8, 122, 4, T.secondary);
 
         spr.setTextSize(1);
         spr.setTextColor(T.dim);
-        spr.drawString("> SYSTEM CLOCK", 12, 32);
+        spr.drawString(">> SYSTEM CLOCK v2.4", 10, 28);
 
-        // Digital readout in terminal
-        char buf[12];
+        char buf[16];
         snprintf(buf, sizeof(buf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
         spr.setTextSize(2);
         spr.setTextColor(T.primary);
-        spr.drawString(buf, 14, 46);
+        spr.drawString(buf, 12, 42);
 
         spr.setTextSize(1);
         spr.setTextColor(T.text);
         char dateBuf[28];
         snprintf(dateBuf, sizeof(dateBuf), "> DATE: %04d-%02d-%02d", ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday);
-        spr.drawString(dateBuf, 12, 70);
+        spr.drawString(dateBuf, 10, 64);
 
         char doy[24];
-        snprintf(doy, sizeof(doy), "> DOY:  #%03d/365", ti.tm_yday + 1);
+        snprintf(doy, sizeof(doy), "> DOY:  #%03d / 365", ti.tm_yday + 1);
         spr.setTextColor(T.secondary);
-        spr.drawString(doy, 12, 84);
+        spr.drawString(doy, 10, 78);
 
         char up[24];
         uint32_t secUp = millis() / 1000;
         snprintf(up, sizeof(up), "> UP:   %uh %um", (unsigned)(secUp / 3600), (unsigned)((secUp % 3600) / 60));
         spr.setTextColor(T.text);
-        spr.drawString(up, 12, 98);
+        spr.drawString(up, 10, 92);
+
+        char sensLine[32];
+        snprintf(sensLine, sizeof(sensLine), "> SENS: %.1f%s  %.0f%%", tempVal, tempUnitStr, g_sensor.humidity);
+        spr.setTextColor(T.accent);
+        spr.drawString(sensLine, 10, 106);
 
         char heap[24];
-        snprintf(heap, sizeof(heap), "> HEAP: %u kB", (unsigned)(ESP.getFreeHeap() / 1024));
+        snprintf(heap, sizeof(heap), "> HEAP: %u kB [OK]", (unsigned)(ESP.getFreeHeap() / 1024));
         spr.setTextColor(T.dim);
-        spr.drawString(heap, 12, 112);
+        spr.drawString(heap, 10, 120);
 
-    } else if (_face == 3) {
-        // ── Face 3: Smart Dashboard Face ─────────────────────────────────────
+    } else if (_face == 5) {
+        // ── Face 5: Smart Sensor Dashboard Face ──────────────────────────────
         // Top Clock Card
         DisplayManager::drawCard(4, 22, TFT_W - 8, 38, nullptr);
         char timeBuf[12];
         snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
         spr.setTextSize(2);
         spr.setTextColor(T.primary);
-        spr.drawString(timeBuf, (TFT_W - strlen(timeBuf) * 12) / 2, 28);
+        spr.drawString(timeBuf, (TFT_W - strlen(timeBuf) * 12) / 2, 27);
 
         char dateBuf[20];
         const char* days[] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
         snprintf(dateBuf, sizeof(dateBuf), "%s %02d/%02d", days[ti.tm_wday], ti.tm_mday, ti.tm_mon + 1);
         spr.setTextSize(1);
         spr.setTextColor(T.dim);
-        spr.drawString(dateBuf, (TFT_W - strlen(dateBuf) * 6) / 2, 46);
+        spr.drawString(dateBuf, (TFT_W - strlen(dateBuf) * 6) / 2, 45);
 
         // Middle Dual Sensors Cards
         int16_t cardW = (TFT_W - 12) / 2;
         DisplayManager::drawCard(4, 64, cardW, 40, "Temp");
-        char tstr[12]; snprintf(tstr, sizeof(tstr), "%.1f C", g_sensor.temperature);
+        char tstr[12]; snprintf(tstr, sizeof(tstr), "%.1f %s", tempVal, tempUnitStr);
         spr.setTextColor(T.primary);
         spr.drawString(tstr, 8, 76);
         DisplayManager::drawProgressBar(8, 88, cardW - 8, 5, constrain(g_sensor.temperature / 45.0f, 0.0f, 1.0f), T.primary);
@@ -201,9 +337,9 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
         const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
         DisplayManager::drawScrollingText(fc, 8, 122, TFT_W - 16, T.accent, 1);
 
-    } else if (_face == 4) {
-        // ── Face 4: Binary Matrix Cyber Clock ────────────────────────────────
-        DisplayManager::drawCard(4, 22, TFT_W - 8, 64, "Binary Matrix");
+    } else if (_face == 6) {
+        // ── Face 6: Binary Matrix Cyber Clock ────────────────────────────────
+        DisplayManager::drawCard(4, 22, TFT_W - 8, 62, "Binary Matrix");
 
         auto drawBinaryRow = [&](uint8_t val, uint8_t bits, int16_t y, uint16_t col) {
             int16_t startX = TFT_W - 18 - bits * 14;
@@ -216,27 +352,72 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
         };
 
         spr.setTextSize(1);
-        spr.setTextColor(T.primary);   spr.drawString("H", 12, 34);
-        drawBinaryRow(ti.tm_hour, 5, 38, T.primary);
+        spr.setTextColor(T.primary);   spr.drawString("H", 12, 33);
+        drawBinaryRow(ti.tm_hour, 5, 36, T.primary);
 
-        spr.setTextColor(T.secondary); spr.drawString("M", 12, 50);
-        drawBinaryRow(ti.tm_min,  6, 54, T.secondary);
+        spr.setTextColor(T.secondary); spr.drawString("M", 12, 47);
+        drawBinaryRow(ti.tm_min,  6, 50, T.secondary);
 
-        spr.setTextColor(T.accent);    spr.drawString("S", 12, 66);
-        drawBinaryRow(ti.tm_sec,  6, 70, T.accent);
+        spr.setTextColor(T.accent);    spr.drawString("S", 12, 61);
+        drawBinaryRow(ti.tm_sec,  6, 64, T.accent);
 
         // Digital Time Below
         char timeBuf[12];
         snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
         spr.setTextSize(2);
         spr.setTextColor(T.primary);
-        spr.drawString(timeBuf, (TFT_W - strlen(timeBuf) * 12) / 2, 94);
+        spr.drawString(timeBuf, (TFT_W - strlen(timeBuf) * 12) / 2, 92);
 
         char sub[28];
         snprintf(sub, sizeof(sub), "WiFi: %d dBm | %s", (int)WiFi.RSSI(), WiFi.localIP().toString().c_str());
         spr.setTextSize(1);
         spr.setTextColor(T.dim);
-        DisplayManager::drawScrollingText(sub, 6, 122, TFT_W - 12, T.secondary, 1);
+        DisplayManager::drawScrollingText(sub, 6, 120, TFT_W - 12, T.secondary, 1);
+
+    } else if (_face == 7) {
+        // ── Face 7: Typographic Word Clock ───────────────────────────────────
+        spr.fillRoundRect(4, 22, TFT_W - 8, 120, 4, T.surface);
+        spr.drawRoundRect(4, 22, TFT_W - 8, 120, 4, T.primary);
+
+        // Determine active words based on current time
+        uint8_t m = ti.tm_min;
+        uint8_t h = (ti.tm_hour % 12 == 0) ? 12 : (ti.tm_hour % 12);
+        if (m > 30) h = (h % 12) + 1; // E.g. "TEN TO FIVE"
+
+        auto drawWord = [&](const char* word, int16_t x, int16_t y, bool active) {
+            spr.setTextColor(active ? T.primary : T.dim);
+            spr.drawString(word, x, y);
+        };
+
+        spr.setTextSize(1);
+        drawWord("IT", 12, 28, true);
+        drawWord("IS", 32, 28, true);
+        drawWord("HALF", 56, 28, (m >= 25 && m < 35));
+        drawWord("TEN", 92, 28, ((m >= 8 && m < 13) || (m >= 48 && m < 53)));
+
+        drawWord("QUARTER", 12, 42, ((m >= 13 && m < 18) || (m >= 43 && m < 48)));
+        drawWord("TWENTY", 68, 42, ((m >= 18 && m < 25) || (m >= 35 && m < 43)));
+
+        drawWord("FIVE", 12, 56, ((m >= 3 && m < 8) || (m >= 23 && m < 28) || (m >= 33 && m < 38) || (m >= 53 && m < 58)));
+        drawWord("MINUTES", 46, 56, (m % 5 != 0 && m != 0));
+        drawWord("PAST", 12, 70, (m >= 3 && m <= 30));
+        drawWord("TO", 50, 70, (m > 30 && m <= 57));
+
+        const char* hNames[] = { "", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE", "TEN", "ELEVEN", "TWELVE" };
+        char hLine[24]; snprintf(hLine, sizeof(hLine), "%s O'CLOCK", hNames[h]);
+        spr.setTextColor(T.accent);
+        spr.drawString(hLine, (TFT_W - strlen(hLine) * 6) / 2, 86);
+
+        spr.drawFastHLine(8, 102, TFT_W - 16, T.dim);
+
+        // Digital confirmation at bottom
+        char digi[16]; snprintf(digi, sizeof(digi), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+        spr.setTextColor(T.secondary);
+        spr.drawString(digi, (TFT_W - strlen(digi) * 6) / 2, 110);
+
+        char dStr[20]; snprintf(dStr, sizeof(dStr), "%02d/%02d/%04d", ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
+        spr.setTextColor(T.dim);
+        spr.drawString(dStr, (TFT_W - strlen(dStr) * 6) / 2, 124);
     }
 
     // Page indicator dots at bottom

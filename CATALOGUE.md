@@ -81,18 +81,18 @@ nanodeck/
 
 ## 📅 Changelog
 
-### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, 5 Weather Themes, 4 Icon Styles, 9-Item Settings Menu & Smart Power Auto-Dim)
-- **Expanded 9-Option Scrollable Settings Menu (`AppSettings`)**: Smooth scrollable list with vertical scrollbar track:
-  1. **Theme**: 5 color palettes (Cyberpunk, Retro Green, Amber CRT, Midnight Blue, Solarized Dark).
-  2. **Brightness**: 25% / 50% / 75% / 100% hardware PWM.
-  3. **Icon Style**: 4 design aesthetics (Cyber Neon, 8-Bit Pixel, Modern Flat, Holo HUD).
-  4. **Temperature Unit**: Toggle Celsius (`°C`) / Fahrenheit (`°F`).
-  5. **Auto-Dim Inactivity Timer**: `1 min`, `2 min`, `5 min`, or `OFF`.
-  6. **Clock Time Format**: `24h Military` vs `12h AM/PM`.
-  7. **Pomodoro Timer Presets**: Quick switch between `25/5 min`, `50/10 min`, and `15/3 min`.
-  8. **Companion Server**: Hardware toggle ON / OFF with dynamic IP indicator.
-  9. **Menu Apps**: Interactive Hide/Show app drawer visibility manager.
-- **5 Bespoke Weather Themes (`AppWeather`)**: Switchable on-the-fly with Left button: **Cyber Dashboard**, **Sky Scene**, **Analog Dials**, **Retro Terminal**, and **Modern Minimal**.
+### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, 8 Watchfaces with Smooth Sweeping Seconds, 5 Weather Themes, 4 Icon Styles & 9-Item Settings)
+- **8 Bespoke Clock Faces with 60 FPS Smooth Sweeping Seconds (`AppClock`)**:
+  1. **Modern Cyber Digital**: Clean large typography (12h/24h), smooth fractional seconds progress bar, date & live sensor pill.
+  2. **Classic Luxury Analog**: Continuous 60 FPS sub-second sweeping needle with counterweight tail, 12-hour precision ticks, date window & center cap jewel.
+  3. **Aviator Pilot / Cockpit Dial**: Military cockpit dial with 12/3/6/9 numerals, luminous hands & high-visibility orange sweeping seconds.
+  4. **Minimalist Radial Orbit**: Concentric orbiting planetary markers for Hour, Minute, and smooth sub-second with center digital time.
+  5. **Retro Sci-Fi Terminal**: CRT console scanline matrix with DOY, Uptime, Free Heap, NTP sync and sensor readout.
+  6. **Smart Sensor Dashboard**: Dual gauges for Temp/Humidity with live progress bars and Zambretti weather forecast banner.
+  7. **Binary Matrix Cyberpunk**: 3 rows of illuminated binary LEDs with real-time digital time decoder and WiFi RSSI.
+  8. **Typographic Word Clock**: Illuminated matrix lighting up english words ("IT IS HALF PAST TEN O'CLOCK").
+- **Expanded 9-Option Scrollable Settings Menu (`AppSettings`)**: Smooth scrollable list with vertical scrollbar track (Theme, Brightness, Icons, Temp Unit, Auto-Dim, Clock, Pomodoro, Server, Menu Apps).
+- **5 Bespoke Weather Themes (`AppWeather`)**: Switchable on-the-fly: **Cyber Dashboard**, **Sky Scene**, **Analog Dials**, **Retro Terminal**, and **Modern Minimal**.
 - **Retro Waveform Oscilloscope & Audio Visualizer (`AppVisualizer`)**: 16-Band real-time FFT equalizer with peak gravity drops, CRT Oscilloscope with timebase & Vpp telemetry, Lissajous 3:2 phase scope, and Matrix waterfall spectrogram.
 - **Dynamic App Drawer Synchronization**: 1:1 decoupled dynamic mapping ensuring zero desynchronization between drawer carousel slots and launched applications.
 - **Smooth Linear Easing Physics**: Crisp, direct, and high-precision vertical roller response.
