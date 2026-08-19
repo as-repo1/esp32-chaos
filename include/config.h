@@ -169,6 +169,10 @@ struct AppConfig {
     ThemeId theme       = THEME_CYBERPUNK;
     uint8_t brightness  = 200;  // 0-255
     IconStyle iconStyle = ICON_STYLE_NEON;
+    bool tempUnitF      = false; // false=Celsius, true=Fahrenheit
+    uint16_t autoDimSec = 120;   // 0=OFF, 60=1m, 120=2m, 300=5m
+    bool clock12h       = false; // false=24h, true=12h
+    uint8_t pomPreset   = 0;     // 0=25/5, 1=50/10, 2=15/3
     // Tasks
     char tasks[10][64];
     bool taskDone[10];

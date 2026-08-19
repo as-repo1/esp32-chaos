@@ -41,6 +41,10 @@ bool loadConfig(AppConfig& cfg) {
     if (doc["theme"].is<uint8_t>()) cfg.theme = (ThemeId)(uint8_t)doc["theme"];
     if (doc["brightness"].is<uint8_t>()) cfg.brightness = doc["brightness"];
     if (doc["iconStyle"].is<uint8_t>()) cfg.iconStyle = (IconStyle)(uint8_t)doc["iconStyle"];
+    if (doc["tempUnitF"].is<bool>()) cfg.tempUnitF = doc["tempUnitF"];
+    if (doc["autoDimSec"].is<uint16_t>()) cfg.autoDimSec = doc["autoDimSec"];
+    if (doc["clock12h"].is<bool>()) cfg.clock12h = doc["clock12h"];
+    if (doc["pomPreset"].is<uint8_t>()) cfg.pomPreset = doc["pomPreset"];
     if (doc["pomWork"].is<uint16_t>()) cfg.pomWorkMin = doc["pomWork"];
     if (doc["pomBreak"].is<uint16_t>()) cfg.pomBreakMin = doc["pomBreak"];
     if (doc["appVisibleMask"].is<uint16_t>()) cfg.appVisibleMask = doc["appVisibleMask"];
@@ -91,6 +95,10 @@ bool saveConfig(const AppConfig& cfg) {
     doc["theme"] = (uint8_t)cfg.theme;
     doc["brightness"] = cfg.brightness;
     doc["iconStyle"] = (uint8_t)cfg.iconStyle;
+    doc["tempUnitF"] = cfg.tempUnitF;
+    doc["autoDimSec"] = cfg.autoDimSec;
+    doc["clock12h"] = cfg.clock12h;
+    doc["pomPreset"] = cfg.pomPreset;
     doc["pomWork"] = cfg.pomWorkMin;
     doc["pomBreak"] = cfg.pomBreakMin;
     doc["appVisibleMask"] = cfg.appVisibleMask;

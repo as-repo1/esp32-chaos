@@ -81,14 +81,21 @@ nanodeck/
 
 ## 📅 Changelog
 
-### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, 5 Weather Themes, 4 Icon Styles, Menu Customizer & Smart Power Auto-Dim)
-- **5 Bespoke Weather Themes (`AppWeather`)**: Switchable on-the-fly with Left button: **Cyber Dashboard** (glow bars & trend badge), **Sky Scene** (animated rotating sun or raining storm cloud with condition card), **Analog Dials** (twin sweep needle gauges for Temp & Humidity + Barometer tube), **Retro Terminal** (CRTSpec ASCII metrics & sensor telemetry), and **Modern Minimal** (Bauhaus 3-pill card layout).
-- **4 Selectable Icon Styles in Settings (`AppSettings`)**: Choose between **Cyber Neon** (glowing vectors & halo rings), **8-Bit Pixel** (retro arcade chunky block matrix), **Modern Flat** (Bauhaus minimalist solid silhouettes), and **Holo HUD** (tactical sci-fi reticles with corner brackets).
+### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, 5 Weather Themes, 4 Icon Styles, 9-Item Settings Menu & Smart Power Auto-Dim)
+- **Expanded 9-Option Scrollable Settings Menu (`AppSettings`)**: Smooth scrollable list with vertical scrollbar track:
+  1. **Theme**: 5 color palettes (Cyberpunk, Retro Green, Amber CRT, Midnight Blue, Solarized Dark).
+  2. **Brightness**: 25% / 50% / 75% / 100% hardware PWM.
+  3. **Icon Style**: 4 design aesthetics (Cyber Neon, 8-Bit Pixel, Modern Flat, Holo HUD).
+  4. **Temperature Unit**: Toggle Celsius (`°C`) / Fahrenheit (`°F`).
+  5. **Auto-Dim Inactivity Timer**: `1 min`, `2 min`, `5 min`, or `OFF`.
+  6. **Clock Time Format**: `24h Military` vs `12h AM/PM`.
+  7. **Pomodoro Timer Presets**: Quick switch between `25/5 min`, `50/10 min`, and `15/3 min`.
+  8. **Companion Server**: Hardware toggle ON / OFF with dynamic IP indicator.
+  9. **Menu Apps**: Interactive Hide/Show app drawer visibility manager.
+- **5 Bespoke Weather Themes (`AppWeather`)**: Switchable on-the-fly with Left button: **Cyber Dashboard**, **Sky Scene**, **Analog Dials**, **Retro Terminal**, and **Modern Minimal**.
 - **Retro Waveform Oscilloscope & Audio Visualizer (`AppVisualizer`)**: 16-Band real-time FFT equalizer with peak gravity drops, CRT Oscilloscope with timebase & Vpp telemetry, Lissajous 3:2 phase scope, and Matrix waterfall spectrogram.
-- **Menu Apps Visibility Manager (`AppSettings`)**: Custom interactive checklist inside Settings enabling users to hide/show any of the 14 apps with instant persistence to SPIFFS.
 - **Dynamic App Drawer Synchronization**: 1:1 decoupled dynamic mapping ensuring zero desynchronization between drawer carousel slots and launched applications.
 - **Smooth Linear Easing Physics**: Crisp, direct, and high-precision vertical roller response.
-- **Smart Auto-Dim Inactivity Power Management**: Automatically dims TFT backlight to 15% after 120 seconds of inactivity, with instant wake on any button press.
 
 ### v2.2.0 — 2026-08-19 (iPod Vertical Roller, Cassette Deck Media & Complete UI Makeover)
 - **iPod-Style Vertical Roller Menu**: Elastic spring physics, glowing active pill, receded wheel curvature, and Neon Cyberpunk 36×36 vector logos.

@@ -839,10 +839,12 @@ static const char* ICON_STYLE_NAMES[4] = {
     "Cyber Neon", "8-Bit Pixel", "Modern Flat", "Holo HUD"
 };
 
+static const char* POMO_PRESET_NAMES[3] = { "25/5m", "50/10m", "15/3m" };
+
 void AppSettings::onButtonLeft(bool isHold) {
     if (_mode == 0) {
-        if (isHold) _sel = (_sel - 1 + 6) % 6;
-        else        _sel = (_sel + 1) % 6;
+        if (isHold) _sel = (_sel - 1 + 9) % 9;
+        else        _sel = (_sel + 1) % 9;
     } else {
         // App Visibility Editor: 14 apps + 1 Back button = 15 items
         if (isHold) _appSel = (_appSel - 1 + 15) % 15;
@@ -853,35 +855,65 @@ void AppSettings::onButtonLeft(bool isHold) {
 void AppSettings::onButtonRight(bool isLong) {
     if (_mode == 0) {
         if (_sel == 0) {
+            // 0: Theme
             uint8_t next = ((uint8_t)g_cfg.theme + 1) % THEME_COUNT;
             g_cfg.theme = (ThemeId)next;
             g_activeTheme = g_cfg.theme;
             StorageManager::saveConfig(g_cfg);
             DisplayManager::showToast(THEMES[next].name);
         } else if (_sel == 1) {
+            // 1: Brightness
             g_cfg.brightness = (g_cfg.brightness + 64 > 255) ? 64 : g_cfg.brightness + 64;
             DisplayManager::setBrightness(g_cfg.brightness);
             StorageManager::saveConfig(g_cfg);
             char msg[24]; snprintf(msg, sizeof(msg), "Light: %d%%", (int)(g_cfg.brightness * 100 / 255));
             DisplayManager::showToast(msg);
         } else if (_sel == 2) {
-            // Icon Style cycle (0=Neon, 1=Pixel, 2=Minimal, 3=HUD)
+            // 2: Icon Style
             uint8_t next = ((uint8_t)g_cfg.iconStyle + 1) % ICON_STYLE_COUNT;
             g_cfg.iconStyle = (IconStyle)next;
             StorageManager::saveConfig(g_cfg);
             char msg[28]; snprintf(msg, sizeof(msg), "Icon: %s", ICON_STYLE_NAMES[next]);
             DisplayManager::showToast(msg);
         } else if (_sel == 3) {
+            // 3: Temperature Unit (°C / °F)
+            g_cfg.tempUnitF = !g_cfg.tempUnitF;
+            StorageManager::saveConfig(g_cfg);
+            DisplayManager::showToast(g_cfg.tempUnitF ? "Unit: Fahrenheit" : "Unit: Celsius");
+        } else if (_sel == 4) {
+            // 4: Auto-Dim Inactivity Timer (60s -> 120s -> 300s -> 0/OFF)
+            if (g_cfg.autoDimSec == 60)       g_cfg.autoDimSec = 120;
+            else if (g_cfg.autoDimSec == 120) g_cfg.autoDimSec = 300;
+            else if (g_cfg.autoDimSec == 300) g_cfg.autoDimSec = 0;
+            else                              g_cfg.autoDimSec = 60;
+            StorageManager::saveConfig(g_cfg);
+            char msg[24];
+            if (g_cfg.autoDimSec == 0) snprintf(msg, sizeof(msg), "Auto-Dim: OFF");
+            else snprintf(msg, sizeof(msg), "Auto-Dim: %dm", (int)(g_cfg.autoDimSec / 60));
+            DisplayManager::showToast(msg);
+        } else if (_sel == 5) {
+            // 5: Clock Format (24h / 12h)
+            g_cfg.clock12h = !g_cfg.clock12h;
+            StorageManager::saveConfig(g_cfg);
+            DisplayManager::showToast(g_cfg.clock12h ? "Clock: 12h AM/PM" : "Clock: 24h Military");
+        } else if (_sel == 6) {
+            // 6: Pomodoro Presets
+            g_cfg.pomPreset = (g_cfg.pomPreset + 1) % 3;
+            if (g_cfg.pomPreset == 0)      { g_cfg.pomWorkMin = 25; g_cfg.pomBreakMin = 5; }
+            else if (g_cfg.pomPreset == 1) { g_cfg.pomWorkMin = 50; g_cfg.pomBreakMin = 10; }
+            else                           { g_cfg.pomWorkMin = 15; g_cfg.pomBreakMin = 3; }
+            StorageManager::saveConfig(g_cfg);
+            char msg[28]; snprintf(msg, sizeof(msg), "Pomo: %s", POMO_PRESET_NAMES[g_cfg.pomPreset]);
+            DisplayManager::showToast(msg);
+        } else if (_sel == 7) {
+            // 7: Local Server Toggle
             g_cfg.serverEnabled = !g_cfg.serverEnabled;
             StorageManager::saveConfig(g_cfg);
             DisplayManager::showToast(g_cfg.serverEnabled ? "Server: ON" : "Server: OFF");
-        } else if (_sel == 4) {
-            // Enter Menu Apps Visibility Editor
+        } else if (_sel == 8) {
+            // 8: Menu Apps Visibility Editor
             _mode = 1;
             _appSel = 0;
-        } else if (_sel == 5) {
-            char ip[32]; snprintf(ip, sizeof(ip), "IP: %s", WiFi.localIP().toString().c_str());
-            DisplayManager::showToast(ip);
         }
     } else {
         // Mode 1: App Visibility Editor
@@ -918,25 +950,31 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
     if (_mode == 0) {
         DisplayManager::drawHeader("Settings");
 
-        const char* labels[] = { "Theme", "Light", "Icons", "Server", "Menu Apps", "WiFi IP" };
+        const char* labels[] = {
+            "Theme", "Brightness", "Icon Style", "Temp Unit",
+            "Auto-Dim", "Clock Time", "Pomodoro", "Server", "Menu Apps"
+        };
 
-        for (int i = 0; i < 6; i++) {
-            int16_t y = 20 + i * 20;
-            bool sel = (i == _sel);
+        uint8_t start = (_sel > 2) ? _sel - 2 : 0;
+        if (start > 4) start = 4;
 
-            spr.fillRoundRect(4, y, TFT_W - 8, 18, 2, T.surface);
+        for (uint8_t i = start; i < start + 5 && i < 9; i++) {
+            int16_t y = 20 + (i - start) * 24;
+            bool sel = (i == (uint8_t)_sel);
+
+            spr.fillRoundRect(4, y, TFT_W - 14, 22, 3, T.surface);
             if (sel) {
-                spr.drawRoundRect(4, y, TFT_W - 8, 18, 2, T.primary);
-                spr.drawRoundRect(5, y + 1, TFT_W - 10, 16, 2, T.secondary);
+                spr.drawRoundRect(4, y, TFT_W - 14, 22, 3, T.primary);
+                spr.drawRoundRect(5, y + 1, TFT_W - 16, 20, 2, T.secondary);
             } else {
-                spr.drawRoundRect(4, y, TFT_W - 8, 18, 2, T.dim);
+                spr.drawRoundRect(4, y, TFT_W - 14, 22, 3, T.dim);
             }
 
             spr.setTextSize(1);
             spr.setTextColor(sel ? T.primary : T.text);
             char lbl[24];
-            snprintf(lbl, sizeof(lbl), "%s%s", sel ? "> " : "  ", labels[i]);
-            spr.drawString(lbl, 8, y + 5);
+            snprintf(lbl, sizeof(lbl), "%s%s", sel ? ">" : " ", labels[i]);
+            spr.drawString(lbl, 8, y + 7);
 
             char val[24] = "";
             uint16_t valCol = T.secondary;
@@ -950,19 +988,34 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
                 strlcpy(val, ICON_STYLE_NAMES[g_cfg.iconStyle], sizeof(val));
                 valCol = T.primary;
             } else if (i == 3) {
-                strlcpy(val, g_cfg.serverEnabled ? "ON" : "OFF", sizeof(val));
-                valCol = g_cfg.serverEnabled ? T.secondary : T.dim;
+                strlcpy(val, g_cfg.tempUnitF ? "[°F]" : "[°C]", sizeof(val));
+                valCol = T.secondary;
             } else if (i == 4) {
-                strlcpy(val, "Edit >", sizeof(val));
+                if (g_cfg.autoDimSec == 0) strlcpy(val, "OFF", sizeof(val));
+                else snprintf(val, sizeof(val), "%dm", (int)(g_cfg.autoDimSec / 60));
                 valCol = T.accent;
             } else if (i == 5) {
-                strlcpy(val, WiFi.localIP().toString().c_str(), sizeof(val));
-                valCol = T.dim;
+                strlcpy(val, g_cfg.clock12h ? "12h" : "24h", sizeof(val));
+                valCol = T.primary;
+            } else if (i == 6) {
+                strlcpy(val, POMO_PRESET_NAMES[g_cfg.pomPreset % 3], sizeof(val));
+                valCol = T.secondary;
+            } else if (i == 7) {
+                strlcpy(val, g_cfg.serverEnabled ? "ON" : "OFF", sizeof(val));
+                valCol = g_cfg.serverEnabled ? T.secondary : T.dim;
+            } else if (i == 8) {
+                strlcpy(val, "Edit >", sizeof(val));
+                valCol = T.accent;
             }
 
             spr.setTextColor(valCol);
-            spr.drawString(val, TFT_W - 12 - strlen(val) * 6, y + 5);
+            spr.drawString(val, TFT_W - 18 - strlen(val) * 6, y + 7);
         }
+
+        // Sleek Vertical Scrollbar on right edge
+        spr.drawFastVLine(TFT_W - 5, 20, 118, T.dim);
+        int16_t thumbY = 20 + (int16_t)(((float)_sel / 8.0f) * 96.0f);
+        spr.fillRect(TFT_W - 6, thumbY, 3, 22, T.primary);
 
         spr.setTextColor(T.dim);
         spr.setTextSize(1);

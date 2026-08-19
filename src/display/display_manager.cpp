@@ -1269,10 +1269,10 @@ void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBa
     // TFT display remains clean and distraction-free (messages shown on OLED only)
     _spr.pushSprite(0, 0);
 
-    // Auto-Dim Inactivity Timer (Dim to 15% after 2 minutes of inactivity)
-    if (!_isDimmed && _lastActivityMs > 0 && (millis() - _lastActivityMs > 120000UL)) {
+    // Auto-Dim Inactivity Timer
+    if (!_isDimmed && g_cfg.autoDimSec > 0 && _lastActivityMs > 0 && (millis() - _lastActivityMs > (uint32_t)g_cfg.autoDimSec * 1000UL)) {
         _isDimmed = true;
-        uint8_t dimLvl = max((uint8_t)25, (uint8_t)(g_cfg.brightness * 0.15f));
+        uint8_t dimLvl = max((uint8_t)20, (uint8_t)(g_cfg.brightness * 0.15f));
         setBrightness(dimLvl);
     }
 
