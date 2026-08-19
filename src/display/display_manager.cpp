@@ -133,13 +133,14 @@ void begin() {
     setBrightness(g_cfg.brightness);
     #endif
 
-    // 3. Initialize Fast 400kHz I2C & OLED
-    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
-    Wire.setClock(400000);
-    if (_oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
-        _oled.clearDisplay();
-        _oled.setTextColor(SSD1306_WHITE);
-        _oled.display();
+    // 3. Initialize OLED
+    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+        if (_oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
+            _oled.clearDisplay();
+            _oled.setTextColor(SSD1306_WHITE);
+            _oled.display();
+        }
+        xSemaphoreGive(g_i2cMtx);
     }
 }
 
@@ -199,7 +200,10 @@ void showBoot() {
         _oled.setTextSize(1);
         _oled.setCursor(0, 36);
         _oled.print(phases[p]);
-        _oled.display();
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+            _oled.display();
+            xSemaphoreGive(g_i2cMtx);
+        }
 
         delay(160);
     }

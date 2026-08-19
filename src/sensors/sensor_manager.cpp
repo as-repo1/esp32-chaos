@@ -41,11 +41,14 @@ void begin() {
     
     if (found) {
         _bmpOk = true;
-        _bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,
-                         Adafruit_BMP280::SAMPLING_X2,
-                         Adafruit_BMP280::SAMPLING_X16,
-                         Adafruit_BMP280::FILTER_X16,
-                         Adafruit_BMP280::STANDBY_MS_500);
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+            _bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,
+                             Adafruit_BMP280::SAMPLING_X2,
+                             Adafruit_BMP280::SAMPLING_X16,
+                             Adafruit_BMP280::FILTER_X16,
+                             Adafruit_BMP280::STANDBY_MS_500);
+            xSemaphoreGive(g_i2cMtx);
+        }
         Serial.println("[BMP280] initialized");
     } else {
         Serial.println("[BMP280] sensor not found");

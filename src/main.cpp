@@ -15,6 +15,7 @@
 #include "apps/apps_system.h"
 #include "apps/apps_productivity.h"
 #include "apps/apps_tools.h"
+#include <Wire.h>
 
 // ── Global State Instances ───────────────────────────────────────────────────
 SensorData         g_sensor;
@@ -234,6 +235,9 @@ void setup() {
     g_cfgMtx    = xSemaphoreCreateMutex();
     g_i2cMtx    = xSemaphoreCreateMutex();
     g_btnQueue  = xQueueCreate(16, sizeof(ButtonEvent));
+
+    Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+    Wire.setClock(400000);
 
     // Core 0: Network
     xTaskCreatePinnedToCore(taskNetwork, "net",  16384, nullptr, TASK_PRIO_NET, nullptr, CORE_NET);
