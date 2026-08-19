@@ -28,6 +28,7 @@ volatile ThemeId   g_activeTheme = THEME_CYBERPUNK;
 SemaphoreHandle_t  g_sensorMtx = nullptr;
 SemaphoreHandle_t  g_netMtx    = nullptr;
 SemaphoreHandle_t  g_cfgMtx    = nullptr;
+SemaphoreHandle_t  g_i2cMtx    = nullptr;
 QueueHandle_t      g_btnQueue  = nullptr;
 
 // ── App Registry (12 Apps) ───────────────────────────────────────────────────
@@ -231,6 +232,7 @@ void setup() {
     g_sensorMtx = xSemaphoreCreateMutex();
     g_netMtx    = xSemaphoreCreateMutex();
     g_cfgMtx    = xSemaphoreCreateMutex();
+    g_i2cMtx    = xSemaphoreCreateMutex();
     g_btnQueue  = xQueueCreate(16, sizeof(ButtonEvent));
 
     // Core 0: Network

@@ -1250,7 +1250,10 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
 
     // If stealth mode and no active toast, turn OLED completely off
     if (g_cfg.oledMode == OLED_MODE_OFF && !(millis() < _toastExpires && _toastMsg[0])) {
-        _oled.display();
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+            _oled.display();
+            xSemaphoreGive(g_i2cMtx);
+        }
         return;
     }
 
@@ -1270,7 +1273,10 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
         _oled.setTextSize(1);
         _oled.setCursor(0, 52);
         _oled.print("~~~~~~~~~~~~~~~~~~~~~");
-        _oled.display();
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+            _oled.display();
+            xSemaphoreGive(g_i2cMtx);
+        }
         return;
     }
 
@@ -1561,8 +1567,10 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
             _oled.print("Server: OFF");
         }
     }
-
-    _oled.display();
+    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+        _oled.display();
+        xSemaphoreGive(g_i2cMtx);
+    }
 }
 
 void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBase** allApps, uint8_t appCount) {

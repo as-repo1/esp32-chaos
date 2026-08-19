@@ -216,6 +216,7 @@ extern AppConfig    g_cfg;
 extern SemaphoreHandle_t g_sensorMtx;
 extern SemaphoreHandle_t g_netMtx;
 extern SemaphoreHandle_t g_cfgMtx;
+extern SemaphoreHandle_t g_i2cMtx;
 
 // Inter-task queues
 struct ButtonEvent {

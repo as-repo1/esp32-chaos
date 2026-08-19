@@ -33,7 +33,13 @@ namespace SensorManager {
 
 void begin() {
     _dht.begin();
-    if (_bmp.begin(0x76) || _bmp.begin(0x77)) {
+    bool found = false;
+    if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+        found = _bmp.begin(0x76) || _bmp.begin(0x77);
+        xSemaphoreGive(g_i2cMtx);
+    }
+    
+    if (found) {
         _bmpOk = true;
         _bmp.setSampling(Adafruit_BMP280::MODE_NORMAL,
                          Adafruit_BMP280::SAMPLING_X2,
@@ -80,8 +86,11 @@ bool readSensors(SensorData& out) {
     if (!std::isnan(h)) out.humidity    = h;
 
     if (_bmpOk) {
-        out.pressure = _bmp.readPressure() / 100.0f; // Pa to hPa
-        out.altitude = _bmp.readAltitude(1013.25f);
+        if (g_i2cMtx && xSemaphoreTake(g_i2cMtx, portMAX_DELAY) == pdTRUE) {
+            out.pressure = _bmp.readPressure() / 100.0f; // Pa to hPa
+            out.altitude = _bmp.readAltitude(1013.25f);
+            xSemaphoreGive(g_i2cMtx);
+        }
         out.zambretti = calcZambretti(out.pressure, out.trend);
     } else {
         out.pressure = 1013.25f;
