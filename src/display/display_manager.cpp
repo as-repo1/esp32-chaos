@@ -352,7 +352,26 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             }
             break;
         }
-        case 5: { // Pomodoro (Dual Chamber Hourglass)
+        case 5: { // Settings (High-Tech Rotating Cogwheel & Core)
+            spr.drawCircle(cx, cy, 17, T.dim);
+            spr.fillCircle(cx, cy, 10, T.surface);
+            spr.drawCircle(cx, cy, 10, color);
+            spr.drawCircle(cx, cy, 14, accent);
+            spr.fillCircle(cx, cy, 4, accent);
+            spr.drawCircle(cx, cy, 4, color);
+            spr.drawPixel(cx, cy, TFT_WHITE);
+            for (int i = 0; i < 8; i++) {
+                float a = i * 45.0f * 0.0174533f;
+                int16_t x1 = cx + (int16_t)(10 * cos(a));
+                int16_t y1 = cy + (int16_t)(10 * sin(a));
+                int16_t x2 = cx + (int16_t)(15 * cos(a));
+                int16_t y2 = cy + (int16_t)(15 * sin(a));
+                spr.drawLine(x1, y1, x2, y2, color);
+                spr.drawPixel(x2, y2, accent);
+            }
+            break;
+        }
+        case 6: { // Pomodoro (Dual Chamber Hourglass)
             spr.fillRoundRect(cx - 12, cy - 15, 24, 3, 1, color);
             spr.fillRoundRect(cx - 12, cy + 12, 24, 3, 1, color);
             spr.drawLine(cx - 10, cy - 12, cx, cy, color);
@@ -365,7 +384,7 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawPixel(cx, cy + 2, TFT_WHITE);
             break;
         }
-        case 6: { // Tasks (Clipboard & Glowing Checkmark)
+        case 7: { // Tasks (Clipboard & Glowing Checkmark)
             spr.fillRoundRect(cx - 11, cy - 13, 22, 27, 3, T.surface);
             spr.drawRoundRect(cx - 12, cy - 14, 24, 29, 3, T.dim);
             spr.drawRoundRect(cx - 11, cy - 13, 22, 27, 3, color);
@@ -378,7 +397,7 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawLine(cx - 4, cy + 10, cx + 5, cy, color);
             break;
         }
-        case 7: { // Alarm (Twin Bell & Striker)
+        case 8: { // Alarm (Twin Bell & Striker)
             spr.fillCircle(cx - 10, cy - 9, 4, accent);
             spr.fillCircle(cx + 10, cy - 9, 4, accent);
             spr.drawLine(cx - 4, cy - 13, cx + 4, cy - 13, color);
@@ -391,7 +410,7 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawLine(cx + 7, cy + 11, cx + 11, cy + 14, color);
             break;
         }
-        case 8: { // Docker (3D Isometric Cargo Blocks)
+        case 9: { // Docker (3D Isometric Cargo Blocks)
             spr.fillRect(cx - 12, cy + 2, 11, 9, color);
             spr.drawRect(cx - 12, cy + 2, 11, 9, accent);
             spr.fillRect(cx + 1, cy + 2, 11, 9, color);
@@ -402,7 +421,7 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawFastHLine(cx + 3, cy + 6, 7, TFT_WHITE);
             break;
         }
-        case 9: { // Media (Audio Disc & Controller)
+        case 10: { // Media (Audio Disc & Controller)
             spr.drawCircle(cx, cy, 17, T.dim);
             spr.drawCircle(cx, cy, 16, color);
             spr.drawCircle(cx, cy, 15, accent);
@@ -411,7 +430,7 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawFastVLine(cx + 13, cy - 3, 6, color);
             break;
         }
-        case 10: { // Keys (>_ Terminal Switch)
+        case 11: { // Keys (>_ Terminal Switch)
             spr.fillRoundRect(cx - 13, cy - 13, 26, 26, 4, T.surface);
             spr.drawRoundRect(cx - 14, cy - 14, 28, 28, 4, T.dim);
             spr.drawRoundRect(cx - 13, cy - 13, 26, 26, 4, color);
@@ -421,7 +440,7 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawFastHLine(cx + 1, cy + 4, 6, color);
             break;
         }
-        case 11: { // Quotes (Quotation Emblem)
+        case 12: { // Quotes (Quotation Emblem)
             spr.drawCircle(cx, cy, 16, T.dim);
             spr.drawCircle(cx, cy, 15, accent);
             spr.fillCircle(cx - 6, cy - 2, 3, color);
@@ -757,38 +776,33 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
 
     _oled.drawFastHLine(0, 38, OLED_WIDTH, SSD1306_WHITE);
 
-    _oled.setCursor(0, 42);
+    _oled.setTextSize(1);
     if (millis() < _toastExpires && _toastMsg[0]) {
-        _oled.setTextSize(1);
+        _oled.setCursor(0, 42);
         _oled.print("[*] ");
         _oled.print(_toastMsg);
         _oled.setCursor(0, 53);
         _oled.print("~~~~~~~~~~~~~~~~~~~~~");
-    } else if (state == NavState::IN_APP && activeApp) {
-        _oled.print(activeApp->getOledHint());
-        activeApp->renderOLED(_oled);
-    } else if (state == NavState::DRAWER) {
-        if (allApps && _drawerSel < appCount) {
-            char oledBuf[32];
-            snprintf(oledBuf, sizeof(oledBuf), "[%s] %s", allApps[_drawerSel]->getCategory(), allApps[_drawerSel]->getTitle());
-            _oled.print(oledBuf);
-        } else {
-            _oled.print("< nav  hold< back  > open");
-        }
-        _oled.setCursor(0, 52);
-        _oled.print("< nav   hold< back   > open");
-    } else if (state == NavState::QUICK_SETTINGS) {
-        _oled.print("< sel  > cycle  BB=exit");
-    } else if (state == NavState::ABOUT_MANUAL) {
-        char manualBuf[24];
-        snprintf(manualBuf, sizeof(manualBuf), "Manual  [Page %d/%d]", _aboutPage + 1, ABOUT_TOTAL_PAGES);
-        _oled.print(manualBuf);
-        _oled.setCursor(0, 52);
-        _oled.print("< Prev   Next >   BB=Back");
     } else {
-        _oled.print("< widget  hold> drawer");
-        _oled.setCursor(0, 52);
-        _oled.print("Both-Btn = QuickSettings");
+        // Line 1: Local Device WiFi IP
+        _oled.setCursor(0, 42);
+        if (WiFi.status() == WL_CONNECTED) {
+            char ipBuf[32];
+            snprintf(ipBuf, sizeof(ipBuf), "IP: %s", WiFi.localIP().toString().c_str());
+            _oled.print(ipBuf);
+        } else {
+            _oled.print("WiFi: Connecting...");
+        }
+
+        // Line 2: Server IP & Status
+        _oled.setCursor(0, 53);
+        if (g_cfg.serverEnabled) {
+            char srvBuf[32];
+            snprintf(srvBuf, sizeof(srvBuf), "Srv: %s:%d", g_cfg.serverIP, g_cfg.serverPort);
+            _oled.print(srvBuf);
+        } else {
+            _oled.print("Server: OFF (Disabled)");
+        }
     }
 
     _oled.display();

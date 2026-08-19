@@ -37,6 +37,7 @@ static AppWeather     appWeather;
 static AppGraph       appGraph;
 static AppNetwork     appNetwork;
 static AppSysstat     appSysstat;
+static AppSettings    appSettings;
 
 static AppPomodoro    appPomodoro;
 static AppTasks       appTasks;
@@ -48,7 +49,7 @@ static AppMacros      appMacros;
 static AppQuotes      appQuotes;
 
 static AppBase* g_apps[] = {
-    &appClock, &appWeather, &appGraph, &appNetwork, &appSysstat,
+    &appClock, &appWeather, &appGraph, &appNetwork, &appSysstat, &appSettings,
     &appPomodoro, &appTasks, &appAlarm,
     &appDocker, &appMedia, &appMacros, &appQuotes
 };

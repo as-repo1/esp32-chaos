@@ -65,3 +65,16 @@ public:
     const char* getCategory() override { return "System"; }
     const char* getDesc() override { return "CPU, RAM & Disk Monitor"; }
 };
+
+// ── AppSettings ─────────────────────────────────────────────────────────────
+class AppSettings : public AppBase {
+    int8_t _sel = 0; // 0=Theme, 1=Brightness, 2=Local Srv, 3=Info
+public:
+    void onButtonLeft(bool isHold) override;
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Settings"; }
+    const char* getIconChar() override { return "⚙"; }
+    const char* getCategory() override { return "System"; }
+    const char* getDesc() override { return "Theme, Brightness & Server"; }
+};

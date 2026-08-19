@@ -474,3 +474,81 @@ void AppSysstat::renderTFT(TFT_eSprite& spr) {
     snprintf(heap, sizeof(heap), "ESP Free: %d kB", (int)(ESP.getFreeHeap() / 1024));
     spr.drawString(heap, 6, 136);
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AppSettings
+// ══════════════════════════════════════════════════════════════════════════════
+void AppSettings::onButtonLeft(bool isHold) {
+    if (isHold) _sel = (_sel - 1 + 4) % 4;
+    else        _sel = (_sel + 1) % 4;
+}
+
+void AppSettings::onButtonRight(bool isLong) {
+    if (_sel == 0) {
+        uint8_t next = ((uint8_t)g_cfg.theme + 1) % THEME_COUNT;
+        g_cfg.theme = (ThemeId)next;
+        g_activeTheme = g_cfg.theme;
+        StorageManager::saveConfig(g_cfg);
+        DisplayManager::showToast(THEMES[next].name);
+    } else if (_sel == 1) {
+        g_cfg.brightness = (g_cfg.brightness + 64 > 255) ? 64 : g_cfg.brightness + 64;
+        DisplayManager::setBrightness(g_cfg.brightness);
+        StorageManager::saveConfig(g_cfg);
+        char msg[24]; snprintf(msg, sizeof(msg), "Light: %d%%", (int)(g_cfg.brightness * 100 / 255));
+        DisplayManager::showToast(msg);
+    } else if (_sel == 2) {
+        g_cfg.serverEnabled = !g_cfg.serverEnabled;
+        StorageManager::saveConfig(g_cfg);
+        DisplayManager::showToast(g_cfg.serverEnabled ? "Server: ON" : "Server: OFF");
+    } else if (_sel == 3) {
+        char ip[32]; snprintf(ip, sizeof(ip), "IP: %s", WiFi.localIP().toString().c_str());
+        DisplayManager::showToast(ip);
+    }
+}
+
+void AppSettings::renderTFT(TFT_eSprite& spr) {
+    const ThemePalette& T = theme();
+    DisplayManager::drawHeader("Settings");
+
+    const char* labels[] = { "Theme", "Brightness", "Local Server", "WiFi IP" };
+
+    for (int i = 0; i < 4; i++) {
+        int16_t y = 22 + i * 28;
+        bool sel = (i == _sel);
+
+        spr.fillRoundRect(4, y, TFT_W - 8, 25, 4, sel ? T.primary : T.surface);
+        spr.drawRoundRect(4, y, TFT_W - 8, 25, 4, sel ? T.secondary : T.dim);
+
+        spr.setTextSize(1);
+        spr.setTextColor(sel ? T.bg : T.text);
+        spr.drawString(labels[i], 10, y + 8);
+
+        char val[24] = "";
+        uint16_t valCol = T.secondary;
+        if (i == 0) {
+            strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
+            valCol = T.secondary;
+        } else if (i == 1) {
+            snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
+            valCol = T.accent;
+        } else if (i == 2) {
+            if (g_cfg.serverEnabled) {
+                strlcpy(val, "ON", sizeof(val));
+                valCol = T.secondary;
+            } else {
+                strlcpy(val, "OFF", sizeof(val));
+                valCol = T.dim;
+            }
+        } else if (i == 3) {
+            strlcpy(val, WiFi.localIP().toString().c_str(), sizeof(val));
+            valCol = T.primary;
+        }
+
+        spr.setTextColor(sel ? T.bg : valCol);
+        spr.drawString(val, TFT_W - 12 - strlen(val) * 6, y + 8);
+    }
+
+    spr.setTextColor(T.dim);
+    spr.setTextSize(1);
+    spr.drawString("< item  hold< prev  > change", 4, TFT_H - 12);
+}
