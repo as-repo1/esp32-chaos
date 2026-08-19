@@ -1,0 +1,53 @@
+#pragma once
+#include "app_base.h"
+#include "../sensors/sensor_manager.h"
+
+// ── AppClock ─────────────────────────────────────────────────────────────────
+class AppClock : public AppBase {
+    uint8_t _face = 0; // 0=digital, 1=retro
+public:
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Clock"; }
+    const char* getIconChar() override { return "C"; }
+    const char* getOledHint() override { return "> change face"; }
+};
+
+// ── AppWeather ───────────────────────────────────────────────────────────────
+class AppWeather : public AppBase {
+public:
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Weather"; }
+    const char* getIconChar() override { return "W"; }
+};
+
+// ── AppGraph ─────────────────────────────────────────────────────────────────
+class AppGraph : public AppBase {
+    enum Mode : uint8_t { ALL, TEMP, HUMID, PRESS } _mode = ALL;
+    WeatherSample _samples[WLOG_MAX_SAMPLES];
+    uint16_t      _sampleCount = 0;
+public:
+    void onEnter() override;
+    void onButtonLeft(bool isHold) override;
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Graph"; }
+    const char* getIconChar() override { return "G"; }
+    const char* getOledHint() override { return "< mode  > cycle"; }
+};
+
+// ── AppNetwork ───────────────────────────────────────────────────────────────
+class AppNetwork : public AppBase {
+public:
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Network"; }
+    const char* getIconChar() override { return "N"; }
+};
+
+// ── AppSysstat ───────────────────────────────────────────────────────────────
+class AppSysstat : public AppBase {
+public:
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "System"; }
+    const char* getIconChar() override { return "S"; }
+};

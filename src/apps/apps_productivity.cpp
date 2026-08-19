@@ -1,0 +1,241 @@
+#include "apps_productivity.h"
+#include "../display/display_manager.h"
+#include "../storage/storage_manager.h"
+#include <time.h>
+#include <cmath>
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AppPomodoro
+// ══════════════════════════════════════════════════════════════════════════════
+void AppPomodoro::_reset() {
+    _running = false;
+    _phase = WORK;
+    _remaining = (uint32_t)g_cfg.pomWorkMin * 60000UL;
+}
+
+void AppPomodoro::_update() {
+    if (!_running) return;
+    uint32_t now = millis();
+    uint32_t dt = now - _lastTick;
+    _lastTick = now;
+
+    if (_remaining <= dt) {
+        _remaining = 0;
+        _running = false;
+        if (_phase == WORK) {
+            _session++;
+            _phase = BREAK;
+            _remaining = (uint32_t)g_cfg.pomBreakMin * 60000UL;
+            DisplayManager::showToast("Work done! Break time!", 4000);
+        } else {
+            _phase = WORK;
+            _remaining = (uint32_t)g_cfg.pomWorkMin * 60000UL;
+            DisplayManager::showToast("Break over! Focus!", 4000);
+        }
+        _running = true;
+    } else {
+        _remaining -= dt;
+    }
+}
+
+void AppPomodoro::onEnter() {
+    if (_remaining == 0) _reset();
+    _lastTick = millis();
+}
+
+void AppPomodoro::onButtonRight(bool isLong) {
+    if (isLong) {
+        _reset();
+        DisplayManager::showToast("Timer reset");
+    } else {
+        _running = !_running;
+        _lastTick = millis();
+        DisplayManager::showToast(_running ? "Timer started!" : "Paused");
+    }
+}
+
+void AppPomodoro::renderTFT(TFT_eSprite& spr) {
+    _update();
+    const ThemePalette& T = theme();
+    DisplayManager::drawHeader(_phase == WORK ? "Pomodoro - Focus" : "Pomodoro - Break");
+
+    uint32_t total = (uint32_t)(_phase == WORK ? g_cfg.pomWorkMin : g_cfg.pomBreakMin) * 60000UL;
+    float pct = total > 0 ? (float)_remaining / total : 0.0f;
+
+    // Smooth Ring Arc in offscreen sprite
+    int16_t cx = TFT_W / 2, cy = 76, r = 36;
+    spr.fillCircle(cx, cy, r, T.surface);
+    spr.drawCircle(cx, cy, r, T.dim);
+
+    float angle = pct * 360.0f;
+    uint16_t col = (_phase == WORK) ? T.primary : T.secondary;
+    for (int16_t deg = 0; deg < (int16_t)angle; deg += 3) {
+        float rad = (deg - 90) * 0.0174532925f; // M_PI / 180
+        int16_t px = cx + (int16_t)(r * cos(rad));
+        int16_t py = cy + (int16_t)(r * sin(rad));
+        spr.fillCircle(px, py, 2, col);
+    }
+    spr.fillCircle(cx, cy, r - 6, T.bg);
+
+    // Countdown Text
+    uint32_t secs = _remaining / 1000;
+    uint32_t mins = secs / 60;
+    secs %= 60;
+    char buf[8];
+    snprintf(buf, sizeof(buf), "%02d:%02d", (int)mins, (int)secs);
+    spr.setTextSize(2);
+    spr.setTextColor(_running ? T.primary : T.dim);
+    spr.drawString(buf, cx - 28, cy - 8);
+
+    // Status & Session
+    spr.setTextSize(1);
+    spr.setTextColor(T.dim);
+    spr.drawString(_running ? "Running" : "Paused", cx - 20, cy + 12);
+
+    char sess[20];
+    snprintf(sess, sizeof(sess), "Completed: %d", _session);
+    spr.setTextColor(T.secondary);
+    spr.drawString(sess, (TFT_W - strlen(sess) * 6) / 2, 122);
+
+    DisplayManager::drawProgressBar(10, 134, TFT_W - 20, 7, pct, col);
+
+    spr.setTextColor(T.dim);
+    spr.drawString("> toggle  hold> rst", 4, TFT_H - 10);
+}
+
+void AppPomodoro::renderOLED(Adafruit_SSD1306& oled) {
+    _update();
+    uint32_t secs = _remaining / 1000;
+    uint32_t mins = secs / 60; secs %= 60;
+    oled.setCursor(0, 52);
+    oled.setTextSize(1);
+    char buf[32];
+    snprintf(buf, sizeof(buf), "%s %02d:%02d %s",
+             _phase == WORK ? "Work" : "Brk", (int)mins, (int)secs,
+             _running ? "" : "(pause)");
+    oled.print(buf);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AppTasks
+// ══════════════════════════════════════════════════════════════════════════════
+void AppTasks::onEnter() { _sel = 0; }
+
+void AppTasks::onButtonLeft(bool isHold) {
+    if (g_cfg.taskCount == 0) return;
+    if (isHold) _sel = (_sel - 1 + g_cfg.taskCount) % g_cfg.taskCount;
+    else        _sel = (_sel + 1) % g_cfg.taskCount;
+}
+
+void AppTasks::onButtonRight(bool isLong) {
+    if (g_cfg.taskCount == 0) return;
+    g_cfg.taskDone[_sel] = !g_cfg.taskDone[_sel];
+    DisplayManager::showToast(g_cfg.taskDone[_sel] ? "Task completed!" : "Task marked undone");
+    StorageManager::saveConfig(g_cfg);
+}
+
+void AppTasks::renderTFT(TFT_eSprite& spr) {
+    const ThemePalette& T = theme();
+
+    uint8_t done = 0;
+    for (int i = 0; i < g_cfg.taskCount; i++) if (g_cfg.taskDone[i]) done++;
+    char hdr[32];
+    snprintf(hdr, sizeof(hdr), "Tasks %d/%d", done, g_cfg.taskCount);
+    DisplayManager::drawHeader(hdr);
+
+    float pct = (g_cfg.taskCount > 0) ? (float)done / g_cfg.taskCount : 0.0f;
+    DisplayManager::drawProgressBar(4, 20, TFT_W - 8, 4, pct, T.secondary);
+
+    if (g_cfg.taskCount == 0) {
+        spr.setTextColor(T.dim);
+        spr.setTextSize(1);
+        spr.drawString("No tasks yet", 12, 60);
+        spr.drawString("Add via Web Dashboard", 12, 74);
+        return;
+    }
+
+    uint8_t start = (_sel > 2) ? _sel - 2 : 0;
+    for (uint8_t i = start; i < g_cfg.taskCount && i < start + 5; i++) {
+        int16_t y = 28 + (i - start) * 22;
+        bool sel = (i == (uint8_t)_sel);
+
+        spr.fillRoundRect(3, y, TFT_W - 6, 20, 3, sel ? T.primary : T.surface);
+        spr.drawRoundRect(3, y, TFT_W - 6, 20, 3, sel ? T.secondary : T.dim);
+
+        // Checkbox box
+        uint16_t cbCol = g_cfg.taskDone[i] ? T.secondary : T.dim;
+        spr.drawRect(8, y + 4, 11, 11, cbCol);
+        if (g_cfg.taskDone[i]) {
+            spr.fillRect(10, y + 6, 7, 7, cbCol);
+        }
+
+        // Label
+        spr.setTextSize(1);
+        spr.setTextColor(sel ? T.bg : (g_cfg.taskDone[i] ? T.dim : T.text));
+        char label[20];
+        strlcpy(label, g_cfg.tasks[i], sizeof(label));
+        spr.drawString(label, 24, y + 6);
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AppAlarm
+// ══════════════════════════════════════════════════════════════════════════════
+void AppAlarm::onButtonLeft(bool isHold) {
+    if (isHold) _field = (_field - 1 + 3) % 3;
+    else        _field = (_field + 1) % 3;
+}
+
+void AppAlarm::onButtonRight(bool isLong) {
+    if (_field == 0) g_cfg.alarm.hour   = (g_cfg.alarm.hour   + 1) % 24;
+    if (_field == 1) g_cfg.alarm.minute = (g_cfg.alarm.minute + 5) % 60;
+    if (_field == 2) g_cfg.alarm.enabled = !g_cfg.alarm.enabled;
+    StorageManager::saveConfig(g_cfg);
+}
+
+void AppAlarm::checkAlarm() {
+    if (!g_cfg.alarm.enabled) return;
+    struct tm ti;
+    if (!getLocalTime(&ti)) return;
+    if (ti.tm_hour == g_cfg.alarm.hour && ti.tm_min == g_cfg.alarm.minute && ti.tm_sec < 5) {
+        DisplayManager::showToast("!!! ALARM WAKE UP !!!", 5000);
+    }
+}
+
+void AppAlarm::renderTFT(TFT_eSprite& spr) {
+    const ThemePalette& T = theme();
+    DisplayManager::drawHeader("Alarm");
+
+    // Hours
+    char hh[4]; snprintf(hh, sizeof(hh), "%02d", g_cfg.alarm.hour);
+    spr.setTextSize(3);
+    spr.setTextColor((_field == 0) ? T.primary : T.text);
+    spr.drawString(hh, 18, 38);
+
+    spr.setTextColor(T.dim);
+    spr.drawString(":", 54, 38);
+
+    // Minutes
+    char mm[4]; snprintf(mm, sizeof(mm), "%02d", g_cfg.alarm.minute);
+    spr.setTextColor((_field == 1) ? T.primary : T.text);
+    spr.drawString(mm, 68, 38);
+
+    // Enabled switch
+    DisplayManager::drawCard(4, 76, TFT_W - 8, 32, "Status");
+    spr.setTextSize(1);
+    spr.setTextColor((_field == 2) ? T.primary : T.dim);
+    spr.drawString("Alarm:", 12, 92);
+    spr.setTextColor(g_cfg.alarm.enabled ? T.secondary : T.dim);
+    spr.drawString(g_cfg.alarm.enabled ? "ACTIVE (ON)" : "DISABLED (OFF)", 56, 92);
+
+    struct tm ti;
+    if (getLocalTime(&ti)) {
+        char cur[24];
+        snprintf(cur, sizeof(cur), "Now: %02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+        spr.setTextColor(T.dim);
+        spr.drawString(cur, 8, 118);
+    }
+
+    spr.setTextColor(T.dim);
+    spr.drawString("< field  > change", 4, TFT_H - 10);
+}

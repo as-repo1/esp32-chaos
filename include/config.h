@@ -12,6 +12,7 @@
 #define PIN_TFT_CS     15
 #define PIN_TFT_DC     16
 #define PIN_TFT_RST    17
+#define PIN_TFT_BL     32    // Optional Backlight PWM (or -1 if tied to 3.3V)
 
 // OLED SSD1306 (I2C)
 #define PIN_I2C_SDA    21
@@ -21,14 +22,14 @@
 #define OLED_HEIGHT    64
 
 // BMP280 (I2C)
-#define BMP_ADDRESS    0x76   // or 0x77 — try both
+#define BMP_ADDRESS    0x76   // or 0x77 — auto-probed
 
 // DHT11
 #define PIN_DHT        4
 #define DHT_TYPE       DHT11
 
 // Mechanical switches
-#define PIN_SW_LEFT    25    // Nav: fwd / back
+#define PIN_SW_LEFT    25    // Nav / Previous
 #define PIN_SW_RIGHT   26    // Action / App Drawer
 
 // ── Display size ─────────────────────────────────────────────────────────────
@@ -36,8 +37,8 @@
 #define TFT_H  160
 
 // ── FreeRTOS ─────────────────────────────────────────────────────────────────
-#define CORE_NET      0
-#define CORE_DISPLAY  1
+#define CORE_NET          0
+#define CORE_DISPLAY      1
 #define TASK_PRIO_NET     5
 #define TASK_PRIO_SENSOR  4
 #define TASK_PRIO_DISPLAY 6
@@ -47,13 +48,13 @@
 #define SENSOR_READ_INTERVAL_MS   10000UL   // 10 s
 #define WEATHER_LOG_INTERVAL_MS   600000UL  // 10 min
 #define NET_FETCH_INTERVAL_MS     10000UL   // 10 s
-#define DISPLAY_REFRESH_MS        50UL      // 20 fps cap
+#define DISPLAY_REFRESH_MS        16UL      // 60 FPS frame timing
 
 // ── Debounce / gesture timing ────────────────────────────────────────────────
-#define DEBOUNCE_MS       50
-#define DOUBLE_TAP_MS    350
-#define LONG_PRESS_MS    700
-#define BOTH_PRESS_MS    100   // window for simultaneous press
+#define DEBOUNCE_MS       35
+#define SHORT_HOLD_MS    450
+#define LONG_PRESS_MS    750
+#define BOTH_PRESS_MS     80   // window for simultaneous press
 
 // ── Storage paths ────────────────────────────────────────────────────────────
 #define CFG_FILE       "/config.json"
@@ -192,7 +193,7 @@ extern SemaphoreHandle_t g_cfgMtx;
 // Inter-task queues
 struct ButtonEvent {
     enum Type : uint8_t {
-        LEFT_SINGLE, LEFT_DOUBLE, RIGHT_SINGLE, RIGHT_LONG, BOTH
+        LEFT_SINGLE, LEFT_HOLD, RIGHT_SINGLE, RIGHT_LONG, BOTH
     } type;
 };
 extern QueueHandle_t g_btnQueue;

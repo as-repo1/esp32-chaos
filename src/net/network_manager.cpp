@@ -1,0 +1,311 @@
+#include "network_manager.h"
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <ESPAsyncWebServer.h>
+#include <ArduinoJson.h>
+#include <SPIFFS.h>
+#include <Update.h>
+#include <ArduinoOTA.h>
+#include "../storage/storage_manager.h"
+#include "../sensors/sensor_manager.h"
+#include "../display/display_manager.h"
+
+static AsyncWebServer _server(80);
+static AsyncWebSocket _ws("/ws");
+static bool           _connected = false;
+
+namespace NetworkManager {
+
+static void registerWebRoutes() {
+    // Static Web Dashboard files
+    _server.serveStatic("/", SPIFFS, "/www/").setDefaultFile("index.html");
+
+    // REST: GET /api/config
+    _server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {
+        JsonDocument doc;
+        doc["ssid"]       = g_cfg.ssid;
+        doc["serverIP"]   = g_cfg.serverIP;
+        doc["serverPort"] = g_cfg.serverPort;
+        doc["theme"]      = (uint8_t)g_cfg.theme;
+        doc["brightness"] = g_cfg.brightness;
+        doc["pomWork"]    = g_cfg.pomWorkMin;
+        doc["pomBreak"]   = g_cfg.pomBreakMin;
+
+        JsonArray tArr = doc["tasks"].to<JsonArray>();
+        for (uint8_t i = 0; i < g_cfg.taskCount; i++) {
+            JsonObject t = tArr.add<JsonObject>();
+            t["text"] = g_cfg.tasks[i];
+            t["done"] = g_cfg.taskDone[i];
+        }
+
+        JsonArray mArr = doc["macros"].to<JsonArray>();
+        for (uint8_t i = 0; i < 6; i++) {
+            JsonObject m = mArr.add<JsonObject>();
+            m["name"]     = g_cfg.macros[i].name;
+            m["icon"]     = g_cfg.macros[i].icon;
+            m["endpoint"] = g_cfg.macros[i].endpoint;
+            m["active"]   = g_cfg.macros[i].active;
+        }
+
+        String res;
+        serializeJson(doc, res);
+        req->send(200, "application/json", res);
+    });
+
+    // REST: POST /api/config
+    auto onConfigBody = [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t /*index*/, size_t /*total*/) {
+        JsonDocument doc;
+        DeserializationError err = deserializeJson(doc, data, len);
+        if (err) { req->send(400, "application/json", "{\"error\":\"bad JSON\"}"); return; }
+
+        if (doc["ssid"].is<const char*>()) strlcpy(g_cfg.ssid, doc["ssid"], sizeof(g_cfg.ssid));
+        if (doc["password"].is<const char*>()) strlcpy(g_cfg.password, doc["password"], sizeof(g_cfg.password));
+        if (doc["serverIP"].is<const char*>()) strlcpy(g_cfg.serverIP, doc["serverIP"], sizeof(g_cfg.serverIP));
+        if (doc["serverPort"].is<uint16_t>()) g_cfg.serverPort = doc["serverPort"];
+        if (doc["theme"].is<uint8_t>()) {
+            g_cfg.theme = (ThemeId)(uint8_t)doc["theme"];
+            g_activeTheme = g_cfg.theme;
+            DisplayManager::requestOledUpdate();
+        }
+        if (doc["brightness"].is<uint8_t>()) {
+            g_cfg.brightness = doc["brightness"];
+            DisplayManager::setBrightness(g_cfg.brightness);
+        }
+        if (doc["pomWork"].is<uint16_t>()) g_cfg.pomWorkMin = doc["pomWork"];
+        if (doc["pomBreak"].is<uint16_t>()) g_cfg.pomBreakMin = doc["pomBreak"];
+
+        if (doc["tasks"].is<JsonArray>()) {
+            g_cfg.taskCount = 0;
+            for (JsonObject t : doc["tasks"].as<JsonArray>()) {
+                if (g_cfg.taskCount >= 10) break;
+                strlcpy(g_cfg.tasks[g_cfg.taskCount], t["text"] | "", sizeof(g_cfg.tasks[0]));
+                g_cfg.taskDone[g_cfg.taskCount] = t["done"] | false;
+                g_cfg.taskCount++;
+            }
+        }
+
+        if (doc["macros"].is<JsonArray>()) {
+            uint8_t i = 0;
+            for (JsonObject m : doc["macros"].as<JsonArray>()) {
+                if (i >= 6) break;
+                strlcpy(g_cfg.macros[i].name, m["name"] | "", sizeof(g_cfg.macros[0].name));
+                strlcpy(g_cfg.macros[i].icon, m["icon"] | "?", sizeof(g_cfg.macros[0].icon));
+                strlcpy(g_cfg.macros[i].endpoint, m["endpoint"] | "", sizeof(g_cfg.macros[0].endpoint));
+                g_cfg.macros[i].active = m["active"] | false;
+                i++;
+            }
+        }
+
+        StorageManager::saveConfig(g_cfg);
+        req->send(200, "application/json", "{\"status\":\"ok\"}");
+    };
+    _server.on("/api/config", HTTP_POST, [](AsyncWebServerRequest* req){}, nullptr, onConfigBody);
+
+    // REST: GET /api/sensors
+    _server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* req) {
+        JsonDocument doc;
+        doc["temp"]      = g_sensor.temperature;
+        doc["humidity"]  = g_sensor.humidity;
+        doc["pressure"]  = g_sensor.pressure;
+        doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
+        doc["trend"]     = g_sensor.trend;
+        String res;
+        serializeJson(doc, res);
+        req->send(200, "application/json", res);
+    });
+
+    // OTA Flash Endpoint
+    _server.on("/api/ota", HTTP_POST,
+        [](AsyncWebServerRequest* req) {
+            bool ok = !Update.hasError();
+            AsyncWebServerResponse* res = req->beginResponse(ok ? 200 : 500, "text/plain", ok ? "OK" : "FAIL");
+            res->addHeader("Connection", "close");
+            req->send(res);
+            if (ok) {
+                delay(500);
+                ESP.restart();
+            }
+        },
+        [](AsyncWebServerRequest* /*req*/, const String& /*fn*/, size_t index, uint8_t* data, size_t len, bool final) {
+            if (!index) {
+                if (!Update.begin(UPDATE_SIZE_UNKNOWN)) Update.printError(Serial);
+            }
+            if (Update.write(data, len) != len) Update.printError(Serial);
+            if (final) {
+                if (!Update.end(true)) Update.printError(Serial);
+            }
+        }
+    );
+
+    // WebSocket /ws
+    _ws.onEvent([](AsyncWebSocket* /*srv*/, AsyncWebSocketClient* cl, AwsEventType t, void* /*arg*/, uint8_t* /*d*/, size_t /*l*/) {
+        if (t == WS_EVT_CONNECT) {
+            // Push initial state
+            JsonDocument doc;
+            doc["temp"]      = g_sensor.temperature;
+            doc["humidity"]  = g_sensor.humidity;
+            doc["pressure"]  = g_sensor.pressure;
+            doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
+            doc["trend"]     = g_sensor.trend;
+            doc["cpu"]       = g_sysstat.cpuPercent;
+            doc["ram"]       = g_sysstat.ramPercent;
+            doc["disk"]      = g_sysstat.diskPercent;
+            doc["theme"]     = (uint8_t)g_cfg.theme;
+            String msg;
+            serializeJson(doc, msg);
+            cl->text(msg);
+        }
+    });
+    _server.addHandler(&_ws);
+
+    _server.begin();
+    Serial.println("[WebServer] started on port 80");
+}
+
+void begin() {
+    WiFi.mode(WIFI_STA);
+    if (g_cfg.ssid[0]) {
+        Serial.printf("[WiFi] connecting to %s...\n", g_cfg.ssid);
+        WiFi.begin(g_cfg.ssid, g_cfg.password);
+        uint32_t start = millis();
+        while (WiFi.status() != WL_CONNECTED && millis() - start < 8000) {
+            delay(200);
+            Serial.print(".");
+        }
+    }
+
+    if (WiFi.status() == WL_CONNECTED) {
+        _connected = true;
+        Serial.printf("\n[WiFi] connected! IP: %s\n", WiFi.localIP().toString().c_str());
+        configTime(g_cfg.tzOffsetH * 3600 + g_cfg.tzOffsetM * 60, 0, g_cfg.ntpServer);
+    } else {
+        _connected = false;
+        Serial.println("\n[WiFi] not connected — starting AP: NanoDeck-Setup");
+        WiFi.mode(WIFI_AP_STA);
+        WiFi.softAP("NanoDeck-Setup", "nanodeck123");
+    }
+
+    // ArduinoOTA setup
+    ArduinoOTA.setHostname("nanodeck");
+    ArduinoOTA.setPassword("nanodeck-ota");
+    ArduinoOTA.begin();
+
+    registerWebRoutes();
+}
+
+bool isConnected() {
+    return WiFi.status() == WL_CONNECTED;
+}
+
+void postAsync(const char* url) {
+    if (!url || !url[0]) return;
+    HTTPClient http;
+    http.begin(url);
+    http.setTimeout(1200);
+    http.POST("");
+    http.end();
+}
+
+void fetchAll() {
+    if (WiFi.status() != WL_CONNECTED) return;
+
+    HTTPClient http;
+    http.setTimeout(1500);
+
+    // 1. /api/sysstat
+    char url[128];
+    snprintf(url, sizeof(url), "http://%s:%d/api/sysstat", g_cfg.serverIP, g_cfg.serverPort);
+    if (http.begin(url) && http.GET() == 200) {
+        JsonDocument doc;
+        if (!deserializeJson(doc, http.getString())) {
+            g_sysstat.cpuPercent  = doc["cpu"] | 0.0f;
+            g_sysstat.ramPercent  = doc["ram"] | 0.0f;
+            g_sysstat.diskPercent = doc["disk"] | 0.0f;
+            g_sysstat.netRxKbps   = doc["rxKbps"] | 0.0f;
+            g_sysstat.netTxKbps   = doc["txKbps"] | 0.0f;
+            g_sysstat.available   = true;
+            g_sysstat.updatedAt   = millis();
+        }
+    } else {
+        g_sysstat.available = false;
+    }
+    http.end();
+
+    // 2. /api/media
+    snprintf(url, sizeof(url), "http://%s:%d/api/media", g_cfg.serverIP, g_cfg.serverPort);
+    if (http.begin(url) && http.GET() == 200) {
+        JsonDocument doc;
+        if (!deserializeJson(doc, http.getString())) {
+            strlcpy(g_media.title, doc["title"] | "—", sizeof(g_media.title));
+            strlcpy(g_media.artist, doc["artist"] | "", sizeof(g_media.artist));
+            g_media.playing   = doc["playing"] | false;
+            g_media.position  = doc["position"] | 0;
+            g_media.duration  = doc["duration"] | 0;
+            g_media.available = true;
+            g_media.updatedAt = millis();
+        }
+    } else {
+        g_media.available = false;
+    }
+    http.end();
+
+    // 3. /api/docker
+    snprintf(url, sizeof(url), "http://%s:%d/api/docker", g_cfg.serverIP, g_cfg.serverPort);
+    if (http.begin(url) && http.GET() == 200) {
+        JsonDocument doc;
+        if (!deserializeJson(doc, http.getString()) && doc.is<JsonArray>()) {
+            g_dockerCount = 0;
+            for (JsonObject c : doc.as<JsonArray>()) {
+                if (g_dockerCount >= 8) break;
+                strlcpy(g_docker[g_dockerCount].name, c["name"] | "", sizeof(g_docker[0].name));
+                strlcpy(g_docker[g_dockerCount].status, c["status"] | "unknown", sizeof(g_docker[0].status));
+                g_docker[g_dockerCount].healthy = (strncmp(g_docker[g_dockerCount].status, "running", 7) == 0);
+                g_dockerCount++;
+            }
+        }
+    }
+    http.end();
+
+    // 4. /api/ping
+    snprintf(url, sizeof(url), "http://%s:%d/api/ping", g_cfg.serverIP, g_cfg.serverPort);
+    if (http.begin(url) && http.GET() == 200) {
+        JsonDocument doc;
+        if (!deserializeJson(doc, http.getString())) {
+            g_net.pingLocal = doc["pingLocal"] | -1;
+            g_net.pingNet   = doc["pingNet"] | -1;
+            g_net.rssi      = WiFi.RSSI();
+            g_net.updatedAt = millis();
+        }
+    }
+    http.end();
+}
+
+static uint32_t _lastWsPush = 0;
+
+void loop() {
+    ArduinoOTA.handle();
+    _ws.cleanupClients();
+
+    // Push live data over WebSocket every 2s
+    uint32_t now = millis();
+    if (now - _lastWsPush >= 2000) {
+        _lastWsPush = now;
+        if (_ws.count() > 0) {
+            JsonDocument doc;
+            doc["temp"]      = g_sensor.temperature;
+            doc["humidity"]  = g_sensor.humidity;
+            doc["pressure"]  = g_sensor.pressure;
+            doc["zambretti"] = SensorManager::getForecastLabel(g_sensor.zambretti);
+            doc["trend"]     = g_sensor.trend;
+            doc["cpu"]       = g_sysstat.cpuPercent;
+            doc["ram"]       = g_sysstat.ramPercent;
+            doc["disk"]      = g_sysstat.diskPercent;
+            doc["theme"]     = (uint8_t)g_cfg.theme;
+            String msg;
+            serializeJson(doc, msg);
+            _ws.textAll(msg);
+        }
+    }
+}
+
+} // namespace NetworkManager

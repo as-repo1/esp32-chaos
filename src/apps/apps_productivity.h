@@ -1,0 +1,47 @@
+#pragma once
+#include "app_base.h"
+
+// ── AppPomodoro ──────────────────────────────────────────────────────────────
+class AppPomodoro : public AppBase {
+    enum Phase : uint8_t { WORK, BREAK } _phase = WORK;
+    bool     _running   = false;
+    uint32_t _remaining = 0;
+    uint32_t _lastTick  = 0;
+    uint8_t  _session   = 0;
+    void _reset();
+    void _update();
+public:
+    void onEnter() override;
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    void renderOLED(Adafruit_SSD1306& oled) override;
+    const char* getTitle() override { return "Pomo"; }
+    const char* getIconChar() override { return "P"; }
+    const char* getOledHint() override { return "> play/pause  hold> rst"; }
+};
+
+// ── AppTasks ─────────────────────────────────────────────────────────────────
+class AppTasks : public AppBase {
+    int8_t _sel = 0;
+public:
+    void onEnter() override;
+    void onButtonLeft(bool isHold) override;
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Tasks"; }
+    const char* getIconChar() override { return "T"; }
+    const char* getOledHint() override { return "< nav  > toggle"; }
+};
+
+// ── AppAlarm ─────────────────────────────────────────────────────────────────
+class AppAlarm : public AppBase {
+    uint8_t _field = 0; // 0=hour, 1=minute, 2=enable
+public:
+    void onButtonLeft(bool isHold) override;
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    static void checkAlarm();
+    const char* getTitle() override { return "Alarm"; }
+    const char* getIconChar() override { return "A"; }
+    const char* getOledHint() override { return "< field  > change"; }
+};
