@@ -204,6 +204,5 @@ extern QueueHandle_t g_btnQueue;
 // Current theme (set by quick-settings, read by all renderers)
 extern volatile ThemeId g_activeTheme;
 inline const ThemePalette& theme() {
-    extern const ThemePalette THEMES[];
     return THEMES[g_activeTheme];
 }
