@@ -37,6 +37,7 @@ bool loadConfig(AppConfig& cfg) {
     if (doc["password"].is<const char*>()) strlcpy(cfg.password, doc["password"], sizeof(cfg.password));
     if (doc["serverIP"].is<const char*>()) strlcpy(cfg.serverIP, doc["serverIP"], sizeof(cfg.serverIP));
     if (doc["serverPort"].is<uint16_t>()) cfg.serverPort = doc["serverPort"];
+    if (doc["serverEnabled"].is<bool>()) cfg.serverEnabled = doc["serverEnabled"];
     if (doc["theme"].is<uint8_t>()) cfg.theme = (ThemeId)(uint8_t)doc["theme"];
     if (doc["brightness"].is<uint8_t>()) cfg.brightness = doc["brightness"];
     if (doc["pomWork"].is<uint16_t>()) cfg.pomWorkMin = doc["pomWork"];
@@ -84,6 +85,7 @@ bool saveConfig(const AppConfig& cfg) {
     doc["password"] = cfg.password;
     doc["serverIP"] = cfg.serverIP;
     doc["serverPort"] = cfg.serverPort;
+    doc["serverEnabled"] = cfg.serverEnabled;
     doc["theme"] = (uint8_t)cfg.theme;
     doc["brightness"] = cfg.brightness;
     doc["pomWork"] = cfg.pomWorkMin;

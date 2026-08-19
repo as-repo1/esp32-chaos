@@ -1,5 +1,6 @@
 #include "apps_system.h"
 #include "../display/display_manager.h"
+#include "../storage/storage_manager.h"
 #include <WiFi.h>
 #include <time.h>
 #include <cmath>
@@ -192,6 +193,18 @@ void AppGraph::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 // AppNetwork
 // ══════════════════════════════════════════════════════════════════════════════
+void AppNetwork::onButtonRight(bool isLong) {
+    g_cfg.serverEnabled = !g_cfg.serverEnabled;
+    StorageManager::saveConfig(g_cfg);
+    if (g_cfg.serverEnabled) {
+        char msg[48];
+        snprintf(msg, sizeof(msg), "Server ON: %s", g_cfg.serverIP);
+        DisplayManager::showToast(msg, 3000);
+    } else {
+        DisplayManager::showToast("Server: OFF (Disabled)", 3000);
+    }
+}
+
 void AppNetwork::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
     DisplayManager::drawHeader("Network");
@@ -228,11 +241,20 @@ void AppNetwork::renderTFT(TFT_eSprite& spr) {
     char mac[32];
     snprintf(mac, sizeof(mac), "MAC: %s", WiFi.macAddress().c_str());
     spr.setTextColor(T.dim);
-    spr.drawString(mac, 6, 120);
+    spr.drawString(mac, 6, 118);
 
-    char srv[48];
-    snprintf(srv, sizeof(srv), "Srv: %s:%d", g_cfg.serverIP, g_cfg.serverPort);
-    spr.drawString(srv, 6, 134);
+    char srv[64];
+    if (g_cfg.serverEnabled) {
+        snprintf(srv, sizeof(srv), "Srv: [ON] %s:%d", g_cfg.serverIP, g_cfg.serverPort);
+        spr.setTextColor(T.secondary);
+    } else {
+        snprintf(srv, sizeof(srv), "Srv: [OFF] Disabled");
+        spr.setTextColor(T.dim);
+    }
+    spr.drawString(srv, 6, 132);
+
+    spr.setTextColor(T.dim);
+    spr.drawString("> toggle server", 4, TFT_H - 10);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

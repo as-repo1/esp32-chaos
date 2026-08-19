@@ -425,14 +425,22 @@ input[type=range] {
         </div>
       </div>
       <div class="card">
-        <div class="card-title">Local Server</div>
-        <div class="form-group">
-          <label>Server IP</label>
-          <input type="text" id="cfg-ip" placeholder="192.168.1.12">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>Local Server</span>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;">
+            <input type="checkbox" id="cfg-server-enabled" onchange="toggleServerFields()" style="width:auto;cursor:pointer;">
+            <span id="server-status-badge" style="font-weight:bold;color:var(--accent);">ON</span>
+          </label>
         </div>
-        <div class="form-group">
-          <label>Port</label>
-          <input type="number" id="cfg-port" placeholder="8080" min="1" max="65535">
+        <div id="server-fields" style="transition:opacity 0.2s;">
+          <div class="form-group">
+            <label>Server IP</label>
+            <input type="text" id="cfg-ip" placeholder="192.168.1.12">
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="number" id="cfg-port" placeholder="8080" min="1" max="65535">
+          </div>
         </div>
       </div>
       <div class="card">
@@ -638,6 +646,14 @@ function drawChart() {
 /* ── Config / Settings ───────────────────────────────────────────────── */
 let cfg = {};
 
+function toggleServerFields() {
+  const on = document.getElementById('cfg-server-enabled').checked;
+  const badge = document.getElementById('server-status-badge');
+  badge.textContent = on ? 'ON' : 'OFF';
+  badge.style.color = on ? 'var(--accent)' : 'var(--text-dim)';
+  document.getElementById('server-fields').style.opacity = on ? '1' : '0.4';
+}
+
 async function loadSettings() {
   try {
     const r = await fetch('/api/config');
@@ -645,6 +661,8 @@ async function loadSettings() {
     document.getElementById('cfg-ssid').value   = cfg.ssid       || '';
     document.getElementById('cfg-ip').value     = cfg.serverIP   || '';
     document.getElementById('cfg-port').value   = cfg.serverPort || 8080;
+    document.getElementById('cfg-server-enabled').checked = cfg.serverEnabled !== false;
+    toggleServerFields();
     document.getElementById('cfg-pom-work').value  = cfg.pomWork  || 25;
     document.getElementById('cfg-pom-break').value = cfg.pomBreak || 5;
     document.getElementById('cfg-brightness').value = cfg.brightness || 200;
@@ -655,14 +673,15 @@ async function loadSettings() {
 
 async function saveSettings() {
   const body = {
-    ssid:       document.getElementById('cfg-ssid').value,
-    password:   document.getElementById('cfg-pass').value,
-    serverIP:   document.getElementById('cfg-ip').value,
-    serverPort: parseInt(document.getElementById('cfg-port').value),
-    pomWork:    parseInt(document.getElementById('cfg-pom-work').value),
-    pomBreak:   parseInt(document.getElementById('cfg-pom-break').value),
-    brightness: parseInt(document.getElementById('cfg-brightness').value),
-    theme:      parseInt(document.getElementById('cfg-theme').value),
+    ssid:          document.getElementById('cfg-ssid').value,
+    password:      document.getElementById('cfg-pass').value,
+    serverIP:      document.getElementById('cfg-ip').value,
+    serverPort:    parseInt(document.getElementById('cfg-port').value),
+    serverEnabled: document.getElementById('cfg-server-enabled').checked,
+    pomWork:       parseInt(document.getElementById('cfg-pom-work').value),
+    pomBreak:      parseInt(document.getElementById('cfg-pom-break').value),
+    brightness:    parseInt(document.getElementById('cfg-brightness').value),
+    theme:         parseInt(document.getElementById('cfg-theme').value),
   };
   try {
     await fetch('/api/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });

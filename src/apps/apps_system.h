@@ -39,9 +39,11 @@ public:
 // ── AppNetwork ───────────────────────────────────────────────────────────────
 class AppNetwork : public AppBase {
 public:
+    void onButtonRight(bool isLong) override;
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Network"; }
     const char* getIconChar() override { return "N"; }
+    const char* getOledHint() override { return "> toggle server"; }
 };
 
 // ── AppSysstat ───────────────────────────────────────────────────────────────

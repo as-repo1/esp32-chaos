@@ -156,6 +156,7 @@ struct AppConfig {
     // Local server
     char serverIP[24]   = "192.168.1.12";
     uint16_t serverPort = 8080;
+    bool serverEnabled  = true;
     // Device
     ThemeId theme       = THEME_CYBERPUNK;
     uint8_t brightness  = 200;  // 0-255

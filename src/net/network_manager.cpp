@@ -23,13 +23,14 @@ static void registerWebRoutes() {
     // REST: GET /api/config
     _server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {
         JsonDocument doc;
-        doc["ssid"]       = g_cfg.ssid;
-        doc["serverIP"]   = g_cfg.serverIP;
-        doc["serverPort"] = g_cfg.serverPort;
-        doc["theme"]      = (uint8_t)g_cfg.theme;
-        doc["brightness"] = g_cfg.brightness;
-        doc["pomWork"]    = g_cfg.pomWorkMin;
-        doc["pomBreak"]   = g_cfg.pomBreakMin;
+        doc["ssid"]          = g_cfg.ssid;
+        doc["serverIP"]      = g_cfg.serverIP;
+        doc["serverPort"]    = g_cfg.serverPort;
+        doc["serverEnabled"] = g_cfg.serverEnabled;
+        doc["theme"]         = (uint8_t)g_cfg.theme;
+        doc["brightness"]    = g_cfg.brightness;
+        doc["pomWork"]       = g_cfg.pomWorkMin;
+        doc["pomBreak"]      = g_cfg.pomBreakMin;
 
         JsonArray tArr = doc["tasks"].to<JsonArray>();
         for (uint8_t i = 0; i < g_cfg.taskCount; i++) {
@@ -62,6 +63,7 @@ static void registerWebRoutes() {
         if (doc["password"].is<const char*>()) strlcpy(g_cfg.password, doc["password"], sizeof(g_cfg.password));
         if (doc["serverIP"].is<const char*>()) strlcpy(g_cfg.serverIP, doc["serverIP"], sizeof(g_cfg.serverIP));
         if (doc["serverPort"].is<uint16_t>()) g_cfg.serverPort = doc["serverPort"];
+        if (doc["serverEnabled"].is<bool>()) g_cfg.serverEnabled = doc["serverEnabled"];
         if (doc["theme"].is<uint8_t>()) {
             g_cfg.theme = (ThemeId)(uint8_t)doc["theme"];
             g_activeTheme = g_cfg.theme;
@@ -207,7 +209,11 @@ void postAsync(const char* url) {
 }
 
 void fetchAll() {
-    if (WiFi.status() != WL_CONNECTED) return;
+    if (WiFi.status() != WL_CONNECTED || !g_cfg.serverEnabled) {
+        g_sysstat.available = false;
+        g_media.available   = false;
+        return;
+    }
 
     HTTPClient http;
     http.setTimeout(1500);

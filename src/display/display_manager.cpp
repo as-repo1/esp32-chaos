@@ -316,7 +316,7 @@ static void renderQuickSettings() {
     const ThemePalette& T = theme();
     drawHeader("Quick Settings");
 
-    const char* items[] = { "Theme", "Brightness", "WiFi", "About >" };
+    const char* items[] = { "Theme", "Brightness", "Local Srv", "About >" };
     for (int i = 0; i < 4; i++) {
         int16_t y = 24 + i * 28;
         bool sel = (i == _qsSel);
@@ -328,13 +328,22 @@ static void renderQuickSettings() {
         _spr.setTextColor(sel ? T.bg : T.text);
         _spr.drawString(items[i], 10, y + 8);
 
-        char val[16] = "";
+        char val[24] = "";
+        uint16_t valCol = T.secondary;
         if (i == 0) strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
         if (i == 1) snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
-        if (i == 2) strlcpy(val, WiFi.status() == WL_CONNECTED ? "OK" : "Disc", sizeof(val));
+        if (i == 2) {
+            if (g_cfg.serverEnabled) {
+                strlcpy(val, g_cfg.serverIP, sizeof(val));
+                valCol = T.secondary;
+            } else {
+                strlcpy(val, "OFF", sizeof(val));
+                valCol = T.dim;
+            }
+        }
         if (i == 3) strlcpy(val, "Manual", sizeof(val));
 
-        _spr.setTextColor(sel ? T.bg : T.secondary);
+        _spr.setTextColor(sel ? T.bg : valCol);
         _spr.drawString(val, TFT_W - 14 - strlen(val) * 6, y + 8);
     }
 
@@ -610,6 +619,17 @@ int8_t onQuickSettingsButton(const ButtonEvent& ev) {
             g_cfg.brightness = (g_cfg.brightness + 64 > 255) ? 64 : g_cfg.brightness + 64;
             setBrightness(g_cfg.brightness);
             StorageManager::saveConfig(g_cfg);
+        } else if (_qsSel == 2) {
+            // Toggle Local Server
+            g_cfg.serverEnabled = !g_cfg.serverEnabled;
+            StorageManager::saveConfig(g_cfg);
+            if (g_cfg.serverEnabled) {
+                char msg[48];
+                snprintf(msg, sizeof(msg), "Server ON: %s", g_cfg.serverIP);
+                showToast(msg, 3000);
+            } else {
+                showToast("Server: OFF (Disabled)", 3000);
+            }
         } else if (_qsSel == 3) {
             // Open About Manual
             return 1;
