@@ -19,12 +19,17 @@ public:
 
 // ── AppWeather ───────────────────────────────────────────────────────────────
 class AppWeather : public AppBase {
+    uint8_t _theme = 0; // 0=Dashboard, 1=Sky Scene, 2=Analog Dial, 3=Retro Terminal, 4=Modern Minimal
+    static constexpr uint8_t THEME_COUNT = 5;
 public:
+    void onButtonLeft(bool isHold) override;
+    void onButtonRight(bool isLong) override;
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Weather"; }
     const char* getIconChar() override { return "W"; }
     const char* getCategory() override { return "System"; }
-    const char* getDesc() override { return "BMP280+DHT11 & Zambretti"; }
+    const char* getDesc() override { return "5 Weather Themes & Zambretti"; }
+    const char* getOledHint() override { return "< prev theme  > next theme"; }
 };
 
 // ── AppGraph ─────────────────────────────────────────────────────────────────

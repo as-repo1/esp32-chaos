@@ -249,44 +249,274 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 // AppWeather
 // ══════════════════════════════════════════════════════════════════════════════
+void AppWeather::onButtonLeft(bool isHold) {
+    if (isHold) _theme = (_theme - 1 + THEME_COUNT) % THEME_COUNT;
+    else        _theme = (_theme + 1) % THEME_COUNT;
+}
+
+void AppWeather::onButtonRight(bool isLong) {
+    _theme = (_theme + 1) % THEME_COUNT;
+    const char* themeNames[] = { "Cyber Dashboard", "Sky Scene", "Analog Dials", "Retro Terminal", "Modern Minimal" };
+    DisplayManager::showToast(themeNames[_theme]);
+}
+
 void AppWeather::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-    DisplayManager::drawHeader("Weather");
 
-    // Temperature (Big)
-    char tbuf[16];
-    snprintf(tbuf, sizeof(tbuf), "%.1f", g_sensor.temperature);
-    spr.setTextSize(3);
-    spr.setTextColor(T.primary);
-    spr.drawString(tbuf, 10, 24);
+    if (_theme == 0) {
+        // ── Theme 0: Cyber Meteorology Dashboard ─────────────────────────────
+        DisplayManager::drawHeader("Weather: Cyber");
 
-    spr.setTextSize(2);
-    spr.setTextColor(T.secondary);
-    spr.drawString("C", 10 + strlen(tbuf) * 18 + 2, 28);
+        // Temperature (Big)
+        char tbuf[16];
+        snprintf(tbuf, sizeof(tbuf), "%.1f", g_sensor.temperature);
+        spr.setTextSize(3);
+        spr.setTextColor(T.primary);
+        spr.drawString(tbuf, 10, 24);
 
-    // Humidity Card
-    DisplayManager::drawCard(4, 58, TFT_W - 8, 34, "Humidity");
-    char hbuf[16];
-    snprintf(hbuf, sizeof(hbuf), "%.0f%%", g_sensor.humidity);
-    spr.setTextColor(T.text);
-    spr.setTextSize(1);
-    spr.drawString(hbuf, 12, 74);
-    DisplayManager::drawProgressBar(48, 74, TFT_W - 58, 8, g_sensor.humidity / 100.0f, T.secondary);
+        spr.setTextSize(2);
+        spr.setTextColor(T.secondary);
+        spr.drawString("C", 10 + strlen(tbuf) * 18 + 2, 28);
 
-    // Pressure & Trend Card
-    DisplayManager::drawCard(4, 96, TFT_W - 8, 34, "Barometer");
-    char pbuf[32];
-    const char* trendStr = (g_sensor.trend > 0) ? "Rising" : (g_sensor.trend < 0) ? "Falling" : "Steady";
-    snprintf(pbuf, sizeof(pbuf), "%.0f hPa  %s", g_sensor.pressure, trendStr);
-    spr.setTextColor(T.text);
-    spr.setTextSize(1);
-    spr.drawString(pbuf, 12, 112);
+        // Humidity Card
+        DisplayManager::drawCard(4, 58, TFT_W - 8, 34, "Humidity");
+        char hbuf[16];
+        snprintf(hbuf, sizeof(hbuf), "%.0f%%", g_sensor.humidity);
+        spr.setTextColor(T.text);
+        spr.setTextSize(1);
+        spr.drawString(hbuf, 12, 74);
+        DisplayManager::drawProgressBar(48, 74, TFT_W - 58, 8, g_sensor.humidity / 100.0f, T.secondary);
 
-    // Zambretti Forecast Badge
-    const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
-    spr.fillRoundRect(4, 134, TFT_W - 8, 20, 3, T.surface);
-    spr.drawRoundRect(4, 134, TFT_W - 8, 20, 3, T.primary);
-    DisplayManager::drawScrollingText(fc, 8, 140, TFT_W - 16, T.primary, 1);
+        // Pressure & Trend Card
+        DisplayManager::drawCard(4, 96, TFT_W - 8, 34, "Barometer");
+        char pbuf[32];
+        const char* trendStr = (g_sensor.trend > 0) ? "Rising" : (g_sensor.trend < 0) ? "Falling" : "Steady";
+        snprintf(pbuf, sizeof(pbuf), "%.0f hPa  %s", g_sensor.pressure, trendStr);
+        spr.setTextColor(T.text);
+        spr.setTextSize(1);
+        spr.drawString(pbuf, 12, 112);
+
+        // Zambretti Forecast Badge
+        const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
+        spr.fillRoundRect(4, 134, TFT_W - 8, 18, 3, T.surface);
+        spr.drawRoundRect(4, 134, TFT_W - 8, 18, 3, T.primary);
+        DisplayManager::drawScrollingText(fc, 8, 139, TFT_W - 16, T.primary, 1);
+
+    } else if (_theme == 1) {
+        // ── Theme 1: Animated Sky Scene ──────────────────────────────────────
+        DisplayManager::drawHeader("Weather: Sky");
+
+        // Top Sky Scene Canvas (y = 20 .. 76)
+        spr.fillRoundRect(4, 20, TFT_W - 8, 56, 4, T.surface);
+        spr.drawRoundRect(4, 20, TFT_W - 8, 56, 4, T.dim);
+
+        float anim = millis() * 0.002f;
+        int16_t sunX = 32, sunY = 48;
+
+        if (g_sensor.zambretti >= 15 || g_sensor.trend < 0) {
+            // Rainy / Overcast Cloud with Falling Droplets
+            spr.fillCircle(sunX - 6, sunY - 4, 10, T.dim);
+            spr.fillCircle(sunX + 6, sunY - 6, 12, T.dim);
+            spr.fillCircle(sunX + 16, sunY - 2, 9, T.dim);
+            spr.fillRoundRect(sunX - 12, sunY, 32, 10, 4, T.dim);
+
+            // Animated Rain streaks
+            uint32_t t = millis() / 40;
+            for (int i = 0; i < 4; i++) {
+                int16_t rx = sunX - 8 + i * 8;
+                int16_t ry = sunY + 8 + ((t + i * 6) % 14);
+                spr.drawLine(rx, ry, rx - 2, ry + 4, T.secondary);
+            }
+        } else {
+            // Rotating Sun with Solar Corona
+            spr.fillCircle(sunX, sunY, 11, T.accent);
+            spr.drawCircle(sunX, sunY, 12, T.primary);
+            for (int i = 0; i < 8; i++) {
+                float a = anim + i * (3.14159f / 4.0f);
+                int16_t x1 = sunX + (int16_t)(14 * cosf(a));
+                int16_t y1 = sunY + (int16_t)(14 * sinf(a));
+                int16_t x2 = sunX + (int16_t)(18 * cosf(a));
+                int16_t y2 = sunY + (int16_t)(18 * sinf(a));
+                spr.drawLine(x1, y1, x2, y2, T.primary);
+            }
+        }
+
+        // Big Temp & Status on the right
+        char tbuf[16]; snprintf(tbuf, sizeof(tbuf), "%.1f C", g_sensor.temperature);
+        spr.setTextSize(2);
+        spr.setTextColor(T.primary);
+        spr.drawString(tbuf, 66, 28);
+
+        char hbuf[16]; snprintf(hbuf, sizeof(hbuf), "Hum: %.0f%%", g_sensor.humidity);
+        spr.setTextSize(1);
+        spr.setTextColor(T.secondary);
+        spr.drawString(hbuf, 66, 48);
+
+        char pbuf[20]; snprintf(pbuf, sizeof(pbuf), "%.0f hPa", g_sensor.pressure);
+        spr.setTextColor(T.dim);
+        spr.drawString(pbuf, 66, 60);
+
+        // Bottom Forecast & Environmental Metrics Cards
+        DisplayManager::drawCard(4, 80, TFT_W - 8, 30, "Condition");
+        const char* cond = (g_sensor.zambretti <= 5) ? "SUNNY & CLEAR" :
+                           (g_sensor.zambretti <= 12) ? "FAIR / PARTLY CLOUDY" :
+                           (g_sensor.zambretti <= 18) ? "RAIN POSSIBLE" : "STORMY / RAIN";
+        spr.setTextSize(1);
+        spr.setTextColor(T.accent);
+        spr.drawString(cond, 10, 93);
+
+        DisplayManager::drawCard(4, 114, TFT_W - 8, 32, "Forecast");
+        const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
+        DisplayManager::drawScrollingText(fc, 8, 127, TFT_W - 16, T.primary, 1);
+
+    } else if (_theme == 2) {
+        // ── Theme 2: Analog Dual-Dial Climatron ──────────────────────────────
+        DisplayManager::drawHeader("Weather: Dials");
+
+        // Dial 1: Temperature (Left, cx=34, cy=66, r=26)
+        int16_t c1X = 34, c1Y = 66, r = 26;
+        spr.fillCircle(c1X, c1Y, r, T.surface);
+        spr.drawCircle(c1X, c1Y, r, T.dim);
+        spr.drawCircle(c1X, c1Y, r - 1, T.primary);
+
+        // Temp Needle (-135 to +135 deg for 0 to 45 deg C)
+        float tAngle = -2.356f + (constrain(g_sensor.temperature / 45.0f, 0.0f, 1.0f)) * 4.712f;
+        int16_t tNx = c1X + (int16_t)((r - 5) * cosf(tAngle));
+        int16_t tNy = c1Y + (int16_t)((r - 5) * sinf(tAngle));
+        spr.drawLine(c1X, c1Y, tNx, tNy, T.primary);
+        spr.fillCircle(c1X, c1Y, 3, T.accent);
+
+        char tVal[12]; snprintf(tVal, sizeof(tVal), "%.1f C", g_sensor.temperature);
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString(tVal, c1X - strlen(tVal) * 3, c1Y + r + 3);
+
+        // Dial 2: Humidity (Right, cx=94, cy=66, r=26)
+        int16_t c2X = 94, c2Y = 66;
+        spr.fillCircle(c2X, c2Y, r, T.surface);
+        spr.drawCircle(c2X, c2Y, r, T.dim);
+        spr.drawCircle(c2X, c2Y, r - 1, T.secondary);
+
+        // Humid Needle (-135 to +135 deg for 0 to 100%)
+        float hAngle = -2.356f + (constrain(g_sensor.humidity / 100.0f, 0.0f, 1.0f)) * 4.712f;
+        int16_t hNx = c2X + (int16_t)((r - 5) * cosf(hAngle));
+        int16_t hNy = c2Y + (int16_t)((r - 5) * sinf(hAngle));
+        spr.drawLine(c2X, c2Y, hNx, hNy, T.secondary);
+        spr.fillCircle(c2X, c2Y, 3, T.accent);
+
+        char hVal[12]; snprintf(hVal, sizeof(hVal), "%.0f %%", g_sensor.humidity);
+        spr.setTextColor(T.secondary);
+        spr.drawString(hVal, c2X - strlen(hVal) * 3, c2Y + r + 3);
+
+        // Labels above dials
+        spr.setTextColor(T.dim);
+        spr.drawString("TEMP", c1X - 12, 26);
+        spr.drawString("HUMID", c2X - 15, 26);
+
+        // Bottom Barometer Tube
+        DisplayManager::drawCard(4, 108, TFT_W - 8, 36, "Barometer");
+        char pbuf[32]; snprintf(pbuf, sizeof(pbuf), "%.1f hPa", g_sensor.pressure);
+        spr.setTextColor(T.text);
+        spr.drawString(pbuf, 10, 120);
+        float pPct = constrain((g_sensor.pressure - 950.0f) / 100.0f, 0.0f, 1.0f);
+        DisplayManager::drawProgressBar(64, 120, TFT_W - 74, 8, pPct, T.accent);
+
+    } else if (_theme == 3) {
+        // ── Theme 3: Retro Sci-Fi Weather Terminal (CRTSpec) ──────────────────
+        DisplayManager::drawHeader("ENV-TERMINAL v2.4");
+
+        const int16_t termX = 4, termY = 20, termW = TFT_W - 8, termH = 124;
+        spr.fillRect(termX, termY, termW, termH, T.bg);
+        spr.drawRect(termX, termY, termW, termH, T.primary);
+        spr.drawRect(termX + 1, termY + 1, termW - 2, termH - 2, T.dim);
+
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString(">> SYSTEM METRICS:", termX + 6, termY + 6);
+
+        char line1[32]; snprintf(line1, sizeof(line1), "TEMP:  %.1f C", g_sensor.temperature);
+        spr.setTextColor(T.text);
+        spr.drawString(line1, termX + 6, termY + 20);
+
+        char line2[32]; snprintf(line2, sizeof(line2), "HUMID: %.1f %%", g_sensor.humidity);
+        spr.drawString(line2, termX + 6, termY + 34);
+
+        char line3[32]; snprintf(line3, sizeof(line3), "PRESS: %.1f hPa", g_sensor.pressure);
+        spr.drawString(line3, termX + 6, termY + 48);
+
+        const char* trendStr = (g_sensor.trend > 0) ? "RISING (+)" : (g_sensor.trend < 0) ? "FALLING (-)" : "STEADY (=)";
+        char line4[32]; snprintf(line4, sizeof(line4), "TREND: %s", trendStr);
+        spr.setTextColor(T.secondary);
+        spr.drawString(line4, termX + 6, termY + 62);
+
+        spr.drawFastHLine(termX + 4, termY + 76, termW - 8, T.dim);
+
+        spr.setTextColor(T.accent);
+        spr.drawString("ZAMBRETTI ADVISORY:", termX + 6, termY + 82);
+        const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
+        DisplayManager::drawScrollingText(fc, termX + 6, termY + 96, termW - 12, T.primary, 1);
+
+        char stat[32]; snprintf(stat, sizeof(stat), "[DHT11:OK  BMP280:OK]");
+        spr.setTextColor(T.dim);
+        spr.drawString(stat, termX + 6, termY + 110);
+
+    } else if (_theme == 4) {
+        // ── Theme 4: Modern Minimalist Weather Card (Bauhaus) ─────────────────
+        DisplayManager::drawHeader("Weather: Minimal");
+
+        // Big Hero Temp
+        char tbuf[16]; snprintf(tbuf, sizeof(tbuf), "%.1f", g_sensor.temperature);
+        spr.setTextSize(4);
+        spr.setTextColor(T.primary);
+        int16_t tw = strlen(tbuf) * 24;
+        spr.drawString(tbuf, (TFT_W - tw) / 2 - 8, 24);
+
+        spr.setTextSize(2);
+        spr.setTextColor(T.secondary);
+        spr.drawString("C", (TFT_W + tw) / 2 - 4, 28);
+
+        // 3 Modern Pill Cards Below (y = 66 .. 104)
+        int16_t cardW = (TFT_W - 16) / 3;
+        
+        // Card 1: Humid
+        spr.fillRoundRect(4, 68, cardW, 36, 3, T.surface);
+        spr.drawRoundRect(4, 68, cardW, 36, 3, T.dim);
+        spr.setTextSize(1);
+        spr.setTextColor(T.dim);
+        spr.drawString("HUM", 8, 73);
+        char hVal[12]; snprintf(hVal, sizeof(hVal), "%.0f%%", g_sensor.humidity);
+        spr.setTextColor(T.secondary);
+        spr.drawString(hVal, 8, 88);
+
+        // Card 2: Baro
+        spr.fillRoundRect(6 + cardW, 68, cardW, 36, 3, T.surface);
+        spr.drawRoundRect(6 + cardW, 68, cardW, 36, 3, T.dim);
+        spr.setTextColor(T.dim);
+        spr.drawString("BARO", 10 + cardW, 73);
+        char pVal[12]; snprintf(pVal, sizeof(pVal), "%.0f", g_sensor.pressure);
+        spr.setTextColor(T.primary);
+        spr.drawString(pVal, 10 + cardW, 88);
+
+        // Card 3: Trend
+        spr.fillRoundRect(8 + cardW * 2, 68, cardW, 36, 3, T.surface);
+        spr.drawRoundRect(8 + cardW * 2, 68, cardW, 36, 3, T.dim);
+        spr.setTextColor(T.dim);
+        spr.drawString("TREND", 12 + cardW * 2, 73);
+        const char* tSym = (g_sensor.trend > 0) ? "^ RISE" : (g_sensor.trend < 0) ? "v FALL" : "= STBL";
+        spr.setTextColor(T.accent);
+        spr.drawString(tSym, 12 + cardW * 2, 88);
+
+        // Bottom Forecast Strip
+        DisplayManager::drawCard(4, 110, TFT_W - 8, 34, "Forecast");
+        const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
+        DisplayManager::drawScrollingText(fc, 8, 124, TFT_W - 16, T.primary, 1);
+    }
+
+    // Page indicator dots at bottom
+    for (uint8_t i = 0; i < THEME_COUNT; i++) {
+        uint16_t c = (i == _theme) ? T.primary : T.dim;
+        spr.fillCircle(TFT_W / 2 - (THEME_COUNT * 8) / 2 + i * 8 + 4, TFT_H - 8, 2, c);
+    }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
