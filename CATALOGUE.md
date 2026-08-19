@@ -81,7 +81,8 @@ nanodeck/
 
 ## 📅 Changelog
 
-### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, Menu Customizer & Smart Power Auto-Dim)
+### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, 4 Icon Styles, Menu Customizer & Smart Power Auto-Dim)
+- **4 Selectable Icon Styles in Settings (`AppSettings`)**: Choose between **Cyber Neon** (glowing vectors & halo rings), **8-Bit Pixel** (retro arcade chunky block matrix), **Modern Flat** (Bauhaus minimalist solid silhouettes), and **Holo HUD** (tactical sci-fi reticles with corner brackets).
 - **Retro Waveform Oscilloscope & Audio Visualizer (`AppVisualizer`)**: 16-Band real-time FFT equalizer with peak gravity drops, CRT Oscilloscope with timebase & Vpp telemetry, Lissajous 3:2 phase scope, and Matrix waterfall spectrogram.
 - **Menu Apps Visibility Manager (`AppSettings`)**: Custom interactive checklist inside Settings enabling users to hide/show any of the 14 apps with instant persistence to SPIFFS.
 - **Dynamic App Drawer Synchronization**: 1:1 decoupled dynamic mapping ensuring zero desynchronization between drawer carousel slots and launched applications.

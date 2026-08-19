@@ -287,9 +287,8 @@ static void renderHomeScreen() {
     }
 }
 
-// ── Neon Cyberpunk Glow Vector App Logos (36x36 Centered at cx, cy) ─────────
-static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, uint16_t color, uint16_t accent) {
-    const ThemePalette& T = theme();
+// ── 4 Distinct App Icon Rendering Styles (Neon, Pixel, Minimal, HUD) ─────────
+static void drawLogoNeon(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, uint16_t color, uint16_t accent, const ThemePalette& T) {
     switch (idx) {
         case 0: { // Clock (Neon Bezel, Ticks, Hands & Core)
             spr.drawCircle(cx, cy, 17, T.dim);
@@ -476,6 +475,402 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
         }
         default:
             spr.drawCircle(cx, cy, 14, color);
+            break;
+    }
+}
+
+static void drawLogoPixel(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, uint16_t color, uint16_t accent, const ThemePalette& T) {
+    // 8-Bit Pixel Corners
+    spr.fillRect(cx - 15, cy - 15, 3, 3, T.dim);
+    spr.fillRect(cx + 13, cy - 15, 3, 3, T.dim);
+    spr.fillRect(cx - 15, cy + 13, 3, 3, T.dim);
+    spr.fillRect(cx + 13, cy + 13, 3, 3, T.dim);
+
+    switch (idx) {
+        case 0: { // Pixel Clock
+            spr.drawRect(cx - 13, cy - 13, 26, 26, color);
+            spr.drawRect(cx - 12, cy - 12, 24, 24, T.dim);
+            spr.fillRect(cx - 1, cy - 10, 3, 11, color);
+            spr.fillRect(cx - 1, cy - 1, 9, 3, accent);
+            spr.fillRect(cx - 2, cy - 2, 5, 5, TFT_WHITE);
+            break;
+        }
+        case 1: { // Pixel Weather
+            spr.fillRect(cx + 4, cy - 10, 6, 6, accent);
+            spr.fillRect(cx - 10, cy - 2, 8, 8, color);
+            spr.fillRect(cx - 4, cy - 5, 10, 11, color);
+            spr.fillRect(cx + 4, cy - 1, 8, 7, color);
+            spr.fillRect(cx - 6, cy + 8, 3, 3, accent);
+            spr.fillRect(cx + 2, cy + 8, 3, 3, accent);
+            break;
+        }
+        case 2: { // Pixel Graph
+            spr.drawFastVLine(cx - 12, cy - 12, 24, T.dim);
+            spr.drawFastHLine(cx - 12, cy + 12, 24, T.dim);
+            spr.fillRect(cx - 9, cy + 5, 4, 7, accent);
+            spr.fillRect(cx - 3, cy, 4, 12, color);
+            spr.fillRect(cx + 3, cy - 5, 4, 17, accent);
+            spr.fillRect(cx + 9, cy - 10, 4, 22, color);
+            break;
+        }
+        case 3: { // Pixel Network
+            spr.fillRect(cx - 2, cy - 2, 5, 14, color);
+            spr.fillRect(cx - 5, cy + 10, 11, 3, accent);
+            spr.fillRect(cx - 8, cy - 6, 3, 3, accent);
+            spr.fillRect(cx + 6, cy - 6, 3, 3, accent);
+            spr.fillRect(cx - 12, cy - 11, 3, 3, color);
+            spr.fillRect(cx + 10, cy - 11, 3, 3, color);
+            break;
+        }
+        case 4: { // Pixel System Chip
+            spr.fillRect(cx - 11, cy - 11, 23, 23, color);
+            spr.fillRect(cx - 7, cy - 7, 15, 15, T.bg);
+            spr.fillRect(cx - 4, cy - 4, 9, 9, accent);
+            spr.fillRect(cx - 14, cy - 8, 3, 3, T.dim);
+            spr.fillRect(cx - 14, cy + 6, 3, 3, T.dim);
+            spr.fillRect(cx + 12, cy - 8, 3, 3, T.dim);
+            spr.fillRect(cx + 12, cy + 6, 3, 3, T.dim);
+            break;
+        }
+        case 5: { // Pixel Settings Gear
+            spr.fillRect(cx - 10, cy - 4, 21, 9, color);
+            spr.fillRect(cx - 4, cy - 10, 9, 21, color);
+            spr.fillRect(cx - 7, cy - 7, 15, 15, color);
+            spr.fillRect(cx - 3, cy - 3, 7, 7, T.bg);
+            spr.fillRect(cx - 1, cy - 1, 3, 3, accent);
+            break;
+        }
+        case 6: { // Pixel Pomodoro
+            spr.fillRect(cx - 10, cy - 12, 21, 3, color);
+            spr.fillRect(cx - 10, cy + 10, 21, 3, color);
+            spr.fillRect(cx - 7, cy - 9, 15, 4, accent);
+            spr.fillRect(cx - 4, cy - 5, 9, 3, accent);
+            spr.fillRect(cx - 1, cy - 2, 3, 5, color);
+            spr.fillRect(cx - 5, cy + 4, 11, 6, accent);
+            break;
+        }
+        case 7: { // Pixel Tasks
+            spr.fillRect(cx - 9, cy - 12, 19, 24, T.surface);
+            spr.drawRect(cx - 10, cy - 13, 21, 26, color);
+            spr.fillRect(cx - 4, cy - 14, 9, 3, accent);
+            spr.fillRect(cx - 6, cy - 4, 3, 3, color);
+            spr.drawFastHLine(cx - 1, cy - 3, 8, T.dim);
+            spr.fillRect(cx - 6, cy + 2, 3, 3, accent);
+            spr.drawFastHLine(cx - 1, cy + 3, 8, T.dim);
+            break;
+        }
+        case 8: { // Pixel Alarm
+            spr.fillRect(cx - 10, cy - 12, 6, 5, accent);
+            spr.fillRect(cx + 5, cy - 12, 6, 5, accent);
+            spr.fillRect(cx - 11, cy - 5, 23, 17, color);
+            spr.fillRect(cx - 8, cy - 2, 17, 11, T.bg);
+            spr.fillRect(cx - 1, cy - 1, 5, 2, accent);
+            spr.fillRect(cx - 1, cy - 1, 2, 5, accent);
+            break;
+        }
+        case 9: { // Pixel Docker Blocks
+            spr.fillRect(cx - 10, cy + 1, 9, 8, color);
+            spr.fillRect(cx + 2, cy + 1, 9, 8, color);
+            spr.fillRect(cx - 4, cy - 8, 9, 8, accent);
+            spr.drawRect(cx - 10, cy + 1, 9, 8, T.dim);
+            spr.drawRect(cx + 2, cy + 1, 9, 8, T.dim);
+            spr.drawRect(cx - 4, cy - 8, 9, 8, T.dim);
+            break;
+        }
+        case 10: { // Pixel Media
+            spr.fillRect(cx - 12, cy - 9, 25, 18, color);
+            spr.fillRect(cx - 9, cy - 6, 19, 12, T.bg);
+            spr.fillRect(cx - 6, cy - 3, 4, 4, accent);
+            spr.fillRect(cx + 3, cy - 3, 4, 4, accent);
+            spr.fillRect(cx - 1, cy - 2, 3, 5, TFT_WHITE);
+            break;
+        }
+        case 11: { // Pixel Visualizer
+            spr.fillRect(cx - 11, cy + 2, 3, 9, accent);
+            spr.fillRect(cx - 6, cy - 3, 3, 14, color);
+            spr.fillRect(cx - 1, cy - 8, 3, 19, accent);
+            spr.fillRect(cx + 4, cy - 1, 3, 12, color);
+            spr.fillRect(cx + 9, cy + 4, 3, 7, accent);
+            break;
+        }
+        case 12: { // Pixel Macros
+            spr.fillRect(cx - 12, cy - 12, 24, 24, T.surface);
+            spr.drawRect(cx - 13, cy - 13, 26, 26, color);
+            spr.fillRect(cx - 6, cy - 4, 3, 3, color);
+            spr.fillRect(cx - 3, cy - 1, 3, 3, color);
+            spr.fillRect(cx - 6, cy + 2, 3, 3, color);
+            spr.fillRect(cx + 2, cy + 3, 6, 2, accent);
+            break;
+        }
+        case 13: { // Pixel Quotes
+            spr.fillRect(cx - 8, cy - 7, 5, 6, color);
+            spr.fillRect(cx - 8, cy - 1, 2, 4, color);
+            spr.fillRect(cx + 3, cy - 7, 5, 6, color);
+            spr.fillRect(cx + 3, cy - 1, 2, 4, color);
+            break;
+        }
+        default:
+            spr.fillRect(cx - 8, cy - 8, 16, 16, color);
+            break;
+    }
+}
+
+static void drawLogoMinimal(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, uint16_t color, uint16_t accent, const ThemePalette& T) {
+    // Bauhaus Flat Smooth Disc Backdrop
+    spr.fillCircle(cx, cy, 16, T.surface);
+
+    switch (idx) {
+        case 0: { // Minimal Clock
+            spr.fillCircle(cx, cy, 13, color);
+            spr.fillCircle(cx, cy, 10, T.bg);
+            spr.fillRoundRect(cx - 1, cy - 7, 3, 8, 1, color);
+            spr.fillRoundRect(cx - 1, cy - 1, 6, 3, 1, accent);
+            break;
+        }
+        case 1: { // Minimal Weather
+            spr.fillCircle(cx + 5, cy - 4, 6, accent);
+            spr.fillCircle(cx - 5, cy + 3, 7, color);
+            spr.fillCircle(cx + 2, cy + 2, 8, color);
+            spr.fillRoundRect(cx - 9, cy + 4, 18, 7, 3, color);
+            break;
+        }
+        case 2: { // Minimal Graph
+            spr.fillRoundRect(cx - 10, cy + 3, 5, 9, 2, accent);
+            spr.fillRoundRect(cx - 3, cy - 3, 5, 15, 2, color);
+            spr.fillRoundRect(cx + 4, cy - 9, 5, 21, 2, accent);
+            break;
+        }
+        case 3: { // Minimal Network
+            spr.fillTriangle(cx - 6, cy + 12, cx + 6, cy + 12, cx, cy + 2, accent);
+            spr.fillCircle(cx, cy + 1, 3, color);
+            spr.drawCircle(cx, cy + 1, 7, color);
+            spr.drawCircle(cx, cy + 1, 12, accent);
+            break;
+        }
+        case 4: { // Minimal System
+            spr.fillRoundRect(cx - 11, cy - 11, 22, 22, 4, color);
+            spr.fillRoundRect(cx - 5, cy - 5, 10, 10, 2, T.bg);
+            spr.fillCircle(cx, cy, 3, accent);
+            break;
+        }
+        case 5: { // Minimal Settings
+            spr.fillCircle(cx, cy, 12, color);
+            spr.fillCircle(cx, cy, 5, T.bg);
+            spr.fillCircle(cx, cy, 2, accent);
+            break;
+        }
+        case 6: { // Minimal Pomodoro
+            spr.fillTriangle(cx - 9, cy - 10, cx + 9, cy - 10, cx, cy - 1, color);
+            spr.fillTriangle(cx - 9, cy + 10, cx + 9, cy + 10, cx, cy + 1, accent);
+            break;
+        }
+        case 7: { // Minimal Tasks
+            spr.fillRoundRect(cx - 9, cy - 11, 18, 22, 3, color);
+            spr.fillRoundRect(cx - 7, cy - 9, 14, 18, 2, T.bg);
+            spr.fillCircle(cx, cy, 4, accent);
+            break;
+        }
+        case 8: { // Minimal Alarm
+            spr.fillCircle(cx, cy + 2, 10, color);
+            spr.fillCircle(cx, cy + 2, 7, T.bg);
+            spr.fillCircle(cx - 7, cy - 7, 3, accent);
+            spr.fillCircle(cx + 7, cy - 7, 3, accent);
+            break;
+        }
+        case 9: { // Minimal Docker
+            spr.fillRoundRect(cx - 10, cy - 10, 9, 9, 2, color);
+            spr.fillRoundRect(cx + 2, cy - 10, 9, 9, 2, accent);
+            spr.fillRoundRect(cx - 10, cy + 2, 9, 9, 2, accent);
+            spr.fillRoundRect(cx + 2, cy + 2, 9, 9, 2, color);
+            break;
+        }
+        case 10: { // Minimal Media
+            spr.fillCircle(cx, cy, 13, color);
+            spr.fillCircle(cx, cy, 6, T.bg);
+            spr.fillTriangle(cx - 2, cy - 4, cx - 2, cy + 4, cx + 4, cy, accent);
+            break;
+        }
+        case 11: { // Minimal Visualizer
+            spr.drawFastHLine(cx - 12, cy, 24, T.dim);
+            for (int16_t x = -10; x <= 10; x++) {
+                int16_t y = (int16_t)(sinf((float)x * 0.38f) * 6.0f);
+                spr.fillCircle(cx + x, cy - y, 1, color);
+            }
+            spr.fillCircle(cx - 4, cy - 6, 2, accent);
+            spr.fillCircle(cx + 4, cy + 6, 2, accent);
+            break;
+        }
+        case 12: { // Minimal Macros
+            spr.fillRoundRect(cx - 12, cy - 12, 24, 24, 5, color);
+            spr.fillRoundRect(cx - 10, cy - 10, 20, 20, 4, T.bg);
+            spr.setTextSize(1);
+            spr.setTextColor(accent);
+            spr.drawString(">", cx - 5, cy - 4);
+            break;
+        }
+        case 13: { // Minimal Quotes
+            spr.fillCircle(cx - 5, cy, 4, color);
+            spr.fillCircle(cx + 5, cy, 4, color);
+            spr.fillTriangle(cx - 8, cy + 2, cx - 3, cy + 2, cx - 7, cy + 7, color);
+            spr.fillTriangle(cx + 2, cy + 2, cx + 7, cy + 2, cx + 3, cy + 7, color);
+            break;
+        }
+        default:
+            spr.fillCircle(cx, cy, 12, color);
+            break;
+    }
+}
+
+static void drawLogoHUD(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, uint16_t color, uint16_t accent, const ThemePalette& T) {
+    // Holographic Reticle Frame
+    spr.drawFastHLine(cx - 16, cy - 16, 5, accent);
+    spr.drawFastVLine(cx - 16, cy - 16, 5, accent);
+    spr.drawFastHLine(cx + 12, cy - 16, 5, accent);
+    spr.drawFastVLine(cx + 16, cy - 16, 5, accent);
+    spr.drawFastHLine(cx - 16, cy + 16, 5, accent);
+    spr.drawFastVLine(cx - 16, cy + 12, 5, accent);
+    spr.drawFastHLine(cx + 12, cy + 16, 5, accent);
+    spr.drawFastVLine(cx + 16, cy + 12, 5, accent);
+
+    spr.drawFastHLine(cx - 14, cy, 3, T.dim);
+    spr.drawFastHLine(cx + 12, cy, 3, T.dim);
+    spr.drawFastVLine(cx, cy - 14, 3, T.dim);
+    spr.drawFastVLine(cx, cy + 12, 3, T.dim);
+
+    switch (idx) {
+        case 0: { // HUD Chrono Reticle
+            spr.drawCircle(cx, cy, 12, color);
+            spr.drawCircle(cx, cy, 8, T.dim);
+            spr.drawLine(cx, cy, cx + 7, cy - 7, accent);
+            spr.fillCircle(cx, cy, 2, TFT_WHITE);
+            break;
+        }
+        case 1: { // HUD Baro Radar
+            spr.drawCircle(cx, cy, 11, color);
+            spr.drawCircle(cx, cy, 6, accent);
+            spr.drawLine(cx, cy, cx + 9, cy - 3, accent);
+            spr.drawPixel(cx + 6, cy + 4, TFT_WHITE);
+            break;
+        }
+        case 2: { // HUD Telemetry Scope
+            spr.drawRect(cx - 11, cy - 11, 23, 23, T.dim);
+            spr.drawLine(cx - 9, cy + 6, cx - 3, cy - 4, color);
+            spr.drawLine(cx - 3, cy - 4, cx + 3, cy + 3, color);
+            spr.drawLine(cx + 3, cy + 3, cx + 8, cy - 8, accent);
+            spr.drawCircle(cx + 8, cy - 8, 2, TFT_WHITE);
+            break;
+        }
+        case 3: { // HUD Satellite Beacon
+            spr.drawCircle(cx, cy, 13, accent);
+            spr.drawCircle(cx, cy, 9, color);
+            spr.drawFastHLine(cx - 8, cy, 17, color);
+            spr.drawFastVLine(cx, cy - 8, 17, color);
+            spr.fillCircle(cx, cy, 2, TFT_WHITE);
+            break;
+        }
+        case 4: { // HUD Core Reactor
+            spr.drawRoundRect(cx - 11, cy - 11, 23, 23, 2, color);
+            spr.drawCircle(cx, cy, 6, accent);
+            spr.drawFastHLine(cx - 9, cy, 19, T.dim);
+            spr.drawFastVLine(cx, cy - 9, 19, T.dim);
+            spr.drawPixel(cx, cy, TFT_WHITE);
+            break;
+        }
+        case 5: { // HUD Dial Reticle
+            spr.drawCircle(cx, cy, 12, color);
+            spr.drawCircle(cx, cy, 10, accent);
+            for (int i = 0; i < 4; i++) {
+                float a = i * 90.0f * 0.0174533f;
+                spr.drawLine(cx + (int16_t)(6*cos(a)), cy + (int16_t)(6*sin(a)), cx + (int16_t)(10*cos(a)), cy + (int16_t)(10*sin(a)), color);
+            }
+            spr.fillCircle(cx, cy, 3, accent);
+            break;
+        }
+        case 6: { // HUD Countdown Chrono
+            spr.drawRect(cx - 10, cy - 10, 21, 21, color);
+            spr.drawLine(cx - 7, cy - 7, cx + 7, cy + 7, accent);
+            spr.drawLine(cx - 7, cy + 7, cx + 7, cy - 7, accent);
+            spr.fillCircle(cx, cy, 2, TFT_WHITE);
+            break;
+        }
+        case 7: { // HUD Mission Target
+            spr.drawRect(cx - 10, cy - 12, 21, 25, color);
+            spr.drawRect(cx - 6, cy - 6, 13, 13, accent);
+            spr.drawLine(cx - 4, cy, cx - 1, cy + 3, TFT_WHITE);
+            spr.drawLine(cx - 1, cy + 3, cx + 4, cy - 3, TFT_WHITE);
+            break;
+        }
+        case 8: { // HUD Threat Alarm
+            spr.drawCircle(cx, cy, 12, color);
+            spr.drawCircle(cx, cy, 7, accent);
+            spr.fillTriangle(cx - 4, cy + 3, cx + 4, cy + 3, cx, cy - 4, accent);
+            spr.drawPixel(cx, cy, TFT_WHITE);
+            break;
+        }
+        case 9: { // HUD Payload Grid
+            spr.drawRect(cx - 11, cy - 11, 23, 23, color);
+            spr.drawFastHLine(cx - 11, cy, 23, accent);
+            spr.drawFastVLine(cx, cy - 11, 23, accent);
+            spr.fillRect(cx - 8, cy - 8, 5, 5, accent);
+            spr.fillRect(cx + 4, cy + 4, 5, 5, accent);
+            break;
+        }
+        case 10: { // HUD Sonar Transducer
+            spr.drawCircle(cx, cy, 13, color);
+            spr.drawCircle(cx, cy, 9, accent);
+            spr.drawCircle(cx, cy, 5, T.dim);
+            spr.fillTriangle(cx - 2, cy - 4, cx - 2, cy + 4, cx + 4, cy, TFT_WHITE);
+            break;
+        }
+        case 11: { // HUD Spectrum Oscilloscope
+            spr.drawCircle(cx, cy, 13, color);
+            spr.drawFastHLine(cx - 10, cy, 21, T.dim);
+            spr.drawFastVLine(cx, cy - 10, 21, T.dim);
+            for (int16_t x = -9; x <= 9; x += 2) {
+                int16_t y = (int16_t)(sinf((float)x * 0.45f) * 6.0f);
+                spr.drawPixel(cx + x, cy - y, accent);
+            }
+            break;
+        }
+        case 12: { // HUD Command Terminal
+            spr.drawRoundRect(cx - 12, cy - 12, 24, 24, 3, color);
+            spr.drawRect(cx - 9, cy - 9, 19, 19, T.dim);
+            spr.drawLine(cx - 4, cy - 3, cx - 1, cy, accent);
+            spr.drawLine(cx - 1, cy, cx - 4, cy + 3, accent);
+            spr.drawFastHLine(cx + 1, cy + 3, 4, TFT_WHITE);
+            break;
+        }
+        case 13: { // HUD Comms Datapad
+            spr.drawCircle(cx, cy, 13, color);
+            spr.drawCircle(cx, cy, 10, accent);
+            spr.fillCircle(cx - 4, cy - 2, 2, TFT_WHITE);
+            spr.fillCircle(cx + 4, cy - 2, 2, TFT_WHITE);
+            spr.drawLine(cx - 4, cy - 2, cx - 6, cy + 3, TFT_WHITE);
+            spr.drawLine(cx + 4, cy - 2, cx + 2, cy + 3, TFT_WHITE);
+            break;
+        }
+        default:
+            spr.drawCircle(cx, cy, 12, color);
+            break;
+    }
+}
+
+// ── Master Icon Dispatcher based on g_cfg.iconStyle ──────────────────────────
+static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, uint16_t color, uint16_t accent) {
+    const ThemePalette& T = theme();
+    switch (g_cfg.iconStyle) {
+        case ICON_STYLE_PIXEL:
+            drawLogoPixel(spr, cx, cy, idx, color, accent, T);
+            break;
+        case ICON_STYLE_MINIMAL:
+            drawLogoMinimal(spr, cx, cy, idx, color, accent, T);
+            break;
+        case ICON_STYLE_HUD:
+            drawLogoHUD(spr, cx, cy, idx, color, accent, T);
+            break;
+        case ICON_STYLE_NEON:
+        default:
+            drawLogoNeon(spr, cx, cy, idx, color, accent, T);
             break;
     }
 }

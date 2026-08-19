@@ -149,6 +149,14 @@ struct AlarmCfg {
     uint32_t snoozeUntil = 0;
 };
 
+enum IconStyle : uint8_t {
+    ICON_STYLE_NEON    = 0,  // Cyberpunk Neon Glow Rings & Vectors
+    ICON_STYLE_PIXEL   = 1,  // 8-Bit Retro Arcade Matrix
+    ICON_STYLE_MINIMAL = 2,  // Bauhaus Modern Flat Silhouettes
+    ICON_STYLE_HUD     = 3,  // Sci-Fi Hologram Reticle & Target HUD
+    ICON_STYLE_COUNT   = 4
+};
+
 struct AppConfig {
     // WiFi
     char ssid[32]       = "";
@@ -160,6 +168,7 @@ struct AppConfig {
     // Device
     ThemeId theme       = THEME_CYBERPUNK;
     uint8_t brightness  = 200;  // 0-255
+    IconStyle iconStyle = ICON_STYLE_NEON;
     // Tasks
     char tasks[10][64];
     bool taskDone[10];
