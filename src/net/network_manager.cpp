@@ -19,38 +19,21 @@ static bool           _connected = false;
 namespace NetworkManager {
 
 static void registerWebRoutes() {
-    // 1. Serve Root and index.html from SPIFFS (with auto gzip handling)
+    // 1. Root & index.html: Instant, single-flight response stream from PROGMEM (gzipped)
     _server.on("/", HTTP_GET, [](AsyncWebServerRequest* req) {
-        if (SPIFFS.exists("/www/index.html.gz")) {
-            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html.gz", "text/html");
-            res->addHeader("Content-Encoding", "gzip");
-            res->addHeader("Access-Control-Allow-Origin", "*");
-            req->send(res);
-        } else if (SPIFFS.exists("/www/index.html")) {
-            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html", "text/html");
-            res->addHeader("Access-Control-Allow-Origin", "*");
-            req->send(res);
-        } else {
-            AsyncWebServerResponse *res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
-            res->addHeader("Content-Encoding", "gzip");
-            res->addHeader("Access-Control-Allow-Origin", "*");
-            req->send(res);
-        }
+        AsyncResponseStream* res = req->beginResponseStream("text/html", INDEX_HTML_GZ_LEN + 64);
+        res->addHeader("Content-Encoding", "gzip");
+        res->addHeader("Access-Control-Allow-Origin", "*");
+        res->write(INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
+        req->send(res);
     });
 
     _server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest* req) {
-        if (SPIFFS.exists("/www/index.html.gz")) {
-            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html.gz", "text/html");
-            res->addHeader("Content-Encoding", "gzip");
-            res->addHeader("Access-Control-Allow-Origin", "*");
-            req->send(res);
-        } else if (SPIFFS.exists("/www/index.html")) {
-            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html", "text/html");
-            res->addHeader("Access-Control-Allow-Origin", "*");
-            req->send(res);
-        } else {
-            req->redirect("/");
-        }
+        AsyncResponseStream* res = req->beginResponseStream("text/html", INDEX_HTML_GZ_LEN + 64);
+        res->addHeader("Content-Encoding", "gzip");
+        res->addHeader("Access-Control-Allow-Origin", "*");
+        res->write(INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
+        req->send(res);
     });
 
     // 2. Static directory for other assets
@@ -314,6 +297,15 @@ bool isConnected() {
     return WiFi.status() == WL_CONNECTED;
 }
 
+void postAsync(const char* url) {
+    if (!url || !url[0]) return;
+    HTTPClient http;
+    http.setTimeout(400);
+    http.begin(url);
+    http.POST("");
+    http.end();
+}
+
 int getRSSI() {
     return WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;
 }
@@ -323,91 +315,12 @@ String getLocalIP() {
 }
 
 void fetchAll() {
-    if (!g_cfg.serverEnabled || !g_cfg.serverIP[0]) {
+    if (WiFi.status() == WL_CONNECTED) {
         if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-            g_sysstat.available = false;
-            g_media.available   = false;
+            g_net.rssi = WiFi.RSSI();
+            g_net.updatedAt = millis();
             xSemaphoreGive(g_netMtx);
         }
-        return;
-    }
-
-    HTTPClient http;
-    http.setTimeout(400);
-    http.setReuse(false);
-
-    // 1. /api/sysstat
-    char url[128];
-    snprintf(url, sizeof(url), "http://%s:%d/api/sysstat", g_cfg.serverIP, g_cfg.serverPort);
-    if (http.begin(url)) {
-        int code = http.GET();
-        if (code == 200) {
-            JsonDocument doc;
-            if (!deserializeJson(doc, http.getString())) {
-                if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                    g_sysstat.cpuPercent  = doc["cpu"] | 0.0f;
-                    g_sysstat.ramPercent  = doc["ram"] | 0.0f;
-                    g_sysstat.diskPercent = doc["disk"] | 0.0f;
-                    g_sysstat.netRxKbps   = doc["rxKbps"] | 0.0f;
-                    g_sysstat.netTxKbps   = doc["txKbps"] | 0.0f;
-                    g_sysstat.available   = true;
-                    g_sysstat.updatedAt   = millis();
-                    xSemaphoreGive(g_netMtx);
-                }
-            }
-        } else {
-            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                g_sysstat.available = false;
-                xSemaphoreGive(g_netMtx);
-            }
-        }
-        http.end();
-    }
-
-    // 2. /api/media
-    snprintf(url, sizeof(url), "http://%s:%d/api/media", g_cfg.serverIP, g_cfg.serverPort);
-    if (http.begin(url)) {
-        int code = http.GET();
-        if (code == 200) {
-            JsonDocument doc;
-            if (!deserializeJson(doc, http.getString())) {
-                if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                    strlcpy(g_media.title, doc["title"] | "—", sizeof(g_media.title));
-                    strlcpy(g_media.artist, doc["artist"] | "", sizeof(g_media.artist));
-                    g_media.playing   = doc["playing"] | false;
-                    g_media.position  = doc["position"] | 0;
-                    g_media.duration  = doc["duration"] | 0;
-                    g_media.available = true;
-                    g_media.updatedAt = millis();
-                    xSemaphoreGive(g_netMtx);
-                }
-            }
-        } else {
-            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                g_media.available = false;
-                xSemaphoreGive(g_netMtx);
-            }
-        }
-        http.end();
-    }
-
-    // 3. /api/ping
-    snprintf(url, sizeof(url), "http://%s:%d/api/ping", g_cfg.serverIP, g_cfg.serverPort);
-    if (http.begin(url)) {
-        int code = http.GET();
-        if (code == 200) {
-            JsonDocument doc;
-            if (!deserializeJson(doc, http.getString())) {
-                if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                    g_net.pingLocal = doc["pingLocal"] | -1;
-                    g_net.pingNet   = doc["pingNet"] | -1;
-                    g_net.rssi      = WiFi.RSSI();
-                    g_net.updatedAt = millis();
-                    xSemaphoreGive(g_netMtx);
-                }
-            }
-        }
-        http.end();
     }
 }
 

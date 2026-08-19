@@ -527,18 +527,7 @@ static void drawLogoNeon(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, 
             spr.drawLine(cx + 7, cy + 11, cx + 11, cy + 14, color);
             break;
         }
-        case 9: { // Docker (3D Isometric Cargo Blocks)
-            spr.fillRect(cx - 12, cy + 2, 11, 9, color);
-            spr.drawRect(cx - 12, cy + 2, 11, 9, accent);
-            spr.fillRect(cx + 1, cy + 2, 11, 9, color);
-            spr.drawRect(cx + 1, cy + 2, 11, 9, accent);
-            spr.fillRect(cx - 6, cy - 8, 12, 9, accent);
-            spr.drawRect(cx - 6, cy - 8, 12, 9, color);
-            spr.drawFastHLine(cx - 10, cy + 6, 7, TFT_WHITE);
-            spr.drawFastHLine(cx + 3, cy + 6, 7, TFT_WHITE);
-            break;
-        }
-        case 10: { // Media (Audio Disc & Controller)
+        case 9: { // Media (Audio Disc & Controller)
             spr.drawCircle(cx, cy, 17, T.dim);
             spr.drawCircle(cx, cy, 16, color);
             spr.drawCircle(cx, cy, 15, accent);
@@ -547,7 +536,7 @@ static void drawLogoNeon(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, 
             spr.drawFastVLine(cx + 13, cy - 3, 6, color);
             break;
         }
-        case 11: { // Visualizer (Oscilloscope Sine Wave & Spectrum Grid)
+        case 10: { // Visualizer (Oscilloscope Sine Wave & Spectrum Grid)
             spr.drawCircle(cx, cy, 17, T.dim);
             spr.drawCircle(cx, cy, 16, color);
             spr.drawCircle(cx, cy, 15, accent);
@@ -560,7 +549,7 @@ static void drawLogoNeon(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, 
             }
             break;
         }
-        case 12: { // Keys (>_ Terminal Switch)
+        case 11: { // Keys (>_ Terminal Switch)
             spr.fillRoundRect(cx - 13, cy - 13, 26, 26, 4, T.surface);
             spr.drawRoundRect(cx - 14, cy - 14, 28, 28, 4, T.dim);
             spr.drawRoundRect(cx - 13, cy - 13, 26, 26, 4, color);
@@ -570,7 +559,7 @@ static void drawLogoNeon(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, 
             spr.drawFastHLine(cx + 1, cy + 4, 6, color);
             break;
         }
-        case 13: { // Quotes (Quotation Emblem)
+        case 12: { // Quotes (Quotation Emblem)
             spr.drawCircle(cx, cy, 16, T.dim);
             spr.drawCircle(cx, cy, 15, accent);
             spr.fillCircle(cx - 6, cy - 2, 3, color);
@@ -579,7 +568,7 @@ static void drawLogoNeon(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, 
             spr.drawLine(cx + 4, cy - 2, cx + 1, cy + 5, color);
             break;
         }
-        case 14: { // GPIO Pin Bus Header
+        case 13: { // GPIO Pin Bus Header
             spr.drawRoundRect(cx - 10, cy - 14, 20, 28, 3, color);
             spr.drawRoundRect(cx - 7, cy - 11, 14, 22, 2, accent);
             for (int8_t p = -8; p <= 8; p += 4) {
@@ -683,16 +672,7 @@ static void drawLogoPixel(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx,
             spr.fillRect(cx - 1, cy - 1, 2, 5, accent);
             break;
         }
-        case 9: { // Pixel Docker Blocks
-            spr.fillRect(cx - 10, cy + 1, 9, 8, color);
-            spr.fillRect(cx + 2, cy + 1, 9, 8, color);
-            spr.fillRect(cx - 4, cy - 8, 9, 8, accent);
-            spr.drawRect(cx - 10, cy + 1, 9, 8, T.dim);
-            spr.drawRect(cx + 2, cy + 1, 9, 8, T.dim);
-            spr.drawRect(cx - 4, cy - 8, 9, 8, T.dim);
-            break;
-        }
-        case 10: { // Pixel Media
+        case 9: { // Pixel Media
             spr.fillRect(cx - 12, cy - 9, 25, 18, color);
             spr.fillRect(cx - 9, cy - 6, 19, 12, T.bg);
             spr.fillRect(cx - 6, cy - 3, 4, 4, accent);
@@ -700,7 +680,7 @@ static void drawLogoPixel(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx,
             spr.fillRect(cx - 1, cy - 2, 3, 5, TFT_WHITE);
             break;
         }
-        case 11: { // Pixel Visualizer
+        case 10: { // Pixel Visualizer
             spr.fillRect(cx - 11, cy + 2, 3, 9, accent);
             spr.fillRect(cx - 6, cy - 3, 3, 14, color);
             spr.fillRect(cx - 1, cy - 8, 3, 19, accent);
@@ -708,7 +688,7 @@ static void drawLogoPixel(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx,
             spr.fillRect(cx + 9, cy + 4, 3, 7, accent);
             break;
         }
-        case 12: { // Pixel Macros
+        case 11: { // Pixel Macros
             spr.fillRect(cx - 12, cy - 12, 24, 24, T.surface);
             spr.drawRect(cx - 13, cy - 13, 26, 26, color);
             spr.fillRect(cx - 6, cy - 4, 3, 3, color);
@@ -717,14 +697,14 @@ static void drawLogoPixel(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx,
             spr.fillRect(cx + 2, cy + 3, 6, 2, accent);
             break;
         }
-        case 13: { // Pixel Quotes
+        case 12: { // Pixel Quotes
             spr.fillRect(cx - 8, cy - 7, 5, 6, color);
             spr.fillRect(cx - 8, cy - 1, 2, 4, color);
             spr.fillRect(cx + 3, cy - 7, 5, 6, color);
             spr.fillRect(cx + 3, cy - 1, 2, 4, color);
             break;
         }
-        case 14: { // Pixel GPIO Chip
+        case 13: { // Pixel GPIO Chip
             spr.drawRect(cx - 10, cy - 13, 20, 26, color);
             spr.fillRect(cx - 7, cy - 10, 14, 20, T.surface);
             for (int8_t p = -8; p <= 8; p += 4) {
@@ -801,20 +781,13 @@ static void drawLogoMinimal(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t id
             spr.fillCircle(cx + 7, cy - 7, 3, accent);
             break;
         }
-        case 9: { // Minimal Docker
-            spr.fillRoundRect(cx - 10, cy - 10, 9, 9, 2, color);
-            spr.fillRoundRect(cx + 2, cy - 10, 9, 9, 2, accent);
-            spr.fillRoundRect(cx - 10, cy + 2, 9, 9, 2, accent);
-            spr.fillRoundRect(cx + 2, cy + 2, 9, 9, 2, color);
-            break;
-        }
-        case 10: { // Minimal Media
+        case 9: { // Minimal Media
             spr.fillCircle(cx, cy, 13, color);
             spr.fillCircle(cx, cy, 6, T.bg);
             spr.fillTriangle(cx - 2, cy - 4, cx - 2, cy + 4, cx + 4, cy, accent);
             break;
         }
-        case 11: { // Minimal Visualizer
+        case 10: { // Minimal Visualizer
             spr.drawFastHLine(cx - 12, cy, 24, T.dim);
             for (int16_t x = -10; x <= 10; x++) {
                 int16_t y = (int16_t)(sinf((float)x * 0.38f) * 6.0f);
@@ -824,7 +797,7 @@ static void drawLogoMinimal(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t id
             spr.fillCircle(cx + 4, cy + 6, 2, accent);
             break;
         }
-        case 12: { // Minimal Macros
+        case 11: { // Minimal Macros
             spr.fillRoundRect(cx - 12, cy - 12, 24, 24, 5, color);
             spr.fillRoundRect(cx - 10, cy - 10, 20, 20, 4, T.bg);
             spr.setTextSize(1);
@@ -832,14 +805,14 @@ static void drawLogoMinimal(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t id
             spr.drawString(">", cx - 5, cy - 4);
             break;
         }
-        case 13: { // Minimal Quotes
+        case 12: { // Minimal Quotes
             spr.fillCircle(cx - 5, cy, 4, color);
             spr.fillCircle(cx + 5, cy, 4, color);
             spr.fillTriangle(cx - 8, cy + 2, cx - 3, cy + 2, cx - 7, cy + 7, color);
             spr.fillTriangle(cx + 2, cy + 2, cx + 7, cy + 2, cx + 3, cy + 7, color);
             break;
         }
-        case 14: { // Minimal GPIO Chip
+        case 13: { // Minimal GPIO Chip
             spr.fillRoundRect(cx - 9, cy - 13, 18, 26, 3, color);
             spr.fillRoundRect(cx - 6, cy - 10, 12, 20, 2, T.bg);
             spr.fillCircle(cx, cy, 3, accent);
@@ -941,22 +914,14 @@ static void drawLogoHUD(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, u
             spr.drawPixel(cx, cy, TFT_WHITE);
             break;
         }
-        case 9: { // HUD Payload Grid
-            spr.drawRect(cx - 11, cy - 11, 23, 23, color);
-            spr.drawFastHLine(cx - 11, cy, 23, accent);
-            spr.drawFastVLine(cx, cy - 11, 23, accent);
-            spr.fillRect(cx - 8, cy - 8, 5, 5, accent);
-            spr.fillRect(cx + 4, cy + 4, 5, 5, accent);
-            break;
-        }
-        case 10: { // HUD Sonar Transducer
+        case 9: { // HUD Sonar Transducer (Media)
             spr.drawCircle(cx, cy, 13, color);
             spr.drawCircle(cx, cy, 9, accent);
             spr.drawCircle(cx, cy, 5, T.dim);
             spr.fillTriangle(cx - 2, cy - 4, cx - 2, cy + 4, cx + 4, cy, TFT_WHITE);
             break;
         }
-        case 11: { // HUD Spectrum Oscilloscope
+        case 10: { // HUD Spectrum Oscilloscope (Visualizer)
             spr.drawCircle(cx, cy, 13, color);
             spr.drawFastHLine(cx - 10, cy, 21, T.dim);
             spr.drawFastVLine(cx, cy - 10, 21, T.dim);
@@ -966,7 +931,7 @@ static void drawLogoHUD(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, u
             }
             break;
         }
-        case 12: { // HUD Command Terminal
+        case 11: { // HUD Command Terminal (Macros)
             spr.drawRoundRect(cx - 12, cy - 12, 24, 24, 3, color);
             spr.drawRect(cx - 9, cy - 9, 19, 19, T.dim);
             spr.drawLine(cx - 4, cy - 3, cx - 1, cy, accent);
@@ -974,7 +939,7 @@ static void drawLogoHUD(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, u
             spr.drawFastHLine(cx + 1, cy + 3, 4, TFT_WHITE);
             break;
         }
-        case 13: { // HUD Comms Datapad
+        case 12: { // HUD Comms Datapad (Quotes)
             spr.drawCircle(cx, cy, 13, color);
             spr.drawCircle(cx, cy, 10, accent);
             spr.fillCircle(cx - 4, cy - 2, 2, TFT_WHITE);
@@ -983,7 +948,7 @@ static void drawLogoHUD(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, u
             spr.drawLine(cx + 4, cy - 2, cx + 2, cy + 3, TFT_WHITE);
             break;
         }
-        case 14: { // HUD GPIO Bus
+        case 13: { // HUD GPIO Bus
             spr.drawRoundRect(cx - 11, cy - 13, 22, 26, 2, color);
             spr.drawRect(cx - 7, cy - 9, 14, 18, T.dim);
             spr.drawFastHLine(cx - 5, cy, 10, accent);
@@ -1275,7 +1240,7 @@ static void renderAboutManual() {
         _spr.setTextColor(T.accent);
         _spr.drawString("* Tools & Remote:", 10, 98);
         _spr.setTextColor(T.text);
-        _spr.drawString("Docker, Media, Macro", 10, 110);
+        _spr.drawString("Media, Visualizer, Macro", 10, 110);
         _spr.drawString("Quotes, Web Dashboard", 10, 122);
 
     } else if (_aboutPage == 3) {

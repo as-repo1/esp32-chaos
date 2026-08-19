@@ -1275,67 +1275,50 @@ void AppGraph::renderTFT(TFT_eSprite& spr) {
 // AppNetwork
 // ══════════════════════════════════════════════════════════════════════════════
 void AppNetwork::onButtonRight(bool isLong) {
-    g_cfg.serverEnabled = !g_cfg.serverEnabled;
-    StorageManager::saveConfig(g_cfg);
-    if (g_cfg.serverEnabled) {
-        char msg[48];
-        snprintf(msg, sizeof(msg), "Server ON: %s", g_cfg.serverIP);
-        DisplayManager::showToast(msg, 3000);
-    } else {
-        DisplayManager::showToast("Server: OFF (Disabled)", 3000);
-    }
+    char msg[48];
+    snprintf(msg, sizeof(msg), "IP: %s", WiFi.localIP().toString().c_str());
+    DisplayManager::showToast(msg, 3000);
 }
 
 void AppNetwork::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-    DisplayManager::drawHeader("Network");
+    DisplayManager::drawHeader("WiFi & Web API");
 
-    spr.setTextColor(T.primary);
+    spr.setTextColor(WiFi.status() == WL_CONNECTED ? T.primary : T.accent);
     spr.setTextSize(1);
-    spr.drawString(WiFi.status() == WL_CONNECTED ? "Connected" : "Offline", 6, 24);
+    spr.drawString(WiFi.status() == WL_CONNECTED ? "Status: Connected" : "Status: Offline", 6, 24);
 
     spr.setTextColor(T.text);
+    char ssidStr[36];
+    snprintf(ssidStr, sizeof(ssidStr), "SSID: %s", g_cfg.ssid[0] ? g_cfg.ssid : "NanoDeck-AP");
+    spr.drawString(ssidStr, 6, 38);
+
     char ip[32];
     snprintf(ip, sizeof(ip), "IP: %s", WiFi.localIP().toString().c_str());
-    spr.drawString(ip, 6, 38);
+    spr.drawString(ip, 6, 52);
 
     int32_t rssi = WiFi.RSSI();
     char rssiStr[24];
-    snprintf(rssiStr, sizeof(rssiStr), "RSSI: %d dBm", (int)rssi);
+    snprintf(rssiStr, sizeof(rssiStr), "Signal: %d dBm", (int)rssi);
     spr.setTextColor(T.secondary);
-    spr.drawString(rssiStr, 6, 52);
+    spr.drawString(rssiStr, 6, 66);
     float rssiPct = constrain((rssi + 100) / 50.0f, 0.0f, 1.0f);
-    DisplayManager::drawProgressBar(6, 64, TFT_W - 12, 6, rssiPct, T.secondary);
+    DisplayManager::drawProgressBar(6, 78, TFT_W - 12, 6, rssiPct, T.secondary);
 
-    spr.drawFastHLine(6, 78, TFT_W - 12, T.dim);
+    spr.drawFastHLine(6, 92, TFT_W - 12, T.dim);
 
+    char gw[32];
+    snprintf(gw, sizeof(gw), "Gateway: %s", WiFi.gatewayIP().toString().c_str());
     spr.setTextColor(T.text);
-    char pbuf[32];
-    if (g_net.pingLocal >= 0) snprintf(pbuf, sizeof(pbuf), "Local: %d ms", (int)g_net.pingLocal);
-    else                      snprintf(pbuf, sizeof(pbuf), "Local: timeout");
-    spr.drawString(pbuf, 6, 86);
-
-    if (g_net.pingNet >= 0)   snprintf(pbuf, sizeof(pbuf), "Internet: %d ms", (int)g_net.pingNet);
-    else                      snprintf(pbuf, sizeof(pbuf), "Internet: timeout");
-    spr.drawString(pbuf, 6, 100);
+    spr.drawString(gw, 6, 100);
 
     char mac[32];
     snprintf(mac, sizeof(mac), "MAC: %s", WiFi.macAddress().c_str());
     spr.setTextColor(T.dim);
-    spr.drawString(mac, 6, 118);
+    spr.drawString(mac, 6, 116);
 
-    char srv[64];
-    if (g_cfg.serverEnabled) {
-        snprintf(srv, sizeof(srv), "Srv: [ON] %s:%d", g_cfg.serverIP, g_cfg.serverPort);
-        spr.setTextColor(T.secondary);
-    } else {
-        snprintf(srv, sizeof(srv), "Srv: [OFF] Disabled");
-        spr.setTextColor(T.dim);
-    }
-    spr.drawString(srv, 6, 132);
-
-    spr.setTextColor(T.dim);
-    spr.drawString("> toggle server", 4, TFT_H - 10);
+    spr.setTextColor(T.accent);
+    spr.drawString("Web API: Port 80 [OK]", 6, 132);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1343,47 +1326,54 @@ void AppNetwork::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 void AppSysstat::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-    DisplayManager::drawHeader("System Stats");
+    DisplayManager::drawHeader("ESP32 System");
 
-    if (!g_sysstat.available) {
-        spr.setTextColor(T.dim);
-        spr.setTextSize(1);
-        spr.drawString("Server unreachable", 6, 50);
-        char srv[32];
-        snprintf(srv, sizeof(srv), "%s:%d", g_cfg.serverIP, g_cfg.serverPort);
-        spr.drawString(srv, 6, 66);
-        return;
-    }
-
-    auto drawStat = [&](const char* lbl, float pct, uint16_t col, int16_t y) {
+    auto drawStat = [&](const char* lbl, float pct, uint16_t col, int16_t y, const char* extra) {
         spr.setTextColor(T.text);
         spr.setTextSize(1);
         spr.drawString(lbl, 6, y);
-        char val[8];
-        snprintf(val, sizeof(val), "%.0f%%", pct);
         spr.setTextColor(col);
-        spr.drawString(val, TFT_W - strlen(val) * 6 - 6, y);
-        DisplayManager::drawProgressBar(6, y + 10, TFT_W - 12, 7, pct / 100.0f, col);
+        spr.drawString(extra, TFT_W - strlen(extra) * 6 - 6, y);
+        DisplayManager::drawProgressBar(6, y + 10, TFT_W - 12, 6, pct, col);
     };
 
-    drawStat("CPU",  g_sysstat.cpuPercent,  T.primary,   24);
-    drawStat("RAM",  g_sysstat.ramPercent,  T.secondary, 48);
-    drawStat("Disk", g_sysstat.diskPercent, T.accent,    72);
+    // 1. CPU Frequency
+    char cpuVal[16];
+    snprintf(cpuVal, sizeof(cpuVal), "%d MHz", (int)getCpuFrequencyMhz());
+    drawStat("CPU", 1.0f, T.primary, 24, cpuVal);
 
-    spr.drawFastHLine(6, 96, TFT_W - 12, T.dim);
+    // 2. RAM (Heap)
+    uint32_t freeHeap = ESP.getFreeHeap();
+    uint32_t totalHeap = ESP.getHeapSize();
+    float heapUsedPct = (totalHeap > 0) ? (float)(totalHeap - freeHeap) / (float)totalHeap : 0.0f;
+    char ramVal[16];
+    snprintf(ramVal, sizeof(ramVal), "%d kB", (int)(freeHeap / 1024));
+    drawStat("Heap Free", 1.0f - heapUsedPct, T.secondary, 46, ramVal);
 
+    // 3. SPIFFS Flash
+    size_t totalBytes = SPIFFS.totalBytes();
+    size_t usedBytes = SPIFFS.usedBytes();
+    float fsUsedPct = (totalBytes > 0) ? (float)usedBytes / (float)totalBytes : 0.0f;
+    char fsVal[16];
+    snprintf(fsVal, sizeof(fsVal), "%d%%", (int)(fsUsedPct * 100));
+    drawStat("Storage", fsUsedPct, T.accent, 68, fsVal);
+
+    spr.drawFastHLine(6, 92, TFT_W - 12, T.dim);
+
+    // 4. Bluetooth Remote & Tasks
     spr.setTextColor(T.secondary);
     spr.setTextSize(1);
-    char netbuf[32];
-    snprintf(netbuf, sizeof(netbuf), "Rx: %.0f kb/s", g_sysstat.netRxKbps);
-    spr.drawString(netbuf, 6, 104);
-    snprintf(netbuf, sizeof(netbuf), "Tx: %.0f kb/s", g_sysstat.netTxKbps);
-    spr.drawString(netbuf, 6, 118);
+    spr.drawString("BLE: NanoDeck Remote", 6, 100);
+    spr.drawString("FreeRTOS: Dual Core", 6, 114);
 
+    // 5. Uptime
+    uint32_t sec = millis() / 1000;
+    uint32_t min = sec / 60;
+    uint32_t hr = min / 60;
+    char up[32];
+    snprintf(up, sizeof(up), "Uptime: %02d:%02d:%02d", (int)(hr % 24), (int)(min % 60), (int)(sec % 60));
     spr.setTextColor(T.dim);
-    char heap[24];
-    snprintf(heap, sizeof(heap), "ESP Free: %d kB", (int)(ESP.getFreeHeap() / 1024));
-    spr.drawString(heap, 6, 136);
+    spr.drawString(up, 6, 132);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -1408,8 +1398,8 @@ static const char* POMO_PRESET_NAMES[3] = { "25/5m", "50/10m", "15/3m" };
 
 void AppSettings::onButtonLeft(bool isHold) {
     if (_mode == 0) {
-        if (isHold) _sel = (_sel - 1 + 10) % 10;
-        else        _sel = (_sel + 1) % 10;
+        if (isHold) _sel = (_sel - 1 + 9) % 9;
+        else        _sel = (_sel + 1) % 9;
     } else {
         // App Visibility Editor: 14 apps (0..13) + 1 Back button (14) = 15 items
         if (isHold) _appSel = (_appSel - 1 + 15) % 15;
@@ -1464,11 +1454,7 @@ void AppSettings::onButtonRight(bool isLong) {
             else                           { g_cfg.pomWorkMin = 15; g_cfg.pomBreakMin = 3; }
             StorageManager::saveConfig(g_cfg);
         } else if (_sel == 8) {
-            // 8: Local Server Toggle
-            g_cfg.serverEnabled = !g_cfg.serverEnabled;
-            StorageManager::saveConfig(g_cfg);
-        } else if (_sel == 9) {
-            // 9: Menu Apps Visibility Editor
+            // 8: Menu Apps Visibility Editor
             _mode = 1;
             _appSel = 0;
         }
@@ -1502,13 +1488,13 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
 
         const char* labels[] = {
             "Theme", "Brightness", "Icon Style", "OLED Mode", "Temp Unit",
-            "Auto-Dim", "Clock Time", "Pomodoro", "Server", "Menu Apps"
+            "Auto-Dim", "Clock Time", "Pomodoro", "Menu Apps"
         };
 
         uint8_t start = (_sel > 2) ? _sel - 2 : 0;
-        if (start > 5) start = 5;
+        if (start > 4) start = 4;
 
-        for (uint8_t i = start; i < start + 5 && i < 10; i++) {
+        for (uint8_t i = start; i < start + 5 && i < 9; i++) {
             int16_t y = 20 + (i - start) * 24;
             bool sel = (i == (uint8_t)_sel);
 
@@ -1545,29 +1531,26 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
                 valCol = T.secondary;
             } else if (i == 5) {
                 if (g_cfg.autoDimSec == 0) strlcpy(val, "OFF", sizeof(val));
-                else snprintf(val, sizeof(val), "%dm", (int)(g_cfg.autoDimSec / 60));
-                valCol = T.accent;
+                else snprintf(val, sizeof(val), "%ds", (int)g_cfg.autoDimSec);
+                valCol = T.text;
             } else if (i == 6) {
                 strlcpy(val, g_cfg.clock12h ? "12h" : "24h", sizeof(val));
-                valCol = T.primary;
+                valCol = T.secondary;
             } else if (i == 7) {
                 strlcpy(val, POMO_PRESET_NAMES[g_cfg.pomPreset % 3], sizeof(val));
-                valCol = T.secondary;
-            } else if (i == 8) {
-                strlcpy(val, g_cfg.serverEnabled ? "ON" : "OFF", sizeof(val));
-                valCol = g_cfg.serverEnabled ? T.secondary : T.dim;
-            } else if (i == 9) {
-                strlcpy(val, "Edit >", sizeof(val));
                 valCol = T.accent;
+            } else if (i == 8) {
+                strlcpy(val, "[Edit]", sizeof(val));
+                valCol = T.primary;
             }
 
             spr.setTextColor(valCol);
-            spr.drawString(val, TFT_W - 18 - strlen(val) * 6, y + 7);
+            spr.drawString(val, TFT_W - strlen(val) * 6 - 16, y + 7);
         }
 
         // Sleek Vertical Scrollbar on right edge
         spr.drawFastVLine(TFT_W - 5, 20, 118, T.dim);
-        int16_t thumbY = 20 + (int16_t)(((float)_sel / 9.0f) * 96.0f);
+        int16_t thumbY = 20 + (int16_t)(((float)_sel / 8.0f) * 96.0f);
         spr.fillRect(TFT_W - 6, thumbY, 3, 22, T.primary);
 
         spr.setTextColor(T.dim);
