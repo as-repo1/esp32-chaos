@@ -115,11 +115,6 @@ struct SystemStats {
     bool available      = false;
 };
 
-struct DockerContainer {
-    char  name[32];
-    char  status[16];   // "running", "exited", "restarting"
-    bool  healthy       = false;
-};
 
 struct MediaInfo {
     char    title[64]   = "—";
@@ -168,7 +163,9 @@ enum OledMode : uint8_t {
     OLED_MODE_MEDIA    = 3,  // Animated Audio VU Needles & Track
     OLED_MODE_GPIO     = 4,  // Live GPIO Pin Logic Monitor
     OLED_MODE_OFF      = 5,  // OLED Display Off (Stealth Mode)
-    OLED_MODE_COUNT    = 6
+    OLED_MODE_NETWORK  = 6,  // WiFi RSSI bars, IP, Ping & Server status
+    OLED_MODE_POMODORO = 7,  // Live Pomodoro countdown, phase & sessions
+    OLED_MODE_COUNT    = 8
 };
 
 struct AppConfig {
@@ -212,8 +209,7 @@ extern SensorData   g_sensor;
 extern SystemStats  g_sysstat;
 extern MediaInfo    g_media;
 extern NetStats     g_net;
-extern DockerContainer g_docker[8];
-extern uint8_t      g_dockerCount;
+
 extern AppConfig    g_cfg;
 
 // Mutexes

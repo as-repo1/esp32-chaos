@@ -4,6 +4,7 @@
 #include <time.h>
 #include "../sensors/sensor_manager.h"
 #include "../storage/storage_manager.h"
+#include "../apps/apps_productivity.h"
 
 // ── Theme Palettes (RGB565) ──────────────────────────────────────────────────
 const ThemePalette THEMES[THEME_COUNT] = {
@@ -1399,12 +1400,104 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
         _oled.print(busLine);
 
         char keyLine[32];
-        snprintf(keyLine, sizeof(keyLine), "KEY_L:%d  KEY_R:%d", digitalRead(32), digitalRead(33));
+        // PIN_SW_LEFT = 25, PIN_SW_RIGHT = 26 (matching config.h hardware defines)
+        snprintf(keyLine, sizeof(keyLine), "KEY_L:%d  KEY_R:%d", digitalRead(25), digitalRead(26));
         _oled.setCursor(0, 44);
         _oled.print(keyLine);
 
         _oled.setCursor(0, 55);
         _oled.print("ESP32 BUS RUNNING OK");
+
+    } else if (g_cfg.oledMode == OLED_MODE_NETWORK) {
+        // ── OLED Mode 6: WiFi Status, RSSI bars, Ping & Server ───────────────
+        _oled.setTextSize(1);
+        _oled.setCursor(0, 0);
+        _oled.print("[WIFI STATUS]");
+
+        // RSSI bar graph (4 bars, right-aligned)
+        int32_t rssi = WiFi.RSSI();
+        uint8_t bars = (rssi > -55) ? 4 : (rssi > -65) ? 3 : (rssi > -75) ? 2 : (rssi > -85) ? 1 : 0;
+        for (uint8_t i = 0; i < 4; i++) {
+            uint8_t bh = (i + 1) * 3;
+            uint8_t bx = 104 + i * 6;
+            uint8_t by = 11 - bh;
+            if (i < bars) _oled.fillRect(bx, by, 5, bh, SSD1306_WHITE);
+            else          _oled.drawRect(bx, by, 5, bh, SSD1306_WHITE);
+        }
+
+        _oled.drawFastHLine(0, 14, OLED_WIDTH, SSD1306_WHITE);
+
+        // IP and SSID
+        char ipBuf[28];
+        if (WiFi.status() == WL_CONNECTED) {
+            snprintf(ipBuf, sizeof(ipBuf), "IP: %s", WiFi.localIP().toString().c_str());
+        } else {
+            strlcpy(ipBuf, "WiFi: Offline", sizeof(ipBuf));
+        }
+        _oled.setCursor(0, 18);
+        _oled.print(ipBuf);
+
+        // RSSI numeric + ping
+        char rssiBuf[32];
+        snprintf(rssiBuf, sizeof(rssiBuf), "RSSI: %ddBm", (int)rssi);
+        _oled.setCursor(0, 30);
+        _oled.print(rssiBuf);
+
+        char pingBuf[32];
+        if (g_net.pingLocal >= 0) snprintf(pingBuf, sizeof(pingBuf), "Local: %dms  Net: %dms", (int)g_net.pingLocal, (int)g_net.pingNet);
+        else                      strlcpy(pingBuf, "Ping: timeout", sizeof(pingBuf));
+        _oled.setCursor(0, 42);
+        _oled.print(pingBuf);
+
+        // Server status
+        char srvBuf[28];
+        if (g_cfg.serverEnabled) snprintf(srvBuf, sizeof(srvBuf), "Srv: ON  %s:%d", g_cfg.serverIP, g_cfg.serverPort);
+        else                      strlcpy(srvBuf, "Srv: OFF (Disabled)", sizeof(srvBuf));
+        _oled.setCursor(0, 54);
+        _oled.print(srvBuf);
+
+    } else if (g_cfg.oledMode == OLED_MODE_POMODORO) {
+        // ── OLED Mode 7: Live Pomodoro Timer Countdown ───────────────────────
+        _oled.setTextSize(1);
+        _oled.setCursor(0, 0);
+        _oled.print("[POMODORO TIMER]");
+        _oled.drawFastHLine(0, 12, OLED_WIDTH, SSD1306_WHITE);
+
+        // Pomodoro is app index 6 — cast safely; allApps is always the full g_apps array
+        AppPomodoro* pomo = (allApps && appCount > 6) ? static_cast<AppPomodoro*>(allApps[6]) : nullptr;
+        uint32_t remMs  = pomo ? pomo->getRemaining()  : 0;
+        bool     isWork = pomo ? pomo->isWorkPhase()   : true;
+        bool     isRun  = pomo ? pomo->isRunning()     : false;
+        uint8_t  sess   = pomo ? pomo->getSession()    : 0;
+
+        // Big countdown in centre
+        uint32_t secs = remMs / 1000;
+        uint32_t mins = secs / 60; secs %= 60;
+        char countBuf[10];
+        snprintf(countBuf, sizeof(countBuf), "%02d:%02d", (int)mins, (int)secs);
+        _oled.setTextSize(3);
+        _oled.setCursor(16, 18);
+        _oled.print(countBuf);
+
+        _oled.setTextSize(1);
+        // Phase label
+        _oled.setCursor(0, 47);
+        _oled.print(isWork ? "FOCUS" : "BREAK");
+        // Running indicator
+        _oled.setCursor(42, 47);
+        _oled.print(isRun ? "[RUN]" : "[PAUSE]");
+        // Session count
+        char sessBuf[16];
+        snprintf(sessBuf, sizeof(sessBuf), "S:%d", sess);
+        _oled.setCursor(106, 47);
+        _oled.print(sessBuf);
+
+        // Progress bar across bottom
+        uint32_t total = (uint32_t)(isWork ? g_cfg.pomWorkMin : g_cfg.pomBreakMin) * 60000UL;
+        float pct = (total > 0) ? (float)remMs / total : 0.0f;
+        int16_t fillW = (int16_t)(pct * (OLED_WIDTH - 4));
+        _oled.drawRect(2, 57, OLED_WIDTH - 4, 6, SSD1306_WHITE);
+        if (fillW > 0) _oled.fillRect(3, 58, fillW, 4, SSD1306_WHITE);
 
     } else {
         // ── OLED Mode 0: Contextual App Status & Hints (Default) ─────────────

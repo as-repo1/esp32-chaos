@@ -21,8 +21,7 @@ SensorData         g_sensor;
 SystemStats        g_sysstat;
 MediaInfo          g_media;
 NetStats           g_net;
-DockerContainer    g_docker[8];
-uint8_t            g_dockerCount = 0;
+
 AppConfig          g_cfg;
 volatile ThemeId   g_activeTheme = THEME_CYBERPUNK;
 
@@ -43,7 +42,6 @@ static AppPomodoro    appPomodoro;
 static AppTasks       appTasks;
 static AppAlarm       appAlarm;
 
-static AppDocker      appDocker;
 static AppMedia       appMedia;
 static AppVisualizer  appVisualizer;
 static AppMacros      appMacros;
@@ -53,7 +51,7 @@ static AppGPIO        appGPIO;
 static AppBase* g_apps[] = {
     &appClock, &appWeather, &appGraph, &appNetwork, &appSysstat, &appSettings,
     &appPomodoro, &appTasks, &appAlarm,
-    &appDocker, &appMedia, &appVisualizer, &appMacros, &appQuotes, &appGPIO
+    &appMedia, &appVisualizer, &appMacros, &appQuotes, &appGPIO
 };
 static constexpr uint8_t APP_COUNT = sizeof(g_apps) / sizeof(g_apps[0]);
 
@@ -61,8 +59,8 @@ static volatile NavState g_navState   = NavState::HOME;
 static volatile int8_t   g_currentApp = 0;
 
 static void navigateTo(NavState s, int8_t appIdx = -1) {
+    g_apps[g_currentApp]->onExit();
     if (appIdx >= 0 && appIdx < APP_COUNT) {
-        g_apps[g_currentApp]->onExit();
         g_currentApp = appIdx;
         g_apps[g_currentApp]->onEnter();
     }
@@ -95,13 +93,13 @@ static void taskSensors(void* /*param*/) {
 
     uint32_t lastRead = 0;
     uint32_t lastLog  = 0;
+    SensorData s;           // persistent local copy — updated every SENSOR_READ_INTERVAL_MS
     for (;;) {
         uint32_t now = millis();
 
-        // 1. Read Sensors
+        // 1. Read Sensors into local copy, then swap into shared g_sensor under mutex
         if (now - lastRead >= SENSOR_READ_INTERVAL_MS) {
             lastRead = now;
-            SensorData s;
             SensorManager::readSensors(s);
             if (xSemaphoreTake(g_sensorMtx, pdMS_TO_TICKS(10)) == pdTRUE) {
                 g_sensor = s;
@@ -109,10 +107,10 @@ static void taskSensors(void* /*param*/) {
             }
         }
 
-        // 2. Periodic Weather Log
+        // 2. Periodic Weather Log — use local s (always valid, no mutex needed)
         if (now - lastLog >= WEATHER_LOG_INTERVAL_MS) {
             lastLog = now;
-            SensorManager::logWeather(g_sensor.temperature, g_sensor.humidity, g_sensor.pressure);
+            SensorManager::logWeather(s.temperature, s.humidity, s.pressure);
         }
 
         // 3. Alarm Trigger Check
@@ -222,8 +220,10 @@ void setup() {
 
     StorageManager::begin();
     StorageManager::loadConfig(g_cfg);
-    if (strcmp(g_cfg.serverIP, "192.168.1.12") == 0) {
-        strlcpy(g_cfg.serverIP, "192.168.1.11", sizeof(g_cfg.serverIP));
+    // Migrate stale server configs to current defaults
+    if (g_cfg.serverPort == 8090 || g_cfg.serverPort == 8080) {
+        g_cfg.serverPort = 9090;
+        strlcpy(g_cfg.serverIP, "192.168.1.12", sizeof(g_cfg.serverIP));
         StorageManager::saveConfig(g_cfg);
     }
     g_activeTheme = g_cfg.theme;

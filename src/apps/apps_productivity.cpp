@@ -3,6 +3,7 @@
 #include "../storage/storage_manager.h"
 #include <time.h>
 #include <cmath>
+#include <WiFi.h>
 
 // ══════════════════════════════════════════════════════════════════════════════
 // AppPomodoro
@@ -30,9 +31,9 @@ void AppPomodoro::_update() {
         } else {
             _phase = WORK;
             _remaining = (uint32_t)g_cfg.pomWorkMin * 60000UL;
-            DisplayManager::showToast("Break over! Focus!", 4000);
+            DisplayManager::showToast("Break over! Press > to Focus!", 4000);
         }
-        _running = true;
+        // Timer stops at phase boundary — user must press > to start next phase
     } else {
         _remaining -= dt;
     }
@@ -104,7 +105,7 @@ void AppPomodoro::renderTFT(TFT_eSprite& spr) {
 }
 
 void AppPomodoro::renderOLED(Adafruit_SSD1306& oled) {
-    _update();
+    // NOTE: _update() is called once per frame in renderTFT; do NOT call it here
     uint32_t secs = _remaining / 1000;
     uint32_t mins = secs / 60; secs %= 60;
     oled.setCursor(0, 52);
@@ -159,7 +160,9 @@ void AppTasks::renderTFT(TFT_eSprite& spr) {
         spr.drawString("Notepad is empty", padX + 12, padY + 36);
         spr.drawString("Add notes via web", padX + 12, padY + 52);
         spr.setTextColor(T.secondary);
-        spr.drawString("IP: 192.168.1.15", padX + 12, padY + 70);
+        char ipHint[32];
+        snprintf(ipHint, sizeof(ipHint), "IP: %s", WiFi.localIP().toString().c_str());
+        spr.drawString(ipHint, padX + 12, padY + 70);
     } else {
         uint8_t start = (_sel > 3) ? _sel - 3 : 0;
         for (uint8_t i = start; i < g_cfg.taskCount && i < start + 5; i++) {
@@ -216,7 +219,21 @@ void AppAlarm::checkAlarm() {
     if (!g_cfg.alarm.enabled) return;
     struct tm ti;
     if (!getLocalTime(&ti)) return;
-    if (ti.tm_hour == g_cfg.alarm.hour && ti.tm_min == g_cfg.alarm.minute && ti.tm_sec < 5) {
+
+    static bool  _alarmFired = false;
+    static int   _alarmLastMin = -1;
+
+    // Reset fired flag when we're outside the alarm minute
+    if (ti.tm_hour != g_cfg.alarm.hour || ti.tm_min != g_cfg.alarm.minute) {
+        _alarmFired = false;
+        _alarmLastMin = -1;
+        return;
+    }
+
+    // Fire once per alarm minute, only in the first 5 seconds
+    if (ti.tm_sec < 5 && !_alarmFired) {
+        _alarmFired = true;
+        _alarmLastMin = ti.tm_min;
         DisplayManager::showToast("!!! ALARM WAKE UP !!!", 5000);
     }
 }

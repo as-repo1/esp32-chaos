@@ -61,7 +61,7 @@ static void registerWebRoutes() {
     });
 
     // Static assets
-    _server.serveStatic("/www", SPIFFS, "/www");
+    _server.serveStatic("/", SPIFFS, "/www").setDefaultFile("index.html");
 
     // REST: GET /api/config
     _server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {
@@ -253,8 +253,11 @@ void postAsync(const char* url) {
 
 void fetchAll() {
     if (WiFi.status() != WL_CONNECTED || !g_cfg.serverEnabled) {
-        g_sysstat.available = false;
-        g_media.available   = false;
+        if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+            g_sysstat.available = false;
+            g_media.available   = false;
+            xSemaphoreGive(g_netMtx);
+        }
         return;
     }
 
@@ -267,16 +270,22 @@ void fetchAll() {
     if (http.begin(url) && http.GET() == 200) {
         JsonDocument doc;
         if (!deserializeJson(doc, http.getString())) {
-            g_sysstat.cpuPercent  = doc["cpu"] | 0.0f;
-            g_sysstat.ramPercent  = doc["ram"] | 0.0f;
-            g_sysstat.diskPercent = doc["disk"] | 0.0f;
-            g_sysstat.netRxKbps   = doc["rxKbps"] | 0.0f;
-            g_sysstat.netTxKbps   = doc["txKbps"] | 0.0f;
-            g_sysstat.available   = true;
-            g_sysstat.updatedAt   = millis();
+            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+                g_sysstat.cpuPercent  = doc["cpu"] | 0.0f;
+                g_sysstat.ramPercent  = doc["ram"] | 0.0f;
+                g_sysstat.diskPercent = doc["disk"] | 0.0f;
+                g_sysstat.netRxKbps   = doc["rxKbps"] | 0.0f;
+                g_sysstat.netTxKbps   = doc["txKbps"] | 0.0f;
+                g_sysstat.available   = true;
+                g_sysstat.updatedAt   = millis();
+                xSemaphoreGive(g_netMtx);
+            }
         }
     } else {
-        g_sysstat.available = false;
+        if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+            g_sysstat.available = false;
+            xSemaphoreGive(g_netMtx);
+        }
     }
     http.end();
 
@@ -285,45 +294,38 @@ void fetchAll() {
     if (http.begin(url) && http.GET() == 200) {
         JsonDocument doc;
         if (!deserializeJson(doc, http.getString())) {
-            strlcpy(g_media.title, doc["title"] | "—", sizeof(g_media.title));
-            strlcpy(g_media.artist, doc["artist"] | "", sizeof(g_media.artist));
-            g_media.playing   = doc["playing"] | false;
-            g_media.position  = doc["position"] | 0;
-            g_media.duration  = doc["duration"] | 0;
-            g_media.available = true;
-            g_media.updatedAt = millis();
+            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+                strlcpy(g_media.title, doc["title"] | "—", sizeof(g_media.title));
+                strlcpy(g_media.artist, doc["artist"] | "", sizeof(g_media.artist));
+                g_media.playing   = doc["playing"] | false;
+                g_media.position  = doc["position"] | 0;
+                g_media.duration  = doc["duration"] | 0;
+                g_media.available = true;
+                g_media.updatedAt = millis();
+                xSemaphoreGive(g_netMtx);
+            }
         }
     } else {
-        g_media.available = false;
+        if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+            g_media.available = false;
+            xSemaphoreGive(g_netMtx);
+        }
     }
     http.end();
 
-    // 3. /api/docker
-    snprintf(url, sizeof(url), "http://%s:%d/api/docker", g_cfg.serverIP, g_cfg.serverPort);
-    if (http.begin(url) && http.GET() == 200) {
-        JsonDocument doc;
-        if (!deserializeJson(doc, http.getString()) && doc.is<JsonArray>()) {
-            g_dockerCount = 0;
-            for (JsonObject c : doc.as<JsonArray>()) {
-                if (g_dockerCount >= 8) break;
-                strlcpy(g_docker[g_dockerCount].name, c["name"] | "", sizeof(g_docker[0].name));
-                strlcpy(g_docker[g_dockerCount].status, c["status"] | "unknown", sizeof(g_docker[0].status));
-                g_docker[g_dockerCount].healthy = (strncmp(g_docker[g_dockerCount].status, "running", 7) == 0);
-                g_dockerCount++;
-            }
-        }
-    }
-    http.end();
 
     // 4. /api/ping
     snprintf(url, sizeof(url), "http://%s:%d/api/ping", g_cfg.serverIP, g_cfg.serverPort);
     if (http.begin(url) && http.GET() == 200) {
         JsonDocument doc;
         if (!deserializeJson(doc, http.getString())) {
-            g_net.pingLocal = doc["pingLocal"] | -1;
-            g_net.pingNet   = doc["pingNet"] | -1;
-            g_net.rssi      = WiFi.RSSI();
-            g_net.updatedAt = millis();
+            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+                g_net.pingLocal = doc["pingLocal"] | -1;
+                g_net.pingNet   = doc["pingNet"] | -1;
+                g_net.rssi      = WiFi.RSSI();
+                g_net.updatedAt = millis();
+                xSemaphoreGive(g_netMtx);
+            }
         }
     }
     http.end();

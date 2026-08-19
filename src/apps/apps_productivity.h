@@ -20,6 +20,11 @@ public:
     const char* getCategory() override { return "Productivity"; }
     const char* getDesc() override { return "Focus & Break Interval Timer"; }
     const char* getOledHint() override { return "> play/pause  hold> rst"; }
+    // Read-only getters used by OLED_MODE_POMODORO
+    uint32_t getRemaining()  const { return _remaining; }
+    bool     isRunning()     const { return _running; }
+    bool     isWorkPhase()   const { return _phase == WORK; }
+    uint8_t  getSession()    const { return _session; }
 };
 
 // ── AppTasks ─────────────────────────────────────────────────────────────────

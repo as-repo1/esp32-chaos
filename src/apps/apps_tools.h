@@ -1,22 +1,11 @@
 #pragma once
 #include "app_base.h"
 
-// ── AppDocker ────────────────────────────────────────────────────────────────
-class AppDocker : public AppBase {
-    int8_t _sel = 0;
-public:
-    void onButtonLeft(bool isHold) override;
-    void onButtonRight(bool isLong) override;
-    void renderTFT(TFT_eSprite& spr) override;
-    const char* getTitle() override { return "Docker"; }
-    const char* getIconChar() override { return "D"; }
-    const char* getCategory() override { return "Tools"; }
-    const char* getDesc() override { return "Remote Containers Monitor"; }
-    const char* getOledHint() override { return "< nav  > restart"; }
-};
+
 
 // ── AppMedia ─────────────────────────────────────────────────────────────────
 class AppMedia : public AppBase {
+    uint8_t _theme = 0; // 0 = Cassette, 1 = Vinyl, 2 = Modern
 public:
     void onEnter() override;
     void onButtonLeft(bool isHold) override;
@@ -26,7 +15,7 @@ public:
     const char* getIconChar() override { return "M"; }
     const char* getCategory() override { return "Tools"; }
     const char* getDesc() override { return "Bluetooth Media Remote"; }
-    const char* getOledHint() override { return "< prev  > play  hold< nxt  hold> vol+"; }
+    const char* getOledHint() override { return "< prev  > play  hold< nxt  hold> style"; }
 };
 
 // ── AppVisualizer ────────────────────────────────────────────────────────────
@@ -37,7 +26,7 @@ private:
     Mode    _mode = SPECTRUM_BARS;
     float   _phase = 0.0f;
     float   _peaks[16] = {0};
-    uint8_t _speed = 1; // 1=Normal, 2=Fast, 0=Slow
+    uint8_t _speed    = 1; // 0=Slow, 1=Normal, 2=Fast
     bool    _freeze = false;
 public:
     void onButtonLeft(bool isHold) override;

@@ -8,9 +8,6 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // AppClock
 // ══════════════════════════════════════════════════════════════════════════════
-// ══════════════════════════════════════════════════════════════════════════════
-// AppClock
-// ══════════════════════════════════════════════════════════════════════════════
 static const char* FACE_NAMES[] = {
     "Modern", "Analog", "Aviator", "Radial", "Terminal", "Dashboard", "Matrix", "Word Clock",
     "F-91 Retro", "Royale World", "Square 5600", "Gold Databank", "Diver 200M"
@@ -1390,18 +1387,19 @@ void AppSysstat::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 // AppSettings
 // ══════════════════════════════════════════════════════════════════════════════
-static const char* ALL_APP_NAMES[15] = {
+static const char* ALL_APP_NAMES[14] = {
     "Clock", "Weather", "Graph", "Network", "System",
     "Settings", "Pomodoro", "Notepad", "Alarm",
-    "Docker", "Media", "Visualizer", "Macros", "Quotes", "GPIO Bus"
+    "Media", "Visualizer", "Macros", "Quotes", "GPIO Bus"
 };
 
 static const char* ICON_STYLE_NAMES[4] = {
     "Cyber Neon", "8-Bit Pixel", "Modern Flat", "Holo HUD"
 };
 
-static const char* OLED_MODE_NAMES[6] = {
-    "App Hints", "Clock & Env", "System Stats", "Audio VU", "GPIO Pins", "Display OFF"
+static const char* OLED_MODE_NAMES[8] = {
+    "App Hints", "Clock & Env", "System Stats", "Audio VU", "GPIO Pins", "Display OFF",
+    "WiFi Status", "Pomodoro"
 };
 
 static const char* POMO_PRESET_NAMES[3] = { "25/5m", "50/10m", "15/3m" };
@@ -1411,9 +1409,9 @@ void AppSettings::onButtonLeft(bool isHold) {
         if (isHold) _sel = (_sel - 1 + 10) % 10;
         else        _sel = (_sel + 1) % 10;
     } else {
-        // App Visibility Editor: 15 apps + 1 Back button = 16 items
-        if (isHold) _appSel = (_appSel - 1 + 16) % 16;
-        else        _appSel = (_appSel + 1) % 16;
+        // App Visibility Editor: 14 apps (0..13) + 1 Back button (14) = 15 items
+        if (isHold) _appSel = (_appSel - 1 + 15) % 15;
+        else        _appSel = (_appSel + 1) % 15;
     }
 }
 
@@ -1474,8 +1472,8 @@ void AppSettings::onButtonRight(bool isLong) {
         }
     } else {
         // Mode 1: App Visibility Editor
-        if (_appSel == 15 || isLong) {
-            // Exit back to Main Settings
+        if (_appSel == 14 || isLong) {
+            // Back / Save — item 14 is the Back button
             _mode = 0;
             StorageManager::saveConfig(g_cfg);
             return;

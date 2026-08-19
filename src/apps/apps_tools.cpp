@@ -2,81 +2,7 @@
 #include "../display/display_manager.h"
 #include "../net/network_manager.h"
 
-// ══════════════════════════════════════════════════════════════════════════════
-// AppDocker
-// ══════════════════════════════════════════════════════════════════════════════
-void AppDocker::onButtonLeft(bool isHold) {
-    if (g_dockerCount == 0) return;
-    if (isHold) _sel = (_sel - 1 + g_dockerCount) % g_dockerCount;
-    else        _sel = (_sel + 1) % g_dockerCount;
-}
 
-void AppDocker::onButtonRight(bool isLong) {
-    if (g_dockerCount == 0) return;
-    if (isLong) {
-        // Long click = force reload
-        DisplayManager::showToast("Refreshing Docker...");
-        return;
-    }
-    if (_sel < g_dockerCount) {
-        char ep[128];
-        snprintf(ep, sizeof(ep), "http://%s:%d/api/docker/%s/restart",
-                 g_cfg.serverIP, g_cfg.serverPort, g_docker[_sel].name);
-        char msg[32];
-        snprintf(msg, sizeof(msg), "Restarting %s...", g_docker[_sel].name);
-        DisplayManager::showToast(msg);
-        NetworkManager::postAsync(ep);
-    }
-}
-
-void AppDocker::renderTFT(TFT_eSprite& spr) {
-    const ThemePalette& T = theme();
-    DisplayManager::drawHeader("Docker Containers");
-
-    if (g_dockerCount == 0) {
-        spr.setTextColor(T.dim);
-        spr.setTextSize(1);
-        spr.drawString("Connecting daemon...", 8, 50);
-        char srv[32];
-        snprintf(srv, sizeof(srv), "Srv: %s:%d", g_cfg.serverIP, g_cfg.serverPort);
-        spr.drawString(srv, 8, 68);
-        spr.drawString("Run companion_server.py", 8, 86);
-        spr.setTextColor(T.secondary);
-        spr.drawString("> Click to reload", 8, 114);
-        return;
-    }
-
-    uint8_t start = (_sel > 3) ? _sel - 3 : 0;
-    for (uint8_t i = start; i < g_dockerCount && i < start + 4; i++) {
-        int16_t y = 22 + (i - start) * 26;
-        bool sel = (i == (uint8_t)_sel);
-
-        spr.fillRoundRect(4, y, TFT_W - 8, 23, 3, T.surface);
-        if (sel) {
-            spr.drawRoundRect(4, y, TFT_W - 8, 23, 3, T.primary);
-            spr.drawRoundRect(5, y + 1, TFT_W - 10, 21, 2, T.secondary);
-        } else {
-            spr.drawRoundRect(4, y, TFT_W - 8, 23, 3, T.dim);
-        }
-
-        bool running = (strncmp(g_docker[i].status, "running", 7) == 0);
-        uint16_t dotCol = running ? T.secondary : T.accent;
-        spr.fillCircle(12, y + 11, 4, dotCol);
-
-        spr.setTextSize(1);
-        spr.setTextColor(sel ? T.primary : T.text);
-        char name[16];
-        strlcpy(name, g_docker[i].name, sizeof(name));
-        spr.drawString(name, 22, y + 7);
-
-        spr.setTextColor(dotCol);
-        spr.drawString(running ? "RUN" : "OFF", TFT_W - 32, y + 7);
-    }
-
-    spr.setTextColor(T.dim);
-    spr.setTextSize(1);
-    spr.drawString("< roll  > restart  BB:exit", 4, TFT_H - 10);
-}
 
 #include "../net/ble_media.h"
 
@@ -117,9 +43,10 @@ void AppMedia::onButtonLeft(bool isHold) {
 
 void AppMedia::onButtonRight(bool isLong) {
     if (isLong) {
-        BleMedia::volumeUp();
-        _lastBtnAction = 4; // Vol Up
-        DisplayManager::showToast("Volume Up [Vol+]");
+        _theme = (_theme + 1) % 3;
+        const char* names[] = {"Cassette Deck", "Vinyl Record", "Modern Minimal"};
+        DisplayManager::showToast(names[_theme]);
+        _lastBtnAction = 4; // Theme switch
     } else {
         BleMedia::playPause();
         postMediaAction("toggle");
@@ -133,103 +60,176 @@ void AppMedia::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
     bool bleOk = BleMedia::isConnected();
 
-    // ── 1. Stereo Cassette Header: Brand & Status ────────────────────────────
-    spr.fillRect(0, 0, TFT_W, 16, T.surface);
-    spr.drawFastHLine(0, 16, TFT_W, T.dim);
+    if (_theme == 0) {
+        // ── 1. Stereo Cassette Header: Brand & Status ────────────────────────────
+        spr.fillRect(0, 0, TFT_W, 16, T.surface);
+        spr.drawFastHLine(0, 16, TFT_W, T.dim);
 
-    spr.setTextSize(1);
-    spr.setTextColor(T.primary);
-    spr.drawString("STEREO Hi-Fi", 4, 4);
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString("STEREO Hi-Fi", 4, 4);
 
-    spr.fillCircle(TFT_W - 54, 8, 3, bleOk ? T.secondary : T.accent);
-    spr.setTextColor(bleOk ? T.secondary : T.dim);
-    spr.drawString(bleOk ? "BT:LINK" : "BT:PAIR", TFT_W - 46, 4);
+        spr.fillCircle(TFT_W - 54, 8, 3, bleOk ? T.secondary : T.accent);
+        spr.setTextColor(bleOk ? T.secondary : T.dim);
+        spr.drawString(bleOk ? "BT:LINK" : "BT:PAIR", TFT_W - 46, 4);
 
-    // ── 2. The Vintage Cassette Tape Shell (y = 19 .. 95, h = 77) ────────────
-    const int16_t tapeX = 4;
-    const int16_t tapeY = 19;
-    const int16_t tapeW = TFT_W - 8;
-    const int16_t tapeH = 76;
+        // ── 2. The Vintage Cassette Tape Shell (y = 19 .. 95, h = 77) ────────────
+        const int16_t tapeX = 4;
+        const int16_t tapeY = 19;
+        const int16_t tapeW = TFT_W - 8;
+        const int16_t tapeH = 76;
 
-    // Outer plastic shell
-    spr.fillRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.surface);
-    spr.drawRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.dim);
-    spr.drawRoundRect(tapeX + 1, tapeY + 1, tapeW - 2, tapeH - 2, 3, T.primary);
+        // Outer plastic shell
+        spr.fillRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.surface);
+        spr.drawRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.dim);
+        spr.drawRoundRect(tapeX + 1, tapeY + 1, tapeW - 2, tapeH - 2, 3, T.primary);
 
-    // 4 Corner Screws
-    spr.drawPixel(tapeX + 3, tapeY + 3, T.dim);
-    spr.drawPixel(tapeX + tapeW - 4, tapeY + 3, T.dim);
-    spr.drawPixel(tapeX + 3, tapeY + tapeH - 4, T.dim);
-    spr.drawPixel(tapeX + tapeW - 4, tapeY + tapeH - 4, T.dim);
+        // 4 Corner Screws
+        spr.drawPixel(tapeX + 3, tapeY + 3, T.dim);
+        spr.drawPixel(tapeX + tapeW - 4, tapeY + 3, T.dim);
+        spr.drawPixel(tapeX + 3, tapeY + tapeH - 4, T.dim);
+        spr.drawPixel(tapeX + tapeW - 4, tapeY + tapeH - 4, T.dim);
 
-    // Top Label Strip (A-SIDE / Track Title)
-    spr.fillRoundRect(tapeX + 6, tapeY + 5, tapeW - 12, 16, 2, T.bg);
-    spr.drawRoundRect(tapeX + 6, tapeY + 5, tapeW - 12, 16, 2, T.dim);
+        // Top Label Strip (A-SIDE / Track Title)
+        spr.fillRoundRect(tapeX + 6, tapeY + 5, tapeW - 12, 16, 2, T.bg);
+        spr.drawRoundRect(tapeX + 6, tapeY + 5, tapeW - 12, 16, 2, T.dim);
 
-    spr.setTextColor(T.accent);
-    spr.setTextSize(1);
-    spr.drawString("A", tapeX + 9, tapeY + 9);
+        spr.setTextColor(T.accent);
+        spr.setTextSize(1);
+        spr.drawString("A", tapeX + 9, tapeY + 9);
 
-    if (g_media.available && g_media.title[0]) {
-        DisplayManager::drawScrollingText(g_media.title, tapeX + 22, tapeY + 9, tapeW - 30, T.primary, 1);
+        if (g_media.available && g_media.title[0]) {
+            DisplayManager::drawScrollingText(g_media.title, tapeX + 22, tapeY + 9, tapeW - 30, T.primary, 1);
+        } else {
+            spr.setTextColor(bleOk ? T.primary : T.dim);
+            spr.drawString(bleOk ? "BLUETOOTH AUDIO" : "CrO2 TYPE-II 90", tapeX + 20, tapeY + 9);
+        }
+
+        // Center Acrylic Tape Window
+        const int16_t winX = tapeX + 10;
+        const int16_t winY = tapeY + 24;
+        const int16_t winW = tapeW - 20;
+        const int16_t winH = 34;
+        spr.fillRoundRect(winX, winY, winW, winH, 3, T.bg);
+        spr.drawRoundRect(winX, winY, winW, winH, 3, T.secondary);
+
+        // Dynamic Spool Spin Physics
+        if (bleOk || g_media.playing) {
+            _cassetteReelAngle += 0.18f;
+            if (_cassetteReelAngle > 6.28318f) _cassetteReelAngle -= 6.28318f;
+        }
+
+        int16_t lSpoolX = winX + 18;
+        int16_t rSpoolX = winX + winW - 18;
+        int16_t spoolY  = winY + winH / 2;
+
+        // Dark tape winding packs
+        spr.fillCircle(lSpoolX, spoolY, 13, T.surface);
+        spr.fillCircle(rSpoolX, spoolY, 11, T.surface);
+
+        // Inner White Cog Wheels
+        spr.fillCircle(lSpoolX, spoolY, 6, T.primary);
+        spr.fillCircle(rSpoolX, spoolY, 6, T.primary);
+        spr.fillCircle(lSpoolX, spoolY, 2, T.bg);
+        spr.fillCircle(rSpoolX, spoolY, 2, T.bg);
+
+        // 6 Rotating Cog Teeth
+        for (int i = 0; i < 6; i++) {
+            float a = _cassetteReelAngle + i * (3.14159f / 3.0f);
+            int16_t lx = lSpoolX + (int16_t)(5.0f * cos(a));
+            int16_t ly = spoolY  + (int16_t)(5.0f * sin(a));
+            spr.drawPixel(lx, ly, T.bg);
+
+            float ar = -_cassetteReelAngle + i * (3.14159f / 3.0f);
+            int16_t rx = rSpoolX + (int16_t)(5.0f * cos(ar));
+            int16_t ry = spoolY  + (int16_t)(5.0f * sin(ar));
+            spr.drawPixel(rx, ry, T.bg);
+        }
+
+        // Center Tape Bridge Window & Counter
+        spr.drawFastHLine(winX + 32, winY + winH - 6, winW - 64, T.dim);
+        spr.fillRect(winX + winW / 2 - 10, winY + 6, 20, 9, T.surface);
+        spr.drawRect(winX + winW / 2 - 10, winY + 6, 20, 9, T.dim);
+        spr.setTextColor(T.text);
+        char cnt[6];
+        snprintf(cnt, sizeof(cnt), "%03d", (int)(millis() / 800) % 999);
+        spr.drawString(cnt, winX + winW / 2 - 9, winY + 7);
+
+        // Lower Trapezoid Base Plate
+        spr.drawLine(tapeX + 16, tapeY + tapeH - 12, tapeX + tapeW - 16, tapeY + tapeH - 12, T.dim);
+        spr.drawLine(tapeX + 22, tapeY + tapeH - 4, tapeX + tapeW - 22, tapeY + tapeH - 4, T.secondary);
+
+    } else if (_theme == 1) {
+        // ── Theme 1: Vinyl Record Player ─────────────────────────────────────
+        DisplayManager::drawHeader("Vinyl Turntable");
+        const int16_t cx = TFT_W / 2;
+        const int16_t cy = 56;
+        const int16_t rOut = 36;
+        
+        // Platter base
+        spr.fillCircle(cx, cy, rOut + 2, T.surface);
+        // Vinyl Record
+        spr.fillCircle(cx, cy, rOut, T.bg);
+        // Grooves
+        spr.drawCircle(cx, cy, rOut - 4, T.dim);
+        spr.drawCircle(cx, cy, rOut - 10, T.dim);
+        spr.drawCircle(cx, cy, rOut - 16, T.dim);
+        
+        if (bleOk || g_media.playing) {
+            _cassetteReelAngle += 0.08f;
+            if (_cassetteReelAngle > 6.28318f) _cassetteReelAngle -= 6.28318f;
+        }
+        
+        // Label
+        spr.fillCircle(cx, cy, 12, T.primary);
+        spr.fillCircle(cx, cy, 4, T.secondary);
+        spr.fillCircle(cx, cy, 1, T.bg);
+        
+        // Tonearm
+        float armAngle = (bleOk || g_media.playing) ? 0.3f : 0.8f;
+        int16_t armBaseX = TFT_W - 16;
+        int16_t armBaseY = 24;
+        spr.fillCircle(armBaseX, armBaseY, 6, T.surface);
+        spr.fillCircle(armBaseX, armBaseY, 3, T.accent);
+        
+        int16_t headX = armBaseX - (int16_t)(32.0f * cos(armAngle));
+        int16_t headY = armBaseY + (int16_t)(32.0f * sin(armAngle));
+        spr.drawLine(armBaseX, armBaseY, headX, headY, T.dim);
+        spr.fillCircle(headX, headY, 3, T.secondary);
+        
+        if (g_media.available && g_media.title[0]) {
+            DisplayManager::drawScrollingText(g_media.title, 8, 16, TFT_W - 32, T.primary, 1);
+        }
+
     } else {
-        spr.setTextColor(bleOk ? T.primary : T.dim);
-        spr.drawString(bleOk ? "BLUETOOTH AUDIO" : "CrO2 TYPE-II 90", tapeX + 20, tapeY + 9);
+        // ── Theme 2: Modern Minimal Player ───────────────────────────────────
+        DisplayManager::drawHeader("Media Player");
+        
+        spr.fillRoundRect(8, 24, TFT_W - 16, 64, 6, T.surface);
+        
+        if (g_media.available && g_media.title[0]) {
+            spr.setTextSize(2);
+            spr.setTextColor(T.primary);
+            DisplayManager::drawScrollingText(g_media.title, 14, 32, TFT_W - 28, T.primary, 2);
+            
+            if (g_media.artist[0]) {
+                spr.setTextSize(1);
+                spr.setTextColor(T.secondary);
+                spr.drawString(g_media.artist, 14, 52);
+            }
+        } else {
+            spr.setTextSize(1);
+            spr.setTextColor(T.dim);
+            spr.drawString("No Media Playing", 14, 46);
+        }
+        
+        // Progress bar (fake/pulsing if no actual position)
+        int16_t barW = TFT_W - 32;
+        spr.drawFastHLine(16, 76, barW, T.dim);
+        int16_t fill = (bleOk || g_media.playing) ? (int16_t)((sin(millis() * 0.002f) + 1.0f) * 0.5f * barW) : 0;
+        if (fill > 0) spr.drawFastHLine(16, 76, fill, T.secondary);
+        spr.fillCircle(16 + fill, 76, 3, T.primary);
     }
-
-    // Center Acrylic Tape Window
-    const int16_t winX = tapeX + 10;
-    const int16_t winY = tapeY + 24;
-    const int16_t winW = tapeW - 20;
-    const int16_t winH = 34;
-    spr.fillRoundRect(winX, winY, winW, winH, 3, T.bg);
-    spr.drawRoundRect(winX, winY, winW, winH, 3, T.secondary);
-
-    // Dynamic Spool Spin Physics
-    if (bleOk || g_media.playing) {
-        _cassetteReelAngle += 0.18f;
-        if (_cassetteReelAngle > 6.28318f) _cassetteReelAngle -= 6.28318f;
-    }
-
-    int16_t lSpoolX = winX + 18;
-    int16_t rSpoolX = winX + winW - 18;
-    int16_t spoolY  = winY + winH / 2;
-
-    // Dark tape winding packs
-    spr.fillCircle(lSpoolX, spoolY, 13, T.surface);
-    spr.fillCircle(rSpoolX, spoolY, 11, T.surface);
-
-    // Inner White Cog Wheels
-    spr.fillCircle(lSpoolX, spoolY, 6, T.primary);
-    spr.fillCircle(rSpoolX, spoolY, 6, T.primary);
-    spr.fillCircle(lSpoolX, spoolY, 2, T.bg);
-    spr.fillCircle(rSpoolX, spoolY, 2, T.bg);
-
-    // 6 Rotating Cog Teeth
-    for (int i = 0; i < 6; i++) {
-        float a = _cassetteReelAngle + i * (3.14159f / 3.0f);
-        int16_t lx = lSpoolX + (int16_t)(5.0f * cos(a));
-        int16_t ly = spoolY  + (int16_t)(5.0f * sin(a));
-        spr.drawPixel(lx, ly, T.bg);
-
-        float ar = -_cassetteReelAngle + i * (3.14159f / 3.0f);
-        int16_t rx = rSpoolX + (int16_t)(5.0f * cos(ar));
-        int16_t ry = spoolY  + (int16_t)(5.0f * sin(ar));
-        spr.drawPixel(rx, ry, T.bg);
-    }
-
-    // Center Tape Bridge Window & Counter
-    spr.drawFastHLine(winX + 32, winY + winH - 6, winW - 64, T.dim);
-    spr.fillRect(winX + winW / 2 - 10, winY + 6, 20, 9, T.surface);
-    spr.drawRect(winX + winW / 2 - 10, winY + 6, 20, 9, T.dim);
-    spr.setTextColor(T.text);
-    char cnt[6];
-    snprintf(cnt, sizeof(cnt), "%03d", (int)(millis() / 800) % 999);
-    spr.drawString(cnt, winX + winW / 2 - 9, winY + 7);
-
-    // Lower Trapezoid Base Plate
-    spr.drawLine(tapeX + 16, tapeY + tapeH - 12, tapeX + tapeW - 16, tapeY + tapeH - 12, T.dim);
-    spr.drawLine(tapeX + 22, tapeY + tapeH - 4, tapeX + tapeW - 22, tapeY + tapeH - 4, T.secondary);
 
     // ── 3. Dual Analog VU Needle Meters (y = 98 .. 122, h = 24) ──────────────
     static uint32_t lastVuUpdate = 0;
@@ -304,7 +304,7 @@ void AppMedia::renderTFT(TFT_eSprite& spr) {
     // Bottom Navigation Help Row
     spr.setTextColor(T.dim);
     spr.setTextSize(1);
-    spr.drawString("Hold>: VOL+  |  BB: Exit", 4, 147);
+    spr.drawString("Hold>: STYLE |  BB: Exit", 4, 147);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -590,7 +590,7 @@ void AppQuotes::renderTFT(TFT_eSprite& spr) {
     while (*p) {
         const char* nl = strchr(p, '\n');
         size_t len = nl ? nl - p : strlen(p);
-        strlcpy(line, p, min(len + 1, (size_t)32));
+        strlcpy(line, p, min(len + 1, (size_t)32u));
         int16_t textW = strlen(line) * 6;
         int16_t x = cardX + (cardW - textW) / 2;
         spr.drawString(line, max((int16_t)(cardX + 10), x), y);

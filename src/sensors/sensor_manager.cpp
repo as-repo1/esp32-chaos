@@ -110,7 +110,13 @@ void logWeather(float temp, float humidity, float pressure) {
     WLogMeta meta = {0, 0};
     if (SPIFFS.exists("/wlog_meta.bin")) {
         File mf = SPIFFS.open("/wlog_meta.bin", "r");
-        if (mf) { mf.read((uint8_t*)&meta, sizeof(meta)); mf.close(); }
+        if (mf) {
+            // Guard against truncated / corrupt meta file
+            if (mf.read((uint8_t*)&meta, sizeof(meta)) != sizeof(meta)) {
+                meta = {0, 0};
+            }
+            mf.close();
+        }
     }
 
     WeatherSample s;
@@ -122,14 +128,17 @@ void logWeather(float temp, float humidity, float pressure) {
     File f = SPIFFS.open("/wlog.bin", SPIFFS.exists("/wlog.bin") ? "r+" : "w");
     if (f) {
         f.seek(meta.head * sizeof(WeatherSample), SeekSet);
-        f.write((const uint8_t*)&s, sizeof(s));
+        size_t written = f.write((const uint8_t*)&s, sizeof(s));
         f.close();
 
-        meta.head = (meta.head + 1) % WLOG_MAX_SAMPLES;
-        if (meta.count < WLOG_MAX_SAMPLES) meta.count++;
+        // Only advance the ring-buffer head if the write actually succeeded
+        if (written == sizeof(s)) {
+            meta.head = (meta.head + 1) % WLOG_MAX_SAMPLES;
+            if (meta.count < WLOG_MAX_SAMPLES) meta.count++;
 
-        File mf = SPIFFS.open("/wlog_meta.bin", "w");
-        if (mf) { mf.write((const uint8_t*)&meta, sizeof(meta)); mf.close(); }
+            File mf = SPIFFS.open("/wlog_meta.bin", "w");
+            if (mf) { mf.write((const uint8_t*)&meta, sizeof(meta)); mf.close(); }
+        }
     }
 }
 
