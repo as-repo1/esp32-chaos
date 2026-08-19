@@ -14,6 +14,7 @@ namespace DisplayManager {
     void setBrightness(uint8_t val);
     void showBoot();
     void showToast(const char* msg, uint32_t durMs = 2500);
+    void handleActivity();
 
     // Frame rendering
     TFT_eSprite& sprite();

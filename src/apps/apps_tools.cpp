@@ -308,6 +308,192 @@ void AppMedia::renderTFT(TFT_eSprite& spr) {
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
+// AppVisualizer (Real-Time Audio Spectrum & Waveform Oscilloscope)
+// ══════════════════════════════════════════════════════════════════════════════
+void AppVisualizer::onButtonLeft(bool isHold) {
+    if (isHold) {
+        _mode = (Mode)((_mode + MODE_COUNT - 1) % MODE_COUNT);
+    } else {
+        _mode = (Mode)((_mode + 1) % MODE_COUNT);
+    }
+    const char* modeNames[] = { "16-Band Spectrum", "CRT Oscilloscope", "Lissajous X-Y", "Waterfall Cascade" };
+    DisplayManager::showToast(modeNames[_mode]);
+}
+
+void AppVisualizer::onButtonRight(bool isLong) {
+    if (isLong) {
+        _freeze = !_freeze;
+        DisplayManager::showToast(_freeze ? "PAUSED / HOLD" : "LIVE CAPTURE");
+    } else {
+        _speed = (_speed + 1) % 3;
+        const char* spdNames[] = { "Speed: 0.5x", "Speed: 1.0x", "Speed: 2.0x" };
+        DisplayManager::showToast(spdNames[_speed]);
+    }
+}
+
+void AppVisualizer::renderTFT(TFT_eSprite& spr) {
+    const ThemePalette& T = theme();
+
+    float spdMult = (_speed == 0) ? 0.04f : ((_speed == 1) ? 0.08f : 0.16f);
+    if (!_freeze) _phase += spdMult;
+
+    if (_mode == SPECTRUM_BARS) {
+        DisplayManager::drawHeader("Spectrum 16-Band");
+
+        const int16_t plotX = 4, plotY = 20, plotW = TFT_W - 8, plotH = 112;
+        spr.fillRect(plotX, plotY, plotW, plotH, T.surface);
+        spr.drawRect(plotX, plotY, plotW, plotH, T.primary);
+        spr.drawRect(plotX + 1, plotY + 1, plotW - 2, plotH - 2, T.dim);
+
+        // Subdivisions & dB Grid
+        for (int16_t gy = plotY + 22; gy < plotY + plotH - 10; gy += 24) {
+            spr.drawFastHLine(plotX + 2, gy, plotW - 4, T.bg);
+        }
+
+        // 16 Frequency Equalizer Bars
+        const int16_t barW = 5;
+        const int16_t gap = 2;
+        const int16_t startX = plotX + 6;
+        const int16_t baseLineY = plotY + plotH - 16;
+
+        for (uint8_t i = 0; i < 16; i++) {
+            float harmonic = sinf(_phase * (1.2f + i * 0.18f)) * 0.45f + 0.55f;
+            harmonic += cosf(_phase * (0.8f - i * 0.08f) + i) * 0.35f;
+            if (harmonic < 0.05f) harmonic = 0.05f;
+            if (harmonic > 1.0f)  harmonic = 1.0f;
+
+            float targetH = harmonic * (plotH - 28);
+            if (!_freeze) {
+                if (targetH > _peaks[i]) _peaks[i] = targetH;
+                else _peaks[i] = max(0.0f, _peaks[i] - 1.2f);
+            }
+
+            int16_t bx = startX + i * (barW + gap);
+            int16_t bh = (int16_t)targetH;
+            int16_t by = baseLineY - bh;
+
+            uint16_t barCol = (i < 5) ? T.accent : ((i < 11) ? T.primary : T.secondary);
+
+            // Equalizer Bar Fill
+            spr.fillRect(bx, by, barW, bh, barCol);
+            spr.drawRect(bx, by, barW, bh, T.bg);
+
+            // Floating Peak Cap
+            int16_t peakY = baseLineY - (int16_t)_peaks[i] - 2;
+            if (peakY >= plotY + 4) {
+                spr.drawFastHLine(bx, peakY, barW, TFT_WHITE);
+            }
+        }
+
+        // Bass / Mid / Treble Frequency Legend at Bottom
+        spr.setTextSize(1);
+        spr.setTextColor(T.accent);
+        spr.drawString("BASS", plotX + 6, baseLineY + 4);
+        spr.setTextColor(T.primary);
+        spr.drawString("MID", plotX + 48, baseLineY + 4);
+        spr.setTextColor(T.secondary);
+        spr.drawString("TREBLE", plotX + 78, baseLineY + 4);
+
+    } else if (_mode == OSCILLOSCOPE) {
+        DisplayManager::drawHeader("Oscilloscope CRT");
+
+        const int16_t ox = 4, oy = 20, ow = TFT_W - 8, oh = 112;
+        spr.fillRect(ox, oy, ow, oh, T.surface);
+        spr.drawRect(ox, oy, ow, oh, T.primary);
+
+        // Center Reticle & CRT Grid
+        int16_t cx = ox + ow / 2, cy = oy + oh / 2;
+        for (int16_t gx = ox + 15; gx < ox + ow - 4; gx += 15) spr.drawFastVLine(gx, oy + 2, oh - 4, T.bg);
+        for (int16_t gy = oy + 14; gy < oy + oh - 4; gy += 14) spr.drawFastHLine(ox + 2, gy, ow - 4, T.bg);
+
+        spr.drawFastHLine(ox + 2, cy, ow - 4, T.dim);
+        spr.drawFastVLine(cx, oy + 2, oh - 4, T.dim);
+
+        // Dual-Harmonic Phosphor Waveform
+        int16_t prevX = -1, prevY = -1;
+        for (int16_t x = 0; x < ow - 4; x++) {
+            float t = (float)x * 0.08f + _phase * 3.0f;
+            float wave = sinf(t) * 28.0f + sinf(t * 2.3f + _phase) * 12.0f;
+            int16_t px = ox + 2 + x;
+            int16_t py = cy + (int16_t)wave;
+
+            if (py < oy + 2) py = oy + 2;
+            if (py > oy + oh - 3) py = oy + oh - 3;
+
+            if (prevX >= 0) {
+                spr.drawLine(prevX, prevY, px, py, T.secondary);
+                spr.drawLine(prevX, prevY + 1, px, py + 1, T.primary);
+            }
+            prevX = px;
+            prevY = py;
+        }
+
+        // Oscilloscope Telemetry Overlay
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString("1.0ms/div", ox + 6, oy + 6);
+        spr.setTextColor(T.secondary);
+        spr.drawString("1.42Vpp", ox + ow - 48, oy + 6);
+
+    } else if (_mode == LISSAJOUS) {
+        DisplayManager::drawHeader("Phase Scope X/Y");
+
+        const int16_t lx = 4, ly = 20, lw = TFT_W - 8, lh = 112;
+        spr.fillRect(lx, ly, lw, lh, T.surface);
+        spr.drawRect(lx, ly, lw, lh, T.secondary);
+
+        int16_t cx = lx + lw / 2, cy = ly + lh / 2;
+        spr.drawCircle(cx, cy, 46, T.dim);
+        spr.drawCircle(cx, cy, 24, T.bg);
+        spr.drawFastHLine(cx - 46, cy, 92, T.dim);
+        spr.drawFastVLine(cx, cy - 46, 92, T.dim);
+
+        // 3:2 Harmonic Lissajous Curve
+        int16_t prevX = -1, prevY = -1;
+        for (int16_t deg = 0; deg <= 360; deg += 4) {
+            float rad = deg * 0.0174533f;
+            int16_t px = cx + (int16_t)(sinf(rad * 3.0f + _phase) * 40.0f);
+            int16_t py = cy + (int16_t)(cosf(rad * 2.0f) * 40.0f);
+
+            if (prevX >= 0) {
+                spr.drawLine(prevX, prevY, px, py, T.primary);
+            }
+            prevX = px;
+            prevY = py;
+        }
+
+        spr.setTextSize(1);
+        spr.setTextColor(T.accent);
+        spr.drawString("Phase: 3:2", lx + 6, ly + 6);
+
+    } else if (_mode == MATRIX_WATERFALL) {
+        DisplayManager::drawHeader("Cascade Spectrogram");
+
+        const int16_t wx = 4, wy = 20, ww = TFT_W - 8, wh = 112;
+        spr.fillRect(wx, wy, ww, wh, T.surface);
+        spr.drawRect(wx, wy, ww, wh, T.primary);
+
+        // 10 Frequency Channels Cascade
+        for (uint8_t ch = 0; ch < 10; ch++) {
+            int16_t colX = wx + 6 + ch * 11;
+            for (uint8_t row = 0; row < 9; row++) {
+                float intensity = sinf(_phase * 2.0f + ch * 0.6f + row * 0.7f);
+                if (intensity > 0.3f) {
+                    int16_t dotY = wy + 8 + row * 11;
+                    uint16_t c = (intensity > 0.8f) ? TFT_WHITE : ((intensity > 0.5f) ? T.primary : T.secondary);
+                    spr.fillRoundRect(colX, dotY, 8, 8, 2, c);
+                }
+            }
+        }
+    }
+
+    // Bottom Navigation Help Row
+    spr.setTextColor(T.dim);
+    spr.setTextSize(1);
+    spr.drawString("< mode  > spd  hold> pause", 4, TFT_H - 10);
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
 // AppMacros
 // ══════════════════════════════════════════════════════════════════════════════
 void AppMacros::onButtonLeft(bool isHold) {

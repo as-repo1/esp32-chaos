@@ -45,13 +45,14 @@ static AppAlarm       appAlarm;
 
 static AppDocker      appDocker;
 static AppMedia       appMedia;
+static AppVisualizer  appVisualizer;
 static AppMacros      appMacros;
 static AppQuotes      appQuotes;
 
 static AppBase* g_apps[] = {
     &appClock, &appWeather, &appGraph, &appNetwork, &appSysstat, &appSettings,
     &appPomodoro, &appTasks, &appAlarm,
-    &appDocker, &appMedia, &appMacros, &appQuotes
+    &appDocker, &appMedia, &appVisualizer, &appMacros, &appQuotes
 };
 static constexpr uint8_t APP_COUNT = sizeof(g_apps) / sizeof(g_apps[0]);
 
@@ -131,6 +132,8 @@ static void taskDisplay(void* /*param*/) {
         // 1. Process Button Queue
         ButtonEvent ev;
         while (xQueueReceive(g_btnQueue, &ev, 0) == pdTRUE) {
+            DisplayManager::handleActivity();
+
             // Global: Both buttons = Back / Quick Settings toggle
             if (ev.type == ButtonEvent::BOTH) {
                 if (g_navState == NavState::ABOUT_MANUAL) {

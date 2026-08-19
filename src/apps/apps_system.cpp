@@ -599,10 +599,10 @@ void AppSysstat::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 // AppSettings
 // ══════════════════════════════════════════════════════════════════════════════
-static const char* ALL_APP_NAMES[13] = {
+static const char* ALL_APP_NAMES[14] = {
     "Clock", "Weather", "Graph", "Network", "System",
     "Settings", "Pomodoro", "Notepad", "Alarm",
-    "Docker", "Media", "Macros", "Quotes"
+    "Docker", "Media", "Visualizer", "Macros", "Quotes"
 };
 
 void AppSettings::onButtonLeft(bool isHold) {
@@ -610,9 +610,9 @@ void AppSettings::onButtonLeft(bool isHold) {
         if (isHold) _sel = (_sel - 1 + 5) % 5;
         else        _sel = (_sel + 1) % 5;
     } else {
-        // App Visibility Editor: 13 apps + 1 Back button = 14 items
-        if (isHold) _appSel = (_appSel - 1 + 14) % 14;
-        else        _appSel = (_appSel + 1) % 14;
+        // App Visibility Editor: 14 apps + 1 Back button = 15 items
+        if (isHold) _appSel = (_appSel - 1 + 15) % 15;
+        else        _appSel = (_appSel + 1) % 15;
     }
 }
 
@@ -644,7 +644,7 @@ void AppSettings::onButtonRight(bool isLong) {
         }
     } else {
         // Mode 1: App Visibility Editor
-        if (_appSel == 13 || isLong) {
+        if (_appSel == 14 || isLong) {
             // Exit back to Main Settings
             _mode = 0;
             StorageManager::saveConfig(g_cfg);
@@ -735,7 +735,7 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
         spr.drawRect(padX + 1, padY + 1, padW - 2, padH - 2, T.dim);
 
         uint8_t start = (_appSel > 3) ? _appSel - 3 : 0;
-        for (uint8_t i = start; i < 14 && i < start + 5; i++) {
+        for (uint8_t i = start; i < 15 && i < start + 5; i++) {
             int16_t rowY = padY + 8 + (i - start) * 22;
             bool sel = (i == (uint8_t)_appSel);
 
@@ -747,7 +747,7 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
                 spr.drawRect(padX + 2, rowY, padW - 4, 20, T.secondary);
             }
 
-            if (i < 13) {
+            if (i < 14) {
                 bool isVis = (g_cfg.appVisibleMask & (1 << i)) != 0;
                 uint16_t cbCol = isVis ? T.secondary : T.dim;
                 spr.drawRect(padX + 6, rowY + 4, 11, 11, cbCol);
@@ -764,7 +764,7 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
                 spr.setTextColor(isVis ? T.secondary : T.dim);
                 spr.drawString(isVis ? "SHOW" : "HIDE", TFT_W - 38, rowY + 6);
             } else {
-                // Item 13: Back / Save
+                // Item 14: Back / Save
                 spr.setTextSize(1);
                 spr.setTextColor(sel ? T.primary : T.accent);
                 spr.drawString("< Back & Save", padX + 14, rowY + 6);

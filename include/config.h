@@ -175,8 +175,8 @@ struct AppConfig {
     char ntpServer[48]   = "pool.ntp.org";
     int8_t tzOffsetH     = 5;
     uint8_t tzOffsetM    = 30;
-    // App Drawer Visibility Mask (13 apps, bit 0..12, default 0x1FFF all visible)
-    uint16_t appVisibleMask = 0x1FFF;
+    // App Drawer Visibility Mask (14 apps, bit 0..13, default 0x3FFF all visible)
+    uint16_t appVisibleMask = 0x3FFF;
 };
 
 // ── Global state (owned by respective tasks, shared via mutex) ───────────────

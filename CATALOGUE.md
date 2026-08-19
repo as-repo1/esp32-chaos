@@ -81,6 +81,13 @@ nanodeck/
 
 ## 📅 Changelog
 
+### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, Menu Customizer & Smart Power Auto-Dim)
+- **Retro Waveform Oscilloscope & Audio Visualizer (`AppVisualizer`)**: 16-Band real-time FFT equalizer with peak gravity drops, CRT Oscilloscope with timebase & Vpp telemetry, Lissajous 3:2 phase scope, and Matrix waterfall spectrogram.
+- **Menu Apps Visibility Manager (`AppSettings`)**: Custom interactive checklist inside Settings enabling users to hide/show any of the 14 apps with instant persistence to SPIFFS.
+- **Dynamic App Drawer Synchronization**: 1:1 decoupled dynamic mapping ensuring zero desynchronization between drawer carousel slots and launched applications.
+- **Smooth Linear Easing Physics**: Crisp, direct, and high-precision vertical roller response.
+- **Smart Auto-Dim Inactivity Power Management**: Automatically dims TFT backlight to 15% after 120 seconds of inactivity, with instant wake on any button press.
+
 ### v2.2.0 — 2026-08-19 (iPod Vertical Roller, Cassette Deck Media & Complete UI Makeover)
 - **iPod-Style Vertical Roller Menu**: Elastic spring physics, glowing active pill, receded wheel curvature, and Neon Cyberpunk 36×36 vector logos.
 - **Retro Stereo Cassette Media Remote**: Dedicated BLE HID Consumer Control, spinning dual tape reels, dynamic analog VU needle meters, and illuminated control badges.

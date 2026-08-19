@@ -102,6 +102,17 @@ void begin() {
     }
 }
 
+static uint32_t _lastActivityMs = 0;
+static bool     _isDimmed = false;
+
+void handleActivity() {
+    _lastActivityMs = millis();
+    if (_isDimmed) {
+        _isDimmed = false;
+        setBrightness(g_cfg.brightness);
+    }
+}
+
 void setBrightness(uint8_t val) {
     #if defined(PIN_TFT_BL) && (PIN_TFT_BL >= 0)
     ledcWrite(0, val);
@@ -113,6 +124,7 @@ Adafruit_SSD1306& oled() { return _oled; }
 void requestOledUpdate() { _oledNeedsRedraw = true; }
 
 void showToast(const char* msg, uint32_t durMs) {
+    handleActivity();
     strlcpy(_toastMsg, msg, sizeof(_toastMsg));
     _toastExpires = millis() + durMs;
     _oledNeedsRedraw = true;
@@ -430,7 +442,20 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawFastVLine(cx + 13, cy - 3, 6, color);
             break;
         }
-        case 11: { // Keys (>_ Terminal Switch)
+        case 11: { // Visualizer (Oscilloscope Sine Wave & Spectrum Grid)
+            spr.drawCircle(cx, cy, 17, T.dim);
+            spr.drawCircle(cx, cy, 16, color);
+            spr.drawCircle(cx, cy, 15, accent);
+            spr.drawFastHLine(cx - 13, cy, 26, T.dim);
+            spr.drawFastVLine(cx, cy - 13, 26, T.dim);
+            for (int16_t x = -12; x <= 12; x++) {
+                int16_t y = (int16_t)(sinf((float)x * 0.35f) * 7.0f);
+                spr.drawPixel(cx + x, cy - y, color);
+                spr.drawPixel(cx + x, cy - y + 1, accent);
+            }
+            break;
+        }
+        case 12: { // Keys (>_ Terminal Switch)
             spr.fillRoundRect(cx - 13, cy - 13, 26, 26, 4, T.surface);
             spr.drawRoundRect(cx - 14, cy - 14, 28, 28, 4, T.dim);
             spr.drawRoundRect(cx - 13, cy - 13, 26, 26, 4, color);
@@ -440,7 +465,7 @@ static void drawBigAppLogo(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx
             spr.drawFastHLine(cx + 1, cy + 4, 6, color);
             break;
         }
-        case 12: { // Quotes (Quotation Emblem)
+        case 13: { // Quotes (Quotation Emblem)
             spr.drawCircle(cx, cy, 16, T.dim);
             spr.drawCircle(cx, cy, 15, accent);
             spr.fillCircle(cx - 6, cy - 2, 3, color);
@@ -529,8 +554,9 @@ static void renderDrawer(AppBase** apps, uint8_t appCount) {
     // ── 3. Bottom iPod-Style Vertical Roller Wheel (y = 93 .. 158) ───────────
     const float rowH = 21.0f;
     float targetRollerY = _drawerSel * rowH;
-    _rollerAnimY += (targetRollerY - _rollerAnimY) * 0.32f;
-    if (fabsf(targetRollerY - _rollerAnimY) < 0.1f) _rollerAnimY = targetRollerY;
+    // Smooth Linear Easing (Clean, direct & high precision response)
+    _rollerAnimY += (targetRollerY - _rollerAnimY) * 0.45f;
+    if (fabsf(targetRollerY - _rollerAnimY) < 0.05f) _rollerAnimY = targetRollerY;
 
     const int16_t rollerCenterY = 124; // Center slot for the selected item
 
@@ -847,6 +873,13 @@ void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBa
 
     // TFT display remains clean and distraction-free (messages shown on OLED only)
     _spr.pushSprite(0, 0);
+
+    // Auto-Dim Inactivity Timer (Dim to 15% after 2 minutes of inactivity)
+    if (!_isDimmed && _lastActivityMs > 0 && (millis() - _lastActivityMs > 120000UL)) {
+        _isDimmed = true;
+        uint8_t dimLvl = max((uint8_t)25, (uint8_t)(g_cfg.brightness * 0.15f));
+        setBrightness(dimLvl);
+    }
 
     struct tm ti;
     uint32_t sec = getLocalTime(&ti) ? ti.tm_sec : (millis() / 1000);

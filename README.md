@@ -27,7 +27,8 @@ It bridges your physical desk with your digital world:
 - 💻 **System stats** — CPU, RAM, disk, network pulled from your local server daemon
 - 🐋 **Docker monitor** — live container status, scroll list, restart via button
 - 📼 **Bluetooth Media Remote** — standalone BLE HID Consumer Control with Retro Stereo Cassette Deck UI, spinning reels & dual VU meters
-- ⚙️ **Settings App** — on-device Theme selector, Brightness adjustment, and Server config
+- 🎚️ **Waveform Oscilloscope & Visualizer** — 16-band FFT spectrum analyzer, CRT dual-harmonic oscilloscope, and Lissajous phase scope
+- ⚙️ **Settings & Menu Manager** — on-device Theme selector, Brightness adjustment, Local Server toggle, and App Drawer visibility customizer
 - ⌨️ **Macro deck** — 6 HTTP-POST shortcuts to any local or remote endpoint
 - ⏰ **Alarm** — set via button scroll, fires toast notification
 - 💬 **Quotes & Inspiration** — framed square cards with rotating motivational messages

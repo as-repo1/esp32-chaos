@@ -29,6 +29,27 @@ public:
     const char* getOledHint() override { return "< prev  > play  hold< nxt  hold> vol+"; }
 };
 
+// ── AppVisualizer ────────────────────────────────────────────────────────────
+class AppVisualizer : public AppBase {
+public:
+    enum Mode : uint8_t { SPECTRUM_BARS, OSCILLOSCOPE, LISSAJOUS, MATRIX_WATERFALL, MODE_COUNT };
+private:
+    Mode    _mode = SPECTRUM_BARS;
+    float   _phase = 0.0f;
+    float   _peaks[16] = {0};
+    uint8_t _speed = 1; // 1=Normal, 2=Fast, 0=Slow
+    bool    _freeze = false;
+public:
+    void onButtonLeft(bool isHold) override;
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Visualizer"; }
+    const char* getIconChar() override { return "V"; }
+    const char* getCategory() override { return "Tools"; }
+    const char* getDesc() override { return "Audio Spectrum & Waveform Scope"; }
+    const char* getOledHint() override { return "< mode  > speed/pause"; }
+};
+
 // ── AppMacros ────────────────────────────────────────────────────────────────
 class AppMacros : public AppBase {
     int8_t _sel = 0;
