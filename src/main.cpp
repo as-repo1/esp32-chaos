@@ -48,11 +48,12 @@ static AppMedia       appMedia;
 static AppVisualizer  appVisualizer;
 static AppMacros      appMacros;
 static AppQuotes      appQuotes;
+static AppGPIO        appGPIO;
 
 static AppBase* g_apps[] = {
     &appClock, &appWeather, &appGraph, &appNetwork, &appSysstat, &appSettings,
     &appPomodoro, &appTasks, &appAlarm,
-    &appDocker, &appMedia, &appVisualizer, &appMacros, &appQuotes
+    &appDocker, &appMedia, &appVisualizer, &appMacros, &appQuotes, &appGPIO
 };
 static constexpr uint8_t APP_COUNT = sizeof(g_apps) / sizeof(g_apps[0]);
 

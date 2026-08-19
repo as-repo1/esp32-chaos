@@ -1010,26 +1010,30 @@ void AppSysstat::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 // AppSettings
 // ══════════════════════════════════════════════════════════════════════════════
-static const char* ALL_APP_NAMES[14] = {
+static const char* ALL_APP_NAMES[15] = {
     "Clock", "Weather", "Graph", "Network", "System",
     "Settings", "Pomodoro", "Notepad", "Alarm",
-    "Docker", "Media", "Visualizer", "Macros", "Quotes"
+    "Docker", "Media", "Visualizer", "Macros", "Quotes", "GPIO Bus"
 };
 
 static const char* ICON_STYLE_NAMES[4] = {
     "Cyber Neon", "8-Bit Pixel", "Modern Flat", "Holo HUD"
 };
 
+static const char* OLED_MODE_NAMES[6] = {
+    "App Hints", "Clock & Env", "System Stats", "Audio VU", "GPIO Pins", "Display OFF"
+};
+
 static const char* POMO_PRESET_NAMES[3] = { "25/5m", "50/10m", "15/3m" };
 
 void AppSettings::onButtonLeft(bool isHold) {
     if (_mode == 0) {
-        if (isHold) _sel = (_sel - 1 + 9) % 9;
-        else        _sel = (_sel + 1) % 9;
+        if (isHold) _sel = (_sel - 1 + 10) % 10;
+        else        _sel = (_sel + 1) % 10;
     } else {
-        // App Visibility Editor: 14 apps + 1 Back button = 15 items
-        if (isHold) _appSel = (_appSel - 1 + 15) % 15;
-        else        _appSel = (_appSel + 1) % 15;
+        // App Visibility Editor: 15 apps + 1 Back button = 16 items
+        if (isHold) _appSel = (_appSel - 1 + 16) % 16;
+        else        _appSel = (_appSel + 1) % 16;
     }
 }
 
@@ -1057,12 +1061,20 @@ void AppSettings::onButtonRight(bool isLong) {
             char msg[28]; snprintf(msg, sizeof(msg), "Icon: %s", ICON_STYLE_NAMES[next]);
             DisplayManager::showToast(msg);
         } else if (_sel == 3) {
-            // 3: Temperature Unit (°C / °F)
+            // 3: OLED Mode
+            uint8_t next = ((uint8_t)g_cfg.oledMode + 1) % OLED_MODE_COUNT;
+            g_cfg.oledMode = (OledMode)next;
+            StorageManager::saveConfig(g_cfg);
+            char msg[28]; snprintf(msg, sizeof(msg), "OLED: %s", OLED_MODE_NAMES[next]);
+            DisplayManager::showToast(msg);
+            DisplayManager::requestOledUpdate();
+        } else if (_sel == 4) {
+            // 4: Temperature Unit (°C / °F)
             g_cfg.tempUnitF = !g_cfg.tempUnitF;
             StorageManager::saveConfig(g_cfg);
             DisplayManager::showToast(g_cfg.tempUnitF ? "Unit: Fahrenheit" : "Unit: Celsius");
-        } else if (_sel == 4) {
-            // 4: Auto-Dim Inactivity Timer (60s -> 120s -> 300s -> 0/OFF)
+        } else if (_sel == 5) {
+            // 5: Auto-Dim Inactivity Timer (60s -> 120s -> 300s -> 0/OFF)
             if (g_cfg.autoDimSec == 60)       g_cfg.autoDimSec = 120;
             else if (g_cfg.autoDimSec == 120) g_cfg.autoDimSec = 300;
             else if (g_cfg.autoDimSec == 300) g_cfg.autoDimSec = 0;
@@ -1072,13 +1084,13 @@ void AppSettings::onButtonRight(bool isLong) {
             if (g_cfg.autoDimSec == 0) snprintf(msg, sizeof(msg), "Auto-Dim: OFF");
             else snprintf(msg, sizeof(msg), "Auto-Dim: %dm", (int)(g_cfg.autoDimSec / 60));
             DisplayManager::showToast(msg);
-        } else if (_sel == 5) {
-            // 5: Clock Format (24h / 12h)
+        } else if (_sel == 6) {
+            // 6: Clock Format (24h / 12h)
             g_cfg.clock12h = !g_cfg.clock12h;
             StorageManager::saveConfig(g_cfg);
             DisplayManager::showToast(g_cfg.clock12h ? "Clock: 12h AM/PM" : "Clock: 24h Military");
-        } else if (_sel == 6) {
-            // 6: Pomodoro Presets
+        } else if (_sel == 7) {
+            // 7: Pomodoro Presets
             g_cfg.pomPreset = (g_cfg.pomPreset + 1) % 3;
             if (g_cfg.pomPreset == 0)      { g_cfg.pomWorkMin = 25; g_cfg.pomBreakMin = 5; }
             else if (g_cfg.pomPreset == 1) { g_cfg.pomWorkMin = 50; g_cfg.pomBreakMin = 10; }
@@ -1086,19 +1098,19 @@ void AppSettings::onButtonRight(bool isLong) {
             StorageManager::saveConfig(g_cfg);
             char msg[28]; snprintf(msg, sizeof(msg), "Pomo: %s", POMO_PRESET_NAMES[g_cfg.pomPreset]);
             DisplayManager::showToast(msg);
-        } else if (_sel == 7) {
-            // 7: Local Server Toggle
+        } else if (_sel == 8) {
+            // 8: Local Server Toggle
             g_cfg.serverEnabled = !g_cfg.serverEnabled;
             StorageManager::saveConfig(g_cfg);
             DisplayManager::showToast(g_cfg.serverEnabled ? "Server: ON" : "Server: OFF");
-        } else if (_sel == 8) {
-            // 8: Menu Apps Visibility Editor
+        } else if (_sel == 9) {
+            // 9: Menu Apps Visibility Editor
             _mode = 1;
             _appSel = 0;
         }
     } else {
         // Mode 1: App Visibility Editor
-        if (_appSel == 14 || isLong) {
+        if (_appSel == 15 || isLong) {
             // Exit back to Main Settings
             _mode = 0;
             StorageManager::saveConfig(g_cfg);
@@ -1132,14 +1144,14 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
         DisplayManager::drawHeader("Settings");
 
         const char* labels[] = {
-            "Theme", "Brightness", "Icon Style", "Temp Unit",
+            "Theme", "Brightness", "Icon Style", "OLED Mode", "Temp Unit",
             "Auto-Dim", "Clock Time", "Pomodoro", "Server", "Menu Apps"
         };
 
         uint8_t start = (_sel > 2) ? _sel - 2 : 0;
-        if (start > 4) start = 4;
+        if (start > 5) start = 5;
 
-        for (uint8_t i = start; i < start + 5 && i < 9; i++) {
+        for (uint8_t i = start; i < start + 5 && i < 10; i++) {
             int16_t y = 20 + (i - start) * 24;
             bool sel = (i == (uint8_t)_sel);
 
@@ -1169,22 +1181,25 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
                 strlcpy(val, ICON_STYLE_NAMES[g_cfg.iconStyle], sizeof(val));
                 valCol = T.primary;
             } else if (i == 3) {
+                strlcpy(val, OLED_MODE_NAMES[g_cfg.oledMode % 6], sizeof(val));
+                valCol = T.accent;
+            } else if (i == 4) {
                 strlcpy(val, g_cfg.tempUnitF ? "[°F]" : "[°C]", sizeof(val));
                 valCol = T.secondary;
-            } else if (i == 4) {
+            } else if (i == 5) {
                 if (g_cfg.autoDimSec == 0) strlcpy(val, "OFF", sizeof(val));
                 else snprintf(val, sizeof(val), "%dm", (int)(g_cfg.autoDimSec / 60));
                 valCol = T.accent;
-            } else if (i == 5) {
+            } else if (i == 6) {
                 strlcpy(val, g_cfg.clock12h ? "12h" : "24h", sizeof(val));
                 valCol = T.primary;
-            } else if (i == 6) {
+            } else if (i == 7) {
                 strlcpy(val, POMO_PRESET_NAMES[g_cfg.pomPreset % 3], sizeof(val));
                 valCol = T.secondary;
-            } else if (i == 7) {
+            } else if (i == 8) {
                 strlcpy(val, g_cfg.serverEnabled ? "ON" : "OFF", sizeof(val));
                 valCol = g_cfg.serverEnabled ? T.secondary : T.dim;
-            } else if (i == 8) {
+            } else if (i == 9) {
                 strlcpy(val, "Edit >", sizeof(val));
                 valCol = T.accent;
             }
@@ -1195,7 +1210,7 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
 
         // Sleek Vertical Scrollbar on right edge
         spr.drawFastVLine(TFT_W - 5, 20, 118, T.dim);
-        int16_t thumbY = 20 + (int16_t)(((float)_sel / 8.0f) * 96.0f);
+        int16_t thumbY = 20 + (int16_t)(((float)_sel / 9.0f) * 96.0f);
         spr.fillRect(TFT_W - 6, thumbY, 3, 22, T.primary);
 
         spr.setTextColor(T.dim);

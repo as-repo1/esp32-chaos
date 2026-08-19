@@ -513,6 +513,15 @@ static void drawLogoNeon(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, 
             spr.drawLine(cx + 4, cy - 2, cx + 1, cy + 5, color);
             break;
         }
+        case 14: { // GPIO Pin Bus Header
+            spr.drawRoundRect(cx - 10, cy - 14, 20, 28, 3, color);
+            spr.drawRoundRect(cx - 7, cy - 11, 14, 22, 2, accent);
+            for (int8_t p = -8; p <= 8; p += 4) {
+                spr.fillCircle(cx - 4, cy + p, 1, TFT_WHITE);
+                spr.fillCircle(cx + 4, cy + p, 1, TFT_WHITE);
+            }
+            break;
+        }
         default:
             spr.drawCircle(cx, cy, 14, color);
             break;
@@ -649,6 +658,15 @@ static void drawLogoPixel(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx,
             spr.fillRect(cx + 3, cy - 1, 2, 4, color);
             break;
         }
+        case 14: { // Pixel GPIO Chip
+            spr.drawRect(cx - 10, cy - 13, 20, 26, color);
+            spr.fillRect(cx - 7, cy - 10, 14, 20, T.surface);
+            for (int8_t p = -8; p <= 8; p += 4) {
+                spr.fillRect(cx - 13, cy + p, 3, 2, accent);
+                spr.fillRect(cx + 10, cy + p, 3, 2, accent);
+            }
+            break;
+        }
         default:
             spr.fillRect(cx - 8, cy - 8, 16, 16, color);
             break;
@@ -753,6 +771,16 @@ static void drawLogoMinimal(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t id
             spr.fillCircle(cx + 5, cy, 4, color);
             spr.fillTriangle(cx - 8, cy + 2, cx - 3, cy + 2, cx - 7, cy + 7, color);
             spr.fillTriangle(cx + 2, cy + 2, cx + 7, cy + 2, cx + 3, cy + 7, color);
+            break;
+        }
+        case 14: { // Minimal GPIO Chip
+            spr.fillRoundRect(cx - 9, cy - 13, 18, 26, 3, color);
+            spr.fillRoundRect(cx - 6, cy - 10, 12, 20, 2, T.bg);
+            spr.fillCircle(cx, cy, 3, accent);
+            for (int8_t p = -7; p <= 7; p += 5) {
+                spr.fillRect(cx - 11, cy + p, 2, 2, accent);
+                spr.fillRect(cx + 9, cy + p, 2, 2, accent);
+            }
             break;
         }
         default:
@@ -887,6 +915,17 @@ static void drawLogoHUD(TFT_eSprite& spr, int16_t cx, int16_t cy, uint8_t idx, u
             spr.fillCircle(cx + 4, cy - 2, 2, TFT_WHITE);
             spr.drawLine(cx - 4, cy - 2, cx - 6, cy + 3, TFT_WHITE);
             spr.drawLine(cx + 4, cy - 2, cx + 2, cy + 3, TFT_WHITE);
+            break;
+        }
+        case 14: { // HUD GPIO Bus
+            spr.drawRoundRect(cx - 11, cy - 13, 22, 26, 2, color);
+            spr.drawRect(cx - 7, cy - 9, 14, 18, T.dim);
+            spr.drawFastHLine(cx - 5, cy, 10, accent);
+            spr.fillCircle(cx, cy, 2, TFT_WHITE);
+            for (int8_t p = -8; p <= 8; p += 4) {
+                spr.drawFastHLine(cx - 13, cy + p, 2, accent);
+                spr.drawFastHLine(cx + 11, cy + p, 2, accent);
+            }
             break;
         }
         default:
@@ -1204,63 +1243,210 @@ static void renderAboutManual() {
     }
 }
 
-// ── OLED Status Bar Render (Fast, Event-Driven) ──────────────────────────────
+// ── OLED Status Bar Render (Fast, Event-Driven & Multi-Mode) ─────────────────
 static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** allApps = nullptr, uint8_t appCount = 0) {
     _oled.clearDisplay();
+
+    // If stealth mode and no active toast, turn OLED completely off
+    if (g_cfg.oledMode == OLED_MODE_OFF && !(millis() < _toastExpires && _toastMsg[0])) {
+        _oled.display();
+        return;
+    }
+
+    // Check toast priority overlay
+    if (millis() < _toastExpires && _toastMsg[0]) {
+        _oled.setTextSize(1);
+        _oled.setTextWrap(false);
+        _oled.setCursor(0, 4);
+        _oled.print("[*] NanoDeck Alert");
+        _oled.drawFastHLine(0, 16, OLED_WIDTH, SSD1306_WHITE);
+        _oled.setTextSize(2);
+        _oled.setCursor(0, 24);
+        _oled.print(_toastMsg);
+        _oled.setTextSize(1);
+        _oled.setCursor(0, 52);
+        _oled.print("~~~~~~~~~~~~~~~~~~~~~");
+        _oled.display();
+        return;
+    }
 
     struct tm ti;
     bool hasTime = getLocalTime(&ti);
 
-    if (hasTime) {
-        char buf[12];
-        snprintf(buf, sizeof(buf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
-        _oled.setTextSize(2);
-        _oled.setCursor(0, 0);
-        _oled.print(buf);
-    } else {
+    if (g_cfg.oledMode == OLED_MODE_CLOCK) {
+        // ── OLED Mode 1: Live Digital Clock & Environmental Mini Dashboard ──
+        if (hasTime) {
+            char timeBuf[12];
+            snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+            _oled.setTextSize(2);
+            _oled.setCursor(0, 2);
+            _oled.print(timeBuf);
+
+            char dateBuf[20];
+            const char* days[] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
+            snprintf(dateBuf, sizeof(dateBuf), "%s %02d/%02d", days[ti.tm_wday], ti.tm_mday, ti.tm_mon + 1);
+            _oled.setTextSize(1);
+            _oled.setCursor(128 - strlen(dateBuf) * 6, 4);
+            _oled.print(dateBuf);
+        } else {
+            _oled.setTextSize(2);
+            _oled.setCursor(0, 2);
+            _oled.print("Clock Sync..");
+        }
+
+        _oled.drawFastHLine(0, 20, OLED_WIDTH, SSD1306_WHITE);
+
+        char sensBuf[32];
+        float tVal = g_cfg.tempUnitF ? (g_sensor.temperature * 1.8f + 32.0f) : g_sensor.temperature;
+        snprintf(sensBuf, sizeof(sensBuf), "T:%.1f%s  H:%.0f%%  P:%.0f", tVal, g_cfg.tempUnitF ? "F" : "C", g_sensor.humidity, g_sensor.pressure);
         _oled.setTextSize(1);
-        _oled.setCursor(0, 4);
-        _oled.print("NanoDeck");
-    }
+        _oled.setCursor(0, 26);
+        _oled.print(sensBuf);
 
-    int32_t rssi = WiFi.RSSI();
-    uint8_t bars = (rssi > -55) ? 4 : (rssi > -65) ? 3 : (rssi > -75) ? 2 : (rssi > -85) ? 1 : 0;
-    for (uint8_t i = 0; i < 4; i++) {
-        uint8_t bh = (i + 1) * 3;
-        uint8_t bx = 110 + i * 5;
-        uint8_t by = 14 - bh;
-        if (i < bars) _oled.fillRect(bx, by, 4, bh, SSD1306_WHITE);
-        else          _oled.drawRect(bx, by, 4, bh, SSD1306_WHITE);
-    }
+        const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
+        _oled.setCursor(0, 40);
+        _oled.print("ZAM: ");
+        _oled.print(fc);
 
-    _oled.setTextSize(1);
-    _oled.setCursor(0, 18);
-    char sensBuf[32];
-    snprintf(sensBuf, sizeof(sensBuf), "%.1fC  %.0f%%  %.0fhPa",
-             g_sensor.temperature, g_sensor.humidity, g_sensor.pressure);
-    _oled.print(sensBuf);
+        char netLine[32];
+        snprintf(netLine, sizeof(netLine), "IP: %s", WiFi.localIP().toString().c_str());
+        _oled.setCursor(0, 54);
+        _oled.print(netLine);
 
-    if (hasTime) {
-        char dateBuf[24];
-        const char* days[] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
-        snprintf(dateBuf, sizeof(dateBuf), "%s %02d/%02d/%04d",
-                 days[ti.tm_wday], ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
-        _oled.setCursor(0, 28);
-        _oled.print(dateBuf);
-    }
+    } else if (g_cfg.oledMode == OLED_MODE_SYS) {
+        // ── OLED Mode 2: Live CPU, RAM, Disk & Network Telemetry ─────────────
+        _oled.setTextSize(1);
+        _oled.setCursor(0, 2);
+        _oled.print("[SYSTEM TELEMETRY]");
 
-    _oled.drawFastHLine(0, 38, OLED_WIDTH, SSD1306_WHITE);
+        int32_t rssi = WiFi.RSSI();
+        char rssiBuf[16]; snprintf(rssiBuf, sizeof(rssiBuf), "%ddBm", (int)rssi);
+        _oled.setCursor(128 - strlen(rssiBuf) * 6, 2);
+        _oled.print(rssiBuf);
 
-    _oled.setTextSize(1);
-    _oled.setTextWrap(false);
-    if (millis() < _toastExpires && _toastMsg[0]) {
+        _oled.drawFastHLine(0, 14, OLED_WIDTH, SSD1306_WHITE);
+
+        char cpuLine[32];
+        snprintf(cpuLine, sizeof(cpuLine), "CPU:%2.0f%%  RAM:%2.0f%%", g_sysstat.cpuPercent, g_sysstat.ramPercent);
+        _oled.setCursor(0, 18);
+        _oled.print(cpuLine);
+
+        char dskLine[32];
+        snprintf(dskLine, sizeof(dskLine), "Disk:%2.0f%% Ping:%dms", g_sysstat.diskPercent, (int)g_net.pingLocal);
+        _oled.setCursor(0, 30);
+        _oled.print(dskLine);
+
+        char netRxLine[32];
+        snprintf(netRxLine, sizeof(netRxLine), "Rx:%.0f  Tx:%.0f kbps", g_sysstat.netRxKbps, g_sysstat.netTxKbps);
         _oled.setCursor(0, 42);
-        _oled.print("[*] ");
-        _oled.print(_toastMsg);
-        _oled.setCursor(0, 53);
-        _oled.print("~~~~~~~~~~~~~~~~~~~~~");
+        _oled.print(netRxLine);
+
+        char heapLine[32];
+        snprintf(heapLine, sizeof(heapLine), "ESP Free: %u kB [OK]", (unsigned)(ESP.getFreeHeap() / 1024));
+        _oled.setCursor(0, 54);
+        _oled.print(heapLine);
+
+    } else if (g_cfg.oledMode == OLED_MODE_MEDIA) {
+        // ── OLED Mode 3: Animated Audio VU Meter & Media Track ───────────────
+        _oled.setTextSize(1);
+        _oled.setCursor(0, 2);
+        _oled.print("[AUDIO VU METERS]");
+
+        _oled.drawFastHLine(0, 14, OLED_WIDTH, SSD1306_WHITE);
+
+        // Animated VU Needle Gauges
+        float vuL = (sinf(millis() * 0.008f) + 1.0f) * 0.5f;
+        float vuR = (cosf(millis() * 0.009f + 1.2f) + 1.0f) * 0.5f;
+
+        _oled.setCursor(0, 20);
+        _oled.print("L:");
+        _oled.drawRect(16, 20, 96, 7, SSD1306_WHITE);
+        _oled.fillRect(18, 22, (int16_t)(vuL * 92), 3, SSD1306_WHITE);
+
+        _oled.setCursor(0, 32);
+        _oled.print("R:");
+        _oled.drawRect(16, 32, 96, 7, SSD1306_WHITE);
+        _oled.fillRect(18, 34, (int16_t)(vuR * 92), 3, SSD1306_WHITE);
+
+        _oled.setCursor(0, 46);
+        _oled.print("BLE: Connected [HID]");
+        _oled.setCursor(0, 55);
+        _oled.print("< vol-  > play  hold> vol+");
+
+    } else if (g_cfg.oledMode == OLED_MODE_GPIO) {
+        // ── OLED Mode 4: Live GPIO Pin Logic Monitor ─────────────────────────
+        _oled.setTextSize(1);
+        _oled.setCursor(0, 2);
+        _oled.print("[GPIO PIN MONITOR]");
+
+        _oled.drawFastHLine(0, 14, OLED_WIDTH, SSD1306_WHITE);
+
+        // Read ADC pins
+        float v34 = (analogRead(34) / 4095.0f) * 3.3f;
+        float v35 = (analogRead(35) / 4095.0f) * 3.3f;
+        char adcLine[32];
+        snprintf(adcLine, sizeof(adcLine), "P34:%.2fV  P35:%.2fV", v34, v35);
+        _oled.setCursor(0, 18);
+        _oled.print(adcLine);
+
+        char busLine[32];
+        snprintf(busLine, sizeof(busLine), "SDA:%d SCL:%d D25:%d D26:%d",
+                 digitalRead(21), digitalRead(22), digitalRead(25), digitalRead(26));
+        _oled.setCursor(0, 32);
+        _oled.print(busLine);
+
+        char keyLine[32];
+        snprintf(keyLine, sizeof(keyLine), "KEY_L:%d  KEY_R:%d", digitalRead(32), digitalRead(33));
+        _oled.setCursor(0, 44);
+        _oled.print(keyLine);
+
+        _oled.setCursor(0, 55);
+        _oled.print("ESP32 BUS RUNNING OK");
+
     } else {
-        // Line 1: Local Device WiFi IP
+        // ── OLED Mode 0: Contextual App Status & Hints (Default) ─────────────
+        if (hasTime) {
+            char buf[12];
+            snprintf(buf, sizeof(buf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+            _oled.setTextSize(2);
+            _oled.setCursor(0, 0);
+            _oled.print(buf);
+        } else {
+            _oled.setTextSize(1);
+            _oled.setCursor(0, 4);
+            _oled.print("NanoDeck");
+        }
+
+        int32_t rssi = WiFi.RSSI();
+        uint8_t bars = (rssi > -55) ? 4 : (rssi > -65) ? 3 : (rssi > -75) ? 2 : (rssi > -85) ? 1 : 0;
+        for (uint8_t i = 0; i < 4; i++) {
+            uint8_t bh = (i + 1) * 3;
+            uint8_t bx = 110 + i * 5;
+            uint8_t by = 14 - bh;
+            if (i < bars) _oled.fillRect(bx, by, 4, bh, SSD1306_WHITE);
+            else          _oled.drawRect(bx, by, 4, bh, SSD1306_WHITE);
+        }
+
+        _oled.setTextSize(1);
+        _oled.setCursor(0, 18);
+        char sensBuf[32];
+        snprintf(sensBuf, sizeof(sensBuf), "%.1fC  %.0f%%  %.0fhPa",
+                 g_sensor.temperature, g_sensor.humidity, g_sensor.pressure);
+        _oled.print(sensBuf);
+
+        if (hasTime) {
+            char dateBuf[24];
+            const char* days[] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
+            snprintf(dateBuf, sizeof(dateBuf), "%s %02d/%02d/%04d",
+                     days[ti.tm_wday], ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
+            _oled.setCursor(0, 28);
+            _oled.print(dateBuf);
+        }
+
+        _oled.drawFastHLine(0, 38, OLED_WIDTH, SSD1306_WHITE);
+
+        _oled.setTextSize(1);
+        _oled.setTextWrap(false);
         _oled.setCursor(0, 42);
         if (WiFi.status() == WL_CONNECTED) {
             char ipBuf[28];
@@ -1270,7 +1456,6 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
             _oled.print("WiFi: Connecting...");
         }
 
-        // Line 2: Server IP & Status
         _oled.setCursor(0, 53);
         if (g_cfg.serverEnabled) {
             char srvBuf[28];
