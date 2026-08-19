@@ -8,13 +8,31 @@
 // ══════════════════════════════════════════════════════════════════════════════
 // AppClock
 // ══════════════════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════════════════
+// AppClock
+// ══════════════════════════════════════════════════════════════════════════════
+static const char* FACE_NAMES[] = { "Modern", "Analog", "Terminal", "Dashboard", "Matrix" };
+
+void AppClock::onButtonLeft(bool isHold) {
+    if (isHold) _face = (_face + FACE_COUNT - 1) % FACE_COUNT;
+    else        _face = (_face + 1) % FACE_COUNT;
+    char msg[32];
+    snprintf(msg, sizeof(msg), "Face: %s", FACE_NAMES[_face]);
+    DisplayManager::showToast(msg, 1800);
+}
+
 void AppClock::onButtonRight(bool isLong) {
-    _face = (_face + 1) % 2;
+    _face = (_face + 1) % FACE_COUNT;
+    char msg[32];
+    snprintf(msg, sizeof(msg), "Face: %s", FACE_NAMES[_face]);
+    DisplayManager::showToast(msg, 1800);
 }
 
 void AppClock::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-    DisplayManager::drawHeader("Clock");
+    char hdr[32];
+    snprintf(hdr, sizeof(hdr), "Clock - %s", FACE_NAMES[_face]);
+    DisplayManager::drawHeader(hdr);
 
     struct tm ti;
     if (!getLocalTime(&ti)) {
@@ -25,55 +43,207 @@ void AppClock::renderTFT(TFT_eSprite& spr) {
     }
 
     if (_face == 0) {
-        // Digital Face
+        // ── Face 0: Modern Cyber Digital ─────────────────────────────────────
         char timeBuf[10];
         snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d", ti.tm_hour, ti.tm_min);
         spr.setTextSize(3);
         spr.setTextColor(T.primary);
-        spr.drawString(timeBuf, (TFT_W - 5 * 18) / 2, 36);
+        spr.drawString(timeBuf, (TFT_W - 5 * 18) / 2, 32);
 
         char secBuf[6];
         snprintf(secBuf, sizeof(secBuf), ":%02d", ti.tm_sec);
         spr.setTextSize(2);
         spr.setTextColor(T.secondary);
-        spr.drawString(secBuf, (TFT_W - 5 * 18) / 2 + 5 * 18 + 2, 42);
+        spr.drawString(secBuf, (TFT_W - 5 * 18) / 2 + 5 * 18 + 2, 38);
 
         // Seconds Progress Bar
-        DisplayManager::drawProgressBar(8, 72, TFT_W - 16, 6, ti.tm_sec / 59.0f, T.primary);
+        DisplayManager::drawProgressBar(8, 66, TFT_W - 16, 6, ti.tm_sec / 59.0f, T.primary);
 
-        // Full Date
+        // Full Date Card
+        DisplayManager::drawCard(6, 78, TFT_W - 12, 36, nullptr);
         char dateBuf[24];
         const char* days[] = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
         snprintf(dateBuf, sizeof(dateBuf), "%s", days[ti.tm_wday]);
         spr.setTextSize(1);
         spr.setTextColor(T.text);
-        spr.drawString(dateBuf, (TFT_W - strlen(dateBuf) * 6) / 2, 90);
+        spr.drawString(dateBuf, (TFT_W - strlen(dateBuf) * 6) / 2, 84);
 
-        char dmy[20];
+        char dmy[24];
         snprintf(dmy, sizeof(dmy), "%02d / %02d / %04d", ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
         spr.setTextColor(T.dim);
-        spr.drawString(dmy, (TFT_W - strlen(dmy) * 6) / 2, 104);
-    } else {
-        // Retro LCD Face
-        spr.fillRoundRect(8, 30, TFT_W - 16, 50, 4, T.surface);
-        spr.drawRoundRect(8, 30, TFT_W - 16, 50, 4, T.secondary);
+        spr.drawString(dmy, (TFT_W - strlen(dmy) * 6) / 2, 98);
 
+        // Live Sensor Pill
+        char sens[32];
+        snprintf(sens, sizeof(sens), "%.1f C  |  %.0f%% RH", g_sensor.temperature, g_sensor.humidity);
+        spr.fillRoundRect(6, 120, TFT_W - 12, 18, 3, T.surface);
+        spr.drawRoundRect(6, 120, TFT_W - 12, 18, 3, T.secondary);
+        spr.setTextColor(T.secondary);
+        spr.drawString(sens, (TFT_W - strlen(sens) * 6) / 2, 125);
+
+    } else if (_face == 1) {
+        // ── Face 1: Precision Analog Dial ────────────────────────────────────
+        const int16_t cx = TFT_W / 2, cy = 84, r = 44;
+
+        spr.fillCircle(cx, cy, r, T.surface);
+        spr.drawCircle(cx, cy, r, T.secondary);
+
+        // 12 Hour Ticks
+        for (int i = 0; i < 12; i++) {
+            float a = i * 30.0f * 0.0174532925f;
+            int16_t x1 = cx + (int16_t)((r - 5) * sin(a));
+            int16_t y1 = cy - (int16_t)((r - 5) * cos(a));
+            int16_t x2 = cx + (int16_t)(r * sin(a));
+            int16_t y2 = cy - (int16_t)(r * cos(a));
+            spr.drawLine(x1, y1, x2, y2, (i % 3 == 0) ? T.primary : T.dim);
+        }
+
+        // Hour Hand
+        float ha = ((ti.tm_hour % 12) + ti.tm_min / 60.0f) * 30.0f * 0.0174532925f;
+        int16_t hx = cx + (int16_t)(22 * sin(ha));
+        int16_t hy = cy - (int16_t)(22 * cos(ha));
+        spr.drawLine(cx, cy, hx, hy, T.primary);
+        spr.drawLine(cx + 1, cy, hx + 1, hy, T.primary);
+
+        // Minute Hand
+        float ma = (ti.tm_min + ti.tm_sec / 60.0f) * 6.0f * 0.0174532925f;
+        int16_t mx = cx + (int16_t)(34 * sin(ma));
+        int16_t my = cy - (int16_t)(34 * cos(ma));
+        spr.drawLine(cx, cy, mx, my, T.text);
+
+        // Second Hand
+        float sa = ti.tm_sec * 6.0f * 0.0174532925f;
+        int16_t sx = cx + (int16_t)(38 * sin(sa));
+        int16_t sy = cy - (int16_t)(38 * cos(sa));
+        spr.drawLine(cx, cy, sx, sy, T.accent);
+
+        // Center Pin
+        spr.fillCircle(cx, cy, 3, T.primary);
+
+        // Bottom Date Box
+        char date[16];
+        snprintf(date, sizeof(date), "%02d/%02d", ti.tm_mday, ti.tm_mon + 1);
+        spr.setTextSize(1);
+        spr.setTextColor(T.dim);
+        spr.drawString(date, (TFT_W - strlen(date) * 6) / 2, 136);
+
+    } else if (_face == 2) {
+        // ── Face 2: Retro Terminal LCD / Unix ────────────────────────────────
+        spr.fillRoundRect(6, 24, TFT_W - 12, 114, 4, T.surface);
+        spr.drawRoundRect(6, 24, TFT_W - 12, 114, 4, T.secondary);
+
+        spr.setTextSize(1);
+        spr.setTextColor(T.dim);
+        spr.drawString("> SYSTEM CLOCK", 12, 32);
+
+        // Digital readout in terminal
         char buf[12];
         snprintf(buf, sizeof(buf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
         spr.setTextSize(2);
         spr.setTextColor(T.primary);
-        spr.drawString(buf, 16, 46);
+        spr.drawString(buf, 14, 46);
+
+        spr.setTextSize(1);
+        spr.setTextColor(T.text);
+        char dateBuf[28];
+        snprintf(dateBuf, sizeof(dateBuf), "> DATE: %04d-%02d-%02d", ti.tm_year + 1900, ti.tm_mon + 1, ti.tm_mday);
+        spr.drawString(dateBuf, 12, 70);
+
+        char doy[24];
+        snprintf(doy, sizeof(doy), "> DOY:  #%03d/365", ti.tm_yday + 1);
+        spr.setTextColor(T.secondary);
+        spr.drawString(doy, 12, 84);
+
+        char up[24];
+        uint32_t secUp = millis() / 1000;
+        snprintf(up, sizeof(up), "> UP:   %uh %um", (unsigned)(secUp / 3600), (unsigned)((secUp % 3600) / 60));
+        spr.setTextColor(T.text);
+        spr.drawString(up, 12, 98);
+
+        char heap[24];
+        snprintf(heap, sizeof(heap), "> HEAP: %u kB", (unsigned)(ESP.getFreeHeap() / 1024));
+        spr.setTextColor(T.dim);
+        spr.drawString(heap, 12, 112);
+
+    } else if (_face == 3) {
+        // ── Face 3: Smart Dashboard Face ─────────────────────────────────────
+        // Top Clock Card
+        DisplayManager::drawCard(4, 22, TFT_W - 8, 38, nullptr);
+        char timeBuf[12];
+        snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+        spr.setTextSize(2);
+        spr.setTextColor(T.primary);
+        spr.drawString(timeBuf, (TFT_W - strlen(timeBuf) * 12) / 2, 28);
 
         char dateBuf[20];
-        snprintf(dateBuf, sizeof(dateBuf), "DATE: %02d.%02d.%04d", ti.tm_mday, ti.tm_mon + 1, ti.tm_year + 1900);
+        const char* days[] = {"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};
+        snprintf(dateBuf, sizeof(dateBuf), "%s %02d/%02d", days[ti.tm_wday], ti.tm_mday, ti.tm_mon + 1);
         spr.setTextSize(1);
         spr.setTextColor(T.dim);
-        spr.drawString(dateBuf, 16, 92);
+        spr.drawString(dateBuf, (TFT_W - strlen(dateBuf) * 6) / 2, 46);
+
+        // Middle Dual Sensors Cards
+        int16_t cardW = (TFT_W - 12) / 2;
+        DisplayManager::drawCard(4, 64, cardW, 40, "Temp");
+        char tstr[12]; snprintf(tstr, sizeof(tstr), "%.1f C", g_sensor.temperature);
+        spr.setTextColor(T.primary);
+        spr.drawString(tstr, 8, 76);
+        DisplayManager::drawProgressBar(8, 88, cardW - 8, 5, constrain(g_sensor.temperature / 45.0f, 0.0f, 1.0f), T.primary);
+
+        DisplayManager::drawCard(8 + cardW, 64, cardW, 40, "Humidity");
+        char hstr[12]; snprintf(hstr, sizeof(hstr), "%.0f%%", g_sensor.humidity);
+        spr.setTextColor(T.secondary);
+        spr.drawString(hstr, 12 + cardW, 76);
+        DisplayManager::drawProgressBar(12 + cardW, 88, cardW - 8, 5, constrain(g_sensor.humidity / 100.0f, 0.0f, 1.0f), T.secondary);
+
+        // Bottom Forecast Card
+        DisplayManager::drawCard(4, 108, TFT_W - 8, 34, "Forecast");
+        const char* fc = SensorManager::getForecastLabel(g_sensor.zambretti);
+        DisplayManager::drawScrollingText(fc, 8, 122, TFT_W - 16, T.accent, 1);
+
+    } else if (_face == 4) {
+        // ── Face 4: Binary Matrix Cyber Clock ────────────────────────────────
+        DisplayManager::drawCard(4, 22, TFT_W - 8, 64, "Binary Matrix");
+
+        auto drawBinaryRow = [&](uint8_t val, uint8_t bits, int16_t y, uint16_t col) {
+            int16_t startX = TFT_W - 18 - bits * 14;
+            for (int8_t b = bits - 1; b >= 0; b--) {
+                bool on = (val >> b) & 1;
+                int16_t bx = startX + (bits - 1 - b) * 14;
+                if (on) spr.fillCircle(bx, y, 4, col);
+                else    spr.drawCircle(bx, y, 4, T.dim);
+            }
+        };
+
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);   spr.drawString("H", 12, 34);
+        drawBinaryRow(ti.tm_hour, 5, 38, T.primary);
+
+        spr.setTextColor(T.secondary); spr.drawString("M", 12, 50);
+        drawBinaryRow(ti.tm_min,  6, 54, T.secondary);
+
+        spr.setTextColor(T.accent);    spr.drawString("S", 12, 66);
+        drawBinaryRow(ti.tm_sec,  6, 70, T.accent);
+
+        // Digital Time Below
+        char timeBuf[12];
+        snprintf(timeBuf, sizeof(timeBuf), "%02d:%02d:%02d", ti.tm_hour, ti.tm_min, ti.tm_sec);
+        spr.setTextSize(2);
+        spr.setTextColor(T.primary);
+        spr.drawString(timeBuf, (TFT_W - strlen(timeBuf) * 12) / 2, 94);
+
+        char sub[28];
+        snprintf(sub, sizeof(sub), "WiFi: %d dBm | %s", (int)WiFi.RSSI(), WiFi.localIP().toString().c_str());
+        spr.setTextSize(1);
+        spr.setTextColor(T.dim);
+        DisplayManager::drawScrollingText(sub, 6, 122, TFT_W - 12, T.secondary, 1);
     }
 
-    spr.setTextColor(T.dim);
-    spr.setTextSize(1);
-    spr.drawString("> toggle face", 4, TFT_H - 10);
+    // Page indicator dots at bottom
+    for (uint8_t i = 0; i < FACE_COUNT; i++) {
+        uint16_t c = (i == _face) ? T.primary : T.dim;
+        spr.fillCircle(TFT_W / 2 - (FACE_COUNT * 8) / 2 + i * 8 + 4, TFT_H - 8, 2, c);
+    }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

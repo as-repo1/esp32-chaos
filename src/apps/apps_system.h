@@ -4,13 +4,15 @@
 
 // ── AppClock ─────────────────────────────────────────────────────────────────
 class AppClock : public AppBase {
-    uint8_t _face = 0; // 0=digital, 1=retro
+    uint8_t _face = 0; // 0=Modern, 1=Analog, 2=Retro Terminal, 3=Dashboard, 4=Matrix Cyber
+    static constexpr uint8_t FACE_COUNT = 5;
 public:
+    void onButtonLeft(bool isHold) override;
     void onButtonRight(bool isLong) override;
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Clock"; }
     const char* getIconChar() override { return "C"; }
-    const char* getOledHint() override { return "> change face"; }
+    const char* getOledHint() override { return "< prev face  > next face"; }
 };
 
 // ── AppWeather ───────────────────────────────────────────────────────────────
