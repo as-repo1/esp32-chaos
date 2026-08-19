@@ -39,8 +39,35 @@ if HAS_PSUTIL:
     _last_net_bytes = (net_io.bytes_recv, net_io.bytes_sent)
 
 
+REMOTE_HOST = os.environ.get("REMOTE_DOCKER_HOST", "192.168.1.12")
+REMOTE_USER = os.environ.get("REMOTE_DOCKER_USER", "as")
+
+
 def get_docker_containers():
-    """Query live docker containers via `docker ps -a` or fallback mock."""
+    """Query live docker containers via remote SSH (192.168.1.12) or local docker."""
+    # 1. Try remote Docker server (192.168.1.12)
+    if REMOTE_HOST:
+        try:
+            cmd = [
+                "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=2",
+                f"{REMOTE_USER}@{REMOTE_HOST}",
+                "sudo docker ps -a --format '{{.Names}}\t{{.Status}}\t{{.State}}'"
+            ]
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=3)
+            if res.returncode == 0 and res.stdout.strip():
+                containers = []
+                for line in res.stdout.strip().split("\n"):
+                    parts = line.split("\t")
+                    if len(parts) >= 3:
+                        name, status_str, state = parts[0].strip(), parts[1].strip(), parts[2].strip()
+                        clean_status = "running" if state.lower() == "running" else "stopped"
+                        containers.append({"name": name, "status": clean_status})
+                if containers:
+                    return containers[:8]
+        except Exception:
+            pass
+
+    # 2. Try local Docker engine
     if shutil.which("docker"):
         try:
             cmd = ["docker", "ps", "-a", "--format", "{{.Names}}\t{{.Status}}\t{{.State}}"]
@@ -50,27 +77,41 @@ def get_docker_containers():
                 for line in res.stdout.strip().split("\n"):
                     parts = line.split("\t")
                     if len(parts) >= 3:
-                        name, status_str, state = parts[0], parts[1], parts[2]
-                        # Clean up status (e.g. "Up 2 hours", "Exited (0)")
+                        name, status_str, state = parts[0].strip(), parts[1].strip(), parts[2].strip()
                         clean_status = "running" if state.lower() == "running" else "stopped"
                         containers.append({"name": name, "status": clean_status})
                 if containers:
                     return containers[:8]
-        except Exception as e:
+        except Exception:
             pass
 
-    # Fallback simulated containers if Docker daemon isn't running
+    # 3. Fallback mock containers
     return [
-        {"name": "nginx_web", "status": "running"},
-        {"name": "redis_cache", "status": "running"},
-        {"name": "postgres_db", "status": "running"},
-        {"name": "node_api", "status": "running"},
-        {"name": "mosquitto", "status": "stopped"},
+        {"name": "portainer", "status": "running"},
+        {"name": "filebrowser", "status": "running"},
+        {"name": "navidrome", "status": "running"},
+        {"name": "kiwix", "status": "running"},
+        {"name": "node-exporter", "status": "running"},
     ]
 
 
 def restart_docker_container(name):
-    """Restart docker container by name."""
+    """Restart docker container by name on remote server (192.168.1.12) or locally."""
+    # Try remote restart first
+    if REMOTE_HOST:
+        try:
+            cmd = [
+                "ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=3",
+                f"{REMOTE_USER}@{REMOTE_HOST}",
+                f"sudo docker restart {name}"
+            ]
+            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=8)
+            if res.returncode == 0:
+                return True
+        except Exception:
+            pass
+
+    # Try local restart
     if shutil.which("docker"):
         try:
             cmd = ["docker", "restart", name]
