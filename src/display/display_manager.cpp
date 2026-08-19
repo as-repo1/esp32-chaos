@@ -884,6 +884,12 @@ void onAboutManualButton(const ButtonEvent& ev) {
     }
 }
 
+void setDrawerSelection(uint8_t sel) {
+    _drawerSel = sel;
+    _carouselAnimX = _drawerSel * 86.0f;
+    _oledNeedsRedraw = true;
+}
+
 void resetDrawer() {
     _drawerSel = 0;
     _drawerScrollY = 0;

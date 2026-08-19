@@ -32,6 +32,7 @@ namespace DisplayManager {
     int8_t onDrawerButton(const ButtonEvent& ev, uint8_t appCount);
     int8_t onQuickSettingsButton(const ButtonEvent& ev); // returns 1 if About clicked
     void onAboutManualButton(const ButtonEvent& ev);
+    void setDrawerSelection(uint8_t sel);
     void resetDrawer();
     void resetAboutManual();
 }

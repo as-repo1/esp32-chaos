@@ -133,18 +133,25 @@ static void taskDisplay(void* /*param*/) {
             if (ev.type == ButtonEvent::BOTH) {
                 if (g_navState == NavState::ABOUT_MANUAL) {
                     navigateTo(NavState::QUICK_SETTINGS);
-                } else if (g_navState != NavState::QUICK_SETTINGS) {
-                    navigateTo(NavState::QUICK_SETTINGS);
-                } else {
+                } else if (g_navState == NavState::IN_APP) {
+                    DisplayManager::setDrawerSelection(g_currentApp);
+                    navigateTo(NavState::DRAWER);
+                } else if (g_navState == NavState::DRAWER) {
                     navigateTo(NavState::HOME);
+                } else if (g_navState == NavState::QUICK_SETTINGS) {
+                    navigateTo(NavState::HOME);
+                } else {
+                    navigateTo(NavState::QUICK_SETTINGS);
                 }
                 continue;
             }
 
             // Global: Right Long-Hold = App Drawer toggle
             if (ev.type == ButtonEvent::RIGHT_LONG) {
-                if (g_navState != NavState::DRAWER) {
-                    DisplayManager::resetDrawer();
+                if (g_navState == NavState::IN_APP) {
+                    DisplayManager::setDrawerSelection(g_currentApp);
+                    navigateTo(NavState::DRAWER);
+                } else if (g_navState != NavState::DRAWER) {
                     navigateTo(NavState::DRAWER);
                 } else {
                     navigateTo(NavState::HOME);
