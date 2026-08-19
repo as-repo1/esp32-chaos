@@ -511,7 +511,11 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp) {
 
     _oled.setCursor(0, 42);
     if (millis() < _toastExpires && _toastMsg[0]) {
+        _oled.setTextSize(1);
+        _oled.print("[*] ");
         _oled.print(_toastMsg);
+        _oled.setCursor(0, 53);
+        _oled.print("~~~~~~~~~~~~~~~~~~~~~");
     } else if (state == NavState::IN_APP && activeApp) {
         _oled.print(activeApp->getOledHint());
         activeApp->renderOLED(_oled);
@@ -556,17 +560,7 @@ void renderFrame(NavState state, AppBase* activeApp, int8_t currentAppIdx, AppBa
             break;
     }
 
-    if (millis() < _toastExpires && _toastMsg[0]) {
-        int16_t tw = strlen(_toastMsg) * 6 + 16;
-        if (tw > TFT_W - 8) tw = TFT_W - 8;
-        int16_t tx = (TFT_W - tw) / 2;
-        _spr.fillRoundRect(tx, TFT_H - 24, tw, 20, 4, T.primary);
-        _spr.drawRoundRect(tx, TFT_H - 24, tw, 20, 4, T.secondary);
-        _spr.setTextColor(T.bg);
-        _spr.setTextSize(1);
-        _spr.drawString(_toastMsg, tx + 8, TFT_H - 18);
-    }
-
+    // TFT display remains clean and distraction-free (messages shown on OLED only)
     _spr.pushSprite(0, 0);
 
     struct tm ti;
