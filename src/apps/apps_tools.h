@@ -26,7 +26,7 @@ public:
     const char* getIconChar() override { return "M"; }
     const char* getCategory() override { return "Tools"; }
     const char* getDesc() override { return "Bluetooth Media Remote"; }
-    const char* getOledHint() override { return "< next  hold< prev  > play"; }
+    const char* getOledHint() override { return "< prev  > play  hold< nxt  hold> vol+"; }
 };
 
 // ── AppMacros ────────────────────────────────────────────────────────────────

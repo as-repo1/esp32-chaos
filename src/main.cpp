@@ -147,11 +147,10 @@ static void taskDisplay(void* /*param*/) {
                 continue;
             }
 
-            // Global: Right Long-Hold = App Drawer toggle
+            // Global: Right Long-Hold = In-App action (e.g. Vol+) or App Drawer toggle
             if (ev.type == ButtonEvent::RIGHT_LONG) {
                 if (g_navState == NavState::IN_APP) {
-                    DisplayManager::setDrawerSelection(g_currentApp);
-                    navigateTo(NavState::DRAWER);
+                    g_apps[g_currentApp]->onButtonRight(true);
                 } else if (g_navState != NavState::DRAWER) {
                     navigateTo(NavState::DRAWER);
                 } else {
