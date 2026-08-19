@@ -1253,8 +1253,11 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
         return;
     }
 
-    // Check toast priority overlay
-    if (millis() < _toastExpires && _toastMsg[0]) {
+    // Check toast priority overlay — suppress entirely when user is in Settings or Quick-Settings
+    // so that changing OLED mode / theme doesn't show a confusing overlay notification
+    bool inSettings = (state == NavState::QUICK_SETTINGS) ||
+                      (activeApp && (strcmp(activeApp->getTitle(), "Settings") == 0));
+    if (millis() < _toastExpires && _toastMsg[0] && !inSettings) {
         _oled.setTextSize(1);
         _oled.setTextWrap(false);
         _oled.setCursor(0, 4);

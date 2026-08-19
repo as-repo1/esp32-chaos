@@ -82,9 +82,9 @@ public:
 // ── AppGPIO ──────────────────────────────────────────────────────────────────
 class AppGPIO : public AppBase {
 public:
-    enum Mode : uint8_t { LOGIC_MATRIX, ADC_VOLTMETER, PIN_MAP, MODE_COUNT };
+    enum Mode : uint8_t { ANALOG_PINS, DIGITAL_BUS, ADC_OSCILLOSCOPE, PINOUT_MAP, MODE_COUNT };
 private:
-    Mode    _mode = LOGIC_MATRIX;
+    Mode    _mode = ANALOG_PINS;
     uint8_t _adcPinIdx = 0; // 0=GPIO34, 1=GPIO35, 2=GPIO36(VP), 3=GPIO39(VN)
     float   _adcHistory[64] = {0};
     uint8_t _histIdx = 0;
@@ -92,10 +92,11 @@ public:
     void onButtonLeft(bool isHold) override;
     void onButtonRight(bool isLong) override;
     void renderTFT(TFT_eSprite& spr) override;
-    const char* getTitle() override { return "GPIO Pins"; }
+    const char* getTitle() override { return "GPIO Analyzer"; }
     const char* getIconChar() override { return "G"; }
     const char* getCategory() override { return "Tools"; }
-    const char* getDesc() override { return "Live Logic & ADC Telemetry"; }
+    const char* getDesc() override { return "Live Logic & ADC Voltmeter"; }
     const char* getOledHint() override { return "< mode  > probe pin"; }
 };
+
 

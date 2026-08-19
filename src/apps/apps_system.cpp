@@ -1425,34 +1425,26 @@ void AppSettings::onButtonRight(bool isLong) {
             g_cfg.theme = (ThemeId)next;
             g_activeTheme = g_cfg.theme;
             StorageManager::saveConfig(g_cfg);
-            DisplayManager::showToast(THEMES[next].name);
         } else if (_sel == 1) {
             // 1: Brightness
             g_cfg.brightness = (g_cfg.brightness + 64 > 255) ? 64 : g_cfg.brightness + 64;
             DisplayManager::setBrightness(g_cfg.brightness);
             StorageManager::saveConfig(g_cfg);
-            char msg[24]; snprintf(msg, sizeof(msg), "Light: %d%%", (int)(g_cfg.brightness * 100 / 255));
-            DisplayManager::showToast(msg);
         } else if (_sel == 2) {
             // 2: Icon Style
             uint8_t next = ((uint8_t)g_cfg.iconStyle + 1) % ICON_STYLE_COUNT;
             g_cfg.iconStyle = (IconStyle)next;
             StorageManager::saveConfig(g_cfg);
-            char msg[28]; snprintf(msg, sizeof(msg), "Icon: %s", ICON_STYLE_NAMES[next]);
-            DisplayManager::showToast(msg);
         } else if (_sel == 3) {
             // 3: OLED Mode
             uint8_t next = ((uint8_t)g_cfg.oledMode + 1) % OLED_MODE_COUNT;
             g_cfg.oledMode = (OledMode)next;
             StorageManager::saveConfig(g_cfg);
-            char msg[28]; snprintf(msg, sizeof(msg), "OLED: %s", OLED_MODE_NAMES[next]);
-            DisplayManager::showToast(msg);
             DisplayManager::requestOledUpdate();
         } else if (_sel == 4) {
             // 4: Temperature Unit (°C / °F)
             g_cfg.tempUnitF = !g_cfg.tempUnitF;
             StorageManager::saveConfig(g_cfg);
-            DisplayManager::showToast(g_cfg.tempUnitF ? "Unit: Fahrenheit" : "Unit: Celsius");
         } else if (_sel == 5) {
             // 5: Auto-Dim Inactivity Timer (60s -> 120s -> 300s -> 0/OFF)
             if (g_cfg.autoDimSec == 60)       g_cfg.autoDimSec = 120;
@@ -1460,15 +1452,10 @@ void AppSettings::onButtonRight(bool isLong) {
             else if (g_cfg.autoDimSec == 300) g_cfg.autoDimSec = 0;
             else                              g_cfg.autoDimSec = 60;
             StorageManager::saveConfig(g_cfg);
-            char msg[24];
-            if (g_cfg.autoDimSec == 0) snprintf(msg, sizeof(msg), "Auto-Dim: OFF");
-            else snprintf(msg, sizeof(msg), "Auto-Dim: %dm", (int)(g_cfg.autoDimSec / 60));
-            DisplayManager::showToast(msg);
         } else if (_sel == 6) {
             // 6: Clock Format (24h / 12h)
             g_cfg.clock12h = !g_cfg.clock12h;
             StorageManager::saveConfig(g_cfg);
-            DisplayManager::showToast(g_cfg.clock12h ? "Clock: 12h AM/PM" : "Clock: 24h Military");
         } else if (_sel == 7) {
             // 7: Pomodoro Presets
             g_cfg.pomPreset = (g_cfg.pomPreset + 1) % 3;
@@ -1476,13 +1463,10 @@ void AppSettings::onButtonRight(bool isLong) {
             else if (g_cfg.pomPreset == 1) { g_cfg.pomWorkMin = 50; g_cfg.pomBreakMin = 10; }
             else                           { g_cfg.pomWorkMin = 15; g_cfg.pomBreakMin = 3; }
             StorageManager::saveConfig(g_cfg);
-            char msg[28]; snprintf(msg, sizeof(msg), "Pomo: %s", POMO_PRESET_NAMES[g_cfg.pomPreset]);
-            DisplayManager::showToast(msg);
         } else if (_sel == 8) {
             // 8: Local Server Toggle
             g_cfg.serverEnabled = !g_cfg.serverEnabled;
             StorageManager::saveConfig(g_cfg);
-            DisplayManager::showToast(g_cfg.serverEnabled ? "Server: ON" : "Server: OFF");
         } else if (_sel == 9) {
             // 9: Menu Apps Visibility Editor
             _mode = 1;
@@ -1494,13 +1478,11 @@ void AppSettings::onButtonRight(bool isLong) {
             // Exit back to Main Settings
             _mode = 0;
             StorageManager::saveConfig(g_cfg);
-            DisplayManager::showToast("Menu Apps Saved!");
             return;
         }
 
         if (_appSel == 5) {
             // Settings app is locked ON so user is never locked out
-            DisplayManager::showToast("Settings always ON");
             return;
         }
 
@@ -1509,11 +1491,6 @@ void AppSettings::onButtonRight(bool isLong) {
         // Ensure Settings (bit 5) remains ON
         g_cfg.appVisibleMask |= (1 << 5);
         StorageManager::saveConfig(g_cfg);
-
-        bool isVis = (g_cfg.appVisibleMask & (1 << _appSel)) != 0;
-        char msg[32];
-        snprintf(msg, sizeof(msg), "%s: %s", ALL_APP_NAMES[_appSel], isVis ? "SHOWN" : "HIDDEN");
-        DisplayManager::showToast(msg);
     }
 }
 

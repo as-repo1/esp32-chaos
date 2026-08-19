@@ -2,7 +2,7 @@
 """
 NanoDeck Companion Server Daemon
 =================================
-Runs on your local PC or home server (default port: 8080).
+Runs on your local PC or home server (default port: 9090).
 Provides real-time telemetry for NanoDeck:
   - Docker container monitoring & restart (/api/docker)
   - System CPU/RAM/Disk/Network stats (/api/sysstat)
@@ -10,7 +10,7 @@ Provides real-time telemetry for NanoDeck:
   - Network ping latency (/api/ping)
 
 Usage:
-  python3 companion_server.py [--port 8080] [--host 0.0.0.0]
+  python3 companion_server.py [--port 9090] [--host 0.0.0.0]
 """
 
 import os
@@ -22,7 +22,7 @@ import subprocess
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import urllib.parse
 
-PORT = 8080
+PORT = 9090
 HOST = "0.0.0.0"
 
 # Optional psutil support for rich system metrics

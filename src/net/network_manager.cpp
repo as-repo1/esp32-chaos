@@ -6,9 +6,11 @@
 #include <SPIFFS.h>
 #include <Update.h>
 #include <ArduinoOTA.h>
+#include "index_html_gz.h"
 #include "../storage/storage_manager.h"
 #include "../sensors/sensor_manager.h"
 #include "../display/display_manager.h"
+#include "ble_media.h"
 
 static AsyncWebServer _server(80);
 static AsyncWebSocket _ws("/ws");
@@ -17,8 +19,49 @@ static bool           _connected = false;
 namespace NetworkManager {
 
 static void registerWebRoutes() {
-    // Static Web Dashboard files
-    _server.serveStatic("/", SPIFFS, "/www/").setDefaultFile("index.html");
+    // Web Dashboard: Root and index.html served from PROGMEM with gzip compression
+    _server.on("/", HTTP_GET, [](AsyncWebServerRequest* req) {
+        AsyncWebServerResponse *res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
+        res->addHeader("Content-Encoding", "gzip");
+        req->send(res);
+    });
+
+    _server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest* req) {
+        AsyncWebServerResponse *res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
+        res->addHeader("Content-Encoding", "gzip");
+        req->send(res);
+    });
+
+    // REST: POST /api/control?action=...
+    _server.on("/api/control", HTTP_POST, [](AsyncWebServerRequest* req) {
+        if (req->hasParam("action")) {
+            String act = req->getParam("action")->value();
+            if (act == "reboot") {
+                req->send(200, "application/json", "{\"status\":\"rebooting\"}");
+                delay(500);
+                ESP.restart();
+                return;
+            } else if (act == "dim") {
+                DisplayManager::setBrightness(10);
+            } else if (act == "play") {
+                BleMedia::playPause();
+            } else if (act == "next") {
+                BleMedia::nextTrack();
+            } else if (act == "prev") {
+                BleMedia::prevTrack();
+            } else if (act == "vol_up") {
+                BleMedia::volumeUp();
+            } else if (act == "vol_dn") {
+                BleMedia::volumeDown();
+            } else if (act == "mute") {
+                BleMedia::mute();
+            }
+        }
+        req->send(200, "application/json", "{\"status\":\"ok\"}");
+    });
+
+    // Static assets
+    _server.serveStatic("/www", SPIFFS, "/www");
 
     // REST: GET /api/config
     _server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {

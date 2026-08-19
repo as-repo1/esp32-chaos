@@ -234,7 +234,7 @@ void setup() {
     g_btnQueue  = xQueueCreate(16, sizeof(ButtonEvent));
 
     // Core 0: Network
-    xTaskCreatePinnedToCore(taskNetwork, "net",   8192, nullptr, TASK_PRIO_NET, nullptr, CORE_NET);
+    xTaskCreatePinnedToCore(taskNetwork, "net",  16384, nullptr, TASK_PRIO_NET, nullptr, CORE_NET);
 
     // Bluetooth BLE Media Remote
     BleMedia::begin();

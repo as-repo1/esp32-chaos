@@ -177,7 +177,7 @@ struct AppConfig {
     char password[64]   = "";
     // Local server
     char serverIP[24]   = "192.168.1.12";
-    uint16_t serverPort = 8090;
+    uint16_t serverPort = 9090;
     bool serverEnabled  = true;
     // Device
     ThemeId theme       = THEME_CYBERPUNK;
