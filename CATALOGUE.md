@@ -81,6 +81,13 @@ nanodeck/
 
 ## 📅 Changelog
 
+### v2.1.0 — 2026-08-19 (UI Redesign, Watchfaces & Notification Routing)
+- **Local Server Control**: Hardware toggle in Quick Settings, Network App, and Web UI with dynamic IP indicator.
+- **Distraction-Free TFT**: Action messages and toasts routed exclusively to secondary OLED screen.
+- **5 Bespoke Watchfaces**: Modern Cyber, Precision Analog, Retro Terminal Unix, Smart Sensor Dashboard, and Binary Matrix.
+- **Redesigned App Drawer**: 2-column cyber card grid with category color-coded emblems, vertical scroll pill, and bottom focus inspector card.
+- **Multi-Page Manual**: 4-page interactive device user manual in Quick Settings.
+
 ### v2.0.0 — 2026-08-19 (Performance & Architecture Consolidation)
 - Consolidated 64 files into 15 domain modules.
 - Full 128×160 TFT sprite double-buffering (60 FPS, 0% flicker).
