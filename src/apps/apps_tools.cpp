@@ -50,66 +50,128 @@ void AppDocker::renderTFT(TFT_eSprite& spr) {
     }
 }
 
+#include "../net/ble_media.h"
+
 // ══════════════════════════════════════════════════════════════════════════════
-// AppMedia
+// AppMedia (Bluetooth & Network Media Remote)
 // ══════════════════════════════════════════════════════════════════════════════
 static void postMediaAction(const char* action) {
+    if (!g_cfg.serverEnabled) return;
     char ep[128];
     snprintf(ep, sizeof(ep), "http://%s:%d/api/media/%s", g_cfg.serverIP, g_cfg.serverPort, action);
     NetworkManager::postAsync(ep);
 }
 
-void AppMedia::onButtonLeft(bool isHold) { postMediaAction(isHold ? "prev" : "next"); }
-void AppMedia::onButtonRight(bool isLong) { postMediaAction(isLong ? "stop" : "toggle"); }
+void AppMedia::onEnter() {
+    BleMedia::begin();
+}
+
+void AppMedia::onButtonLeft(bool isHold) {
+    if (isHold) {
+        BleMedia::prevTrack();
+        postMediaAction("prev");
+        DisplayManager::showToast("Prev Track |<<");
+    } else {
+        BleMedia::nextTrack();
+        postMediaAction("next");
+        DisplayManager::showToast("Next Track >>|");
+    }
+}
+
+void AppMedia::onButtonRight(bool isLong) {
+    if (isLong) {
+        BleMedia::volumeUp();
+        DisplayManager::showToast("Volume Up [Vol+]");
+    } else {
+        BleMedia::playPause();
+        postMediaAction("toggle");
+        DisplayManager::showToast("Play/Pause [>||]");
+    }
+}
 
 void AppMedia::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-    DisplayManager::drawHeader("Media Player");
+    DisplayManager::drawHeader("Media Remote");
 
-    if (!g_media.available) {
-        spr.setTextColor(T.dim);
-        spr.setTextSize(1);
-        spr.drawString("No Media Active", 12, 60);
-        return;
-    }
+    bool bleOk = BleMedia::isConnected();
 
-    // Album Art / Graphic Placeholder
-    uint16_t artCol = g_media.playing ? T.primary : T.dim;
-    spr.fillRoundRect(8, 26, 44, 44, 4, artCol);
-    spr.fillRoundRect(12, 30, 36, 36, 3, T.surface);
+    // ── Bluetooth Connection Status Card ─────────────────────────────────────
+    spr.fillRoundRect(4, 22, TFT_W - 8, 20, 3, T.surface);
+    spr.drawRoundRect(4, 22, TFT_W - 8, 20, 3, bleOk ? T.secondary : T.dim);
 
-    if (g_media.playing) {
-        spr.fillTriangle(24, 38, 24, 58, 40, 48, T.primary);
-    } else {
-        spr.fillRect(23, 38, 6, 20, T.dim);
-        spr.fillRect(33, 38, 6, 20, T.dim);
-    }
-
-    // Track Title (Smooth Scrolling Ticker)
-    DisplayManager::drawScrollingText(g_media.title, 58, 30, TFT_W - 64, T.primary, 1);
-
-    // Artist
-    spr.setTextColor(T.secondary);
+    spr.fillCircle(12, 32, 4, bleOk ? T.secondary : T.accent);
     spr.setTextSize(1);
-    char artist[16]; strlcpy(artist, g_media.artist, sizeof(artist));
-    spr.drawString(artist, 58, 46);
+    spr.setTextColor(bleOk ? T.secondary : T.text);
+    spr.drawString(bleOk ? "BT: Connected" : "BT: Ready to Pair", 22, 28);
+
+    if (!bleOk) {
+        spr.setTextColor(T.dim);
+        spr.drawString("NanoDeck", TFT_W - 10 - 8 * 6, 28);
+    }
+
+    if (g_media.available && g_media.title[0]) {
+        // ── Active Track Details from Server/Companion ───────────────────────
+        DisplayManager::drawCard(4, 46, TFT_W - 8, 72, nullptr);
+
+        // Music icon badge
+        spr.fillRoundRect(8, 52, 28, 28, 3, T.surface);
+        spr.drawRoundRect(8, 52, 28, 28, 3, T.primary);
+        spr.fillTriangle(18, 58, 18, 74, 30, 66, T.primary);
+
+        // Title Ticker
+        DisplayManager::drawScrollingText(g_media.title, 42, 52, TFT_W - 50, T.primary, 1);
+
+        // Artist
+        spr.setTextColor(T.secondary);
+        spr.setTextSize(1);
+        char artist[16]; strlcpy(artist, g_media.artist, sizeof(artist));
+        spr.drawString(artist, 42, 66);
+
+        // Progress bar
+        float pct = (g_media.duration > 0) ? (float)g_media.position / g_media.duration : 0.0f;
+        DisplayManager::drawProgressBar(8, 88, TFT_W - 16, 5, pct, T.primary);
+
+        char timebuf[20];
+        snprintf(timebuf, sizeof(timebuf), "%u:%02u / %u:%02u",
+                 g_media.position / 60, g_media.position % 60,
+                 g_media.duration / 60, g_media.duration % 60);
+        spr.setTextColor(T.dim);
+        spr.drawString(timebuf, (TFT_W - strlen(timebuf) * 6) / 2, 98);
+
+    } else {
+        // ── Bluetooth Standalone Controller View ───────────────────────────────
+        DisplayManager::drawCard(4, 46, TFT_W - 8, 72, nullptr);
+
+        // Animated Equalizer / Waveform Bars
+        static uint8_t eqPhase = 0;
+        eqPhase++;
+        for (int i = 0; i < 7; i++) {
+            uint8_t h = (bleOk) ? (8 + (sin((eqPhase * 0.15f) + i * 0.9f) + 1.0f) * 10) : 6;
+            int16_t bx = 22 + i * 12;
+            spr.fillRect(bx, 86 - h, 6, h, (i % 2 == 0) ? T.primary : T.secondary);
+        }
+
+        spr.setTextSize(1);
+        spr.setTextColor(bleOk ? T.primary : T.dim);
+        const char* statusMsg = bleOk ? "Wireless Control Active" : "Pair Phone/PC via BT";
+        spr.drawString(statusMsg, (TFT_W - strlen(statusMsg) * 6) / 2, 52);
+
+        spr.setTextColor(T.dim);
+        spr.drawString("Spotify * YT * Apple", (TFT_W - 20 * 6) / 2, 98);
+    }
+
+    // ── Controls Guide Card ──────────────────────────────────────────────────
+    spr.fillRoundRect(4, 122, TFT_W - 8, 26, 3, T.surface);
+    spr.drawRoundRect(4, 122, TFT_W - 8, 26, 3, T.dim);
+
+    spr.setTextSize(1);
+    spr.setTextColor(T.primary);
+    spr.drawString("> Play/Pause", 8, 126);
+    spr.setTextColor(T.secondary);
+    spr.drawString("Hold> Vol+", TFT_W - 10 - 10 * 6, 126);
 
     spr.setTextColor(T.dim);
-    spr.drawString(g_media.playing ? "Playing" : "Paused", 58, 60);
-
-    // Progress Bar
-    float pct = (g_media.duration > 0) ? (float)g_media.position / g_media.duration : 0.0f;
-    DisplayManager::drawProgressBar(8, 80, TFT_W - 16, 6, pct, T.primary);
-
-    char timebuf[20];
-    snprintf(timebuf, sizeof(timebuf), "%u:%02u / %u:%02u",
-             g_media.position / 60, g_media.position % 60,
-             g_media.duration / 60, g_media.duration % 60);
-    spr.setTextColor(T.dim);
-    spr.drawString(timebuf, (TFT_W - strlen(timebuf) * 6) / 2, 92);
-
-    spr.setTextColor(T.dim);
-    spr.drawString("< nxt  hold< prv  > play", 2, TFT_H - 10);
+    spr.drawString("< Next Track   Hold< Prev", 8, 137);
 }
 
 // ══════════════════════════════════════════════════════════════════════════════

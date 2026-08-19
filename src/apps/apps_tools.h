@@ -18,14 +18,15 @@ public:
 // ── AppMedia ─────────────────────────────────────────────────────────────────
 class AppMedia : public AppBase {
 public:
+    void onEnter() override;
     void onButtonLeft(bool isHold) override;
     void onButtonRight(bool isLong) override;
     void renderTFT(TFT_eSprite& spr) override;
     const char* getTitle() override { return "Media"; }
     const char* getIconChar() override { return "M"; }
     const char* getCategory() override { return "Tools"; }
-    const char* getDesc() override { return "Now Playing & Playback Ctrl"; }
-    const char* getOledHint() override { return "< prev  hold< next  > play"; }
+    const char* getDesc() override { return "Bluetooth Media Remote"; }
+    const char* getOledHint() override { return "< next  hold< prev  > play"; }
 };
 
 // ── AppMacros ────────────────────────────────────────────────────────────────
