@@ -19,25 +19,51 @@ static bool           _connected = false;
 namespace NetworkManager {
 
 static void registerWebRoutes() {
-    // Web Dashboard: Root and index.html served from PROGMEM with gzip compression
+    // 1. Serve Root and index.html from SPIFFS (with auto gzip handling)
     _server.on("/", HTTP_GET, [](AsyncWebServerRequest* req) {
-        AsyncWebServerResponse *res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
-        res->addHeader("Content-Encoding", "gzip");
-        req->send(res);
+        if (SPIFFS.exists("/www/index.html.gz")) {
+            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html.gz", "text/html");
+            res->addHeader("Content-Encoding", "gzip");
+            res->addHeader("Access-Control-Allow-Origin", "*");
+            req->send(res);
+        } else if (SPIFFS.exists("/www/index.html")) {
+            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html", "text/html");
+            res->addHeader("Access-Control-Allow-Origin", "*");
+            req->send(res);
+        } else {
+            AsyncWebServerResponse *res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
+            res->addHeader("Content-Encoding", "gzip");
+            res->addHeader("Access-Control-Allow-Origin", "*");
+            req->send(res);
+        }
     });
 
     _server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest* req) {
-        AsyncWebServerResponse *res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
-        res->addHeader("Content-Encoding", "gzip");
-        req->send(res);
+        if (SPIFFS.exists("/www/index.html.gz")) {
+            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html.gz", "text/html");
+            res->addHeader("Content-Encoding", "gzip");
+            res->addHeader("Access-Control-Allow-Origin", "*");
+            req->send(res);
+        } else if (SPIFFS.exists("/www/index.html")) {
+            AsyncWebServerResponse *res = req->beginResponse(SPIFFS, "/www/index.html", "text/html");
+            res->addHeader("Access-Control-Allow-Origin", "*");
+            req->send(res);
+        } else {
+            req->redirect("/");
+        }
     });
+
+    // 2. Static directory for other assets
+    _server.serveStatic("/www", SPIFFS, "/www");
 
     // REST: POST /api/control?action=...
     _server.on("/api/control", HTTP_POST, [](AsyncWebServerRequest* req) {
         if (req->hasParam("action")) {
             String act = req->getParam("action")->value();
             if (act == "reboot") {
-                req->send(200, "application/json", "{\"status\":\"rebooting\"}");
+                AsyncWebServerResponse *res = req->beginResponse(200, "application/json", "{\"status\":\"rebooting\"}");
+                res->addHeader("Access-Control-Allow-Origin", "*");
+                req->send(res);
                 delay(500);
                 ESP.restart();
                 return;
@@ -57,14 +83,15 @@ static void registerWebRoutes() {
                 BleMedia::mute();
             }
         }
-        req->send(200, "application/json", "{\"status\":\"ok\"}");
+        AsyncWebServerResponse *res = req->beginResponse(200, "application/json", "{\"status\":\"ok\"}");
+        res->addHeader("Access-Control-Allow-Origin", "*");
+        req->send(res);
     });
-
-    // Static assets
-    _server.serveStatic("/www", SPIFFS, "/www");
 
     // REST: GET /api/config
     _server.on("/api/config", HTTP_GET, [](AsyncWebServerRequest* req) {
+        AsyncResponseStream* res = req->beginResponseStream("application/json");
+        res->addHeader("Access-Control-Allow-Origin", "*");
         JsonDocument doc;
         
         if (xSemaphoreTake(g_cfgMtx, pdMS_TO_TICKS(100)) == pdTRUE) {
@@ -95,16 +122,17 @@ static void registerWebRoutes() {
             xSemaphoreGive(g_cfgMtx);
         }
 
-        String res;
-        serializeJson(doc, res);
-        req->send(200, "application/json", res);
+        serializeJson(doc, *res);
+        req->send(res);
     });
 
     // REST: POST /api/config
     auto onConfigBody = [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t index, size_t total) {
         JsonDocument doc;
         if (deserializeJson(doc, data, len)) {
-            req->send(400, "application/json", "{\"error\":\"bad json\"}");
+            AsyncWebServerResponse *res = req->beginResponse(400, "application/json", "{\"error\":\"bad json\"}");
+            res->addHeader("Access-Control-Allow-Origin", "*");
+            req->send(res);
             return;
         }
 
@@ -152,12 +180,16 @@ static void registerWebRoutes() {
             StorageManager::saveConfig(g_cfg);
             xSemaphoreGive(g_cfgMtx);
         }
-        req->send(200, "application/json", "{\"status\":\"ok\"}");
+        AsyncWebServerResponse *res = req->beginResponse(200, "application/json", "{\"status\":\"ok\"}");
+        res->addHeader("Access-Control-Allow-Origin", "*");
+        req->send(res);
     };
     _server.on("/api/config", HTTP_POST, [](AsyncWebServerRequest* req){}, nullptr, onConfigBody);
 
     // REST: GET /api/sensors
     _server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* req) {
+        AsyncResponseStream* res = req->beginResponseStream("application/json");
+        res->addHeader("Access-Control-Allow-Origin", "*");
         JsonDocument doc;
         
         if (xSemaphoreTake(g_sensorMtx, pdMS_TO_TICKS(100)) == pdTRUE) {
@@ -169,9 +201,8 @@ static void registerWebRoutes() {
             xSemaphoreGive(g_sensorMtx);
         }
         
-        char buf[256];
-        serializeJson(doc, buf, sizeof(buf));
-        req->send(200, "application/json", buf);
+        serializeJson(doc, *res);
+        req->send(res);
     });
 
     // OTA Flash Endpoint
@@ -237,12 +268,24 @@ static void registerWebRoutes() {
 
 void begin() {
     WiFi.mode(WIFI_STA);
-    WiFi.setAutoReconnect(true); // Reconnect if router restarts
+    WiFi.setAutoReconnect(true); // Auto-reconnect managed by ESP-IDF
+
+    WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+        if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+            _connected = true;
+            Serial.printf("\n[WiFi] IP: %s\n", WiFi.localIP().toString().c_str());
+            configTime(g_cfg.tzOffsetH * 3600 + g_cfg.tzOffsetM * 60, 0, g_cfg.ntpServer);
+        } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+            _connected = false;
+            Serial.println("\n[WiFi] Disconnected from AP");
+        }
+    });
+
     if (g_cfg.ssid[0]) {
         Serial.printf("[WiFi] connecting to %s...\n", g_cfg.ssid);
         WiFi.begin(g_cfg.ssid, g_cfg.password);
         uint32_t start = millis();
-        while (WiFi.status() != WL_CONNECTED && millis() - start < 8000) {
+        while (WiFi.status() != WL_CONNECTED && millis() - start < 10000) {
             delay(200);
             Serial.print(".");
         }
@@ -271,17 +314,16 @@ bool isConnected() {
     return WiFi.status() == WL_CONNECTED;
 }
 
-void postAsync(const char* url) {
-    if (!url || !url[0]) return;
-    HTTPClient http;
-    http.begin(url);
-    http.setTimeout(1200);
-    http.POST("");
-    http.end();
+int getRSSI() {
+    return WiFi.status() == WL_CONNECTED ? WiFi.RSSI() : 0;
+}
+
+String getLocalIP() {
+    return WiFi.status() == WL_CONNECTED ? WiFi.localIP().toString() : String("0.0.0.0");
 }
 
 void fetchAll() {
-    if (WiFi.status() != WL_CONNECTED || !g_cfg.serverEnabled) {
+    if (!g_cfg.serverEnabled || !g_cfg.serverIP[0]) {
         if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
             g_sysstat.available = false;
             g_media.available   = false;
@@ -291,83 +333,103 @@ void fetchAll() {
     }
 
     HTTPClient http;
-    http.setTimeout(1500);
+    http.setTimeout(400);
+    http.setReuse(false);
 
     // 1. /api/sysstat
     char url[128];
     snprintf(url, sizeof(url), "http://%s:%d/api/sysstat", g_cfg.serverIP, g_cfg.serverPort);
-    if (http.begin(url) && http.GET() == 200) {
-        JsonDocument doc;
-        if (!deserializeJson(doc, http.getString())) {
+    if (http.begin(url)) {
+        int code = http.GET();
+        if (code == 200) {
+            JsonDocument doc;
+            if (!deserializeJson(doc, http.getString())) {
+                if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+                    g_sysstat.cpuPercent  = doc["cpu"] | 0.0f;
+                    g_sysstat.ramPercent  = doc["ram"] | 0.0f;
+                    g_sysstat.diskPercent = doc["disk"] | 0.0f;
+                    g_sysstat.netRxKbps   = doc["rxKbps"] | 0.0f;
+                    g_sysstat.netTxKbps   = doc["txKbps"] | 0.0f;
+                    g_sysstat.available   = true;
+                    g_sysstat.updatedAt   = millis();
+                    xSemaphoreGive(g_netMtx);
+                }
+            }
+        } else {
             if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                g_sysstat.cpuPercent  = doc["cpu"] | 0.0f;
-                g_sysstat.ramPercent  = doc["ram"] | 0.0f;
-                g_sysstat.diskPercent = doc["disk"] | 0.0f;
-                g_sysstat.netRxKbps   = doc["rxKbps"] | 0.0f;
-                g_sysstat.netTxKbps   = doc["txKbps"] | 0.0f;
-                g_sysstat.available   = true;
-                g_sysstat.updatedAt   = millis();
+                g_sysstat.available = false;
                 xSemaphoreGive(g_netMtx);
             }
         }
-    } else {
-        if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-            g_sysstat.available = false;
-            xSemaphoreGive(g_netMtx);
-        }
+        http.end();
     }
-    http.end();
 
     // 2. /api/media
     snprintf(url, sizeof(url), "http://%s:%d/api/media", g_cfg.serverIP, g_cfg.serverPort);
-    if (http.begin(url) && http.GET() == 200) {
-        JsonDocument doc;
-        if (!deserializeJson(doc, http.getString())) {
+    if (http.begin(url)) {
+        int code = http.GET();
+        if (code == 200) {
+            JsonDocument doc;
+            if (!deserializeJson(doc, http.getString())) {
+                if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+                    strlcpy(g_media.title, doc["title"] | "—", sizeof(g_media.title));
+                    strlcpy(g_media.artist, doc["artist"] | "", sizeof(g_media.artist));
+                    g_media.playing   = doc["playing"] | false;
+                    g_media.position  = doc["position"] | 0;
+                    g_media.duration  = doc["duration"] | 0;
+                    g_media.available = true;
+                    g_media.updatedAt = millis();
+                    xSemaphoreGive(g_netMtx);
+                }
+            }
+        } else {
             if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                strlcpy(g_media.title, doc["title"] | "—", sizeof(g_media.title));
-                strlcpy(g_media.artist, doc["artist"] | "", sizeof(g_media.artist));
-                g_media.playing   = doc["playing"] | false;
-                g_media.position  = doc["position"] | 0;
-                g_media.duration  = doc["duration"] | 0;
-                g_media.available = true;
-                g_media.updatedAt = millis();
+                g_media.available = false;
                 xSemaphoreGive(g_netMtx);
             }
         }
-    } else {
-        if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-            g_media.available = false;
-            xSemaphoreGive(g_netMtx);
-        }
+        http.end();
     }
-    http.end();
 
-
-    // 4. /api/ping
+    // 3. /api/ping
     snprintf(url, sizeof(url), "http://%s:%d/api/ping", g_cfg.serverIP, g_cfg.serverPort);
-    if (http.begin(url) && http.GET() == 200) {
-        JsonDocument doc;
-        if (!deserializeJson(doc, http.getString())) {
-            if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
-                g_net.pingLocal = doc["pingLocal"] | -1;
-                g_net.pingNet   = doc["pingNet"] | -1;
-                g_net.rssi      = WiFi.RSSI();
-                g_net.updatedAt = millis();
-                xSemaphoreGive(g_netMtx);
+    if (http.begin(url)) {
+        int code = http.GET();
+        if (code == 200) {
+            JsonDocument doc;
+            if (!deserializeJson(doc, http.getString())) {
+                if (xSemaphoreTake(g_netMtx, pdMS_TO_TICKS(20)) == pdTRUE) {
+                    g_net.pingLocal = doc["pingLocal"] | -1;
+                    g_net.pingNet   = doc["pingNet"] | -1;
+                    g_net.rssi      = WiFi.RSSI();
+                    g_net.updatedAt = millis();
+                    xSemaphoreGive(g_netMtx);
+                }
             }
         }
+        http.end();
     }
-    http.end();
 }
 
 static uint32_t _lastWsPush = 0;
+static uint32_t _lastWifiCheck = 0;
 
 void loop() {
     ArduinoOTA.handle();
     _ws.cleanupClients();
 
-    // Push live data over WebSocket every 2s
     uint32_t now = millis();
+
+    // 1. WiFi Auto-Reconnect Watchdog (every 15s if disconnected)
+    if (now - _lastWifiCheck >= 15000) {
+        _lastWifiCheck = now;
+        if (WiFi.status() != WL_CONNECTED && g_cfg.ssid[0]) {
+            Serial.println("[WiFi] Watchdog: Reconnecting WiFi...");
+            WiFi.begin(g_cfg.ssid, g_cfg.password);
+        }
+    }
+
+    // 2. Push live data over WebSocket every 2s
     if (now - _lastWsPush >= 2000) {
         _lastWsPush = now;
         if (_ws.count() > 0) {
