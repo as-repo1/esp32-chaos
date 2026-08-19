@@ -1,0 +1,19 @@
+# PlatformIO build artifacts
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# IDE
+.vscode/
+*.code-workspace
+
+# Sensitive — never commit real credentials
+# data/config.json is intentionally tracked with placeholder creds
+# Real creds are set via the web dashboard or OTA
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*~
+data/config.json
