@@ -583,40 +583,53 @@ static void renderQuickSettings() {
     const ThemePalette& T = theme();
     drawHeader("Quick Settings");
 
-    const char* items[] = { "Theme", "Brightness", "Local Srv", "About >" };
+    const char* items[] = { "Theme", "Light", "Server", "About >" };
     for (int i = 0; i < 4; i++) {
         int16_t y = 24 + i * 28;
         bool sel = (i == _qsSel);
 
-        _spr.fillRoundRect(4, y, TFT_W - 8, 24, 4, sel ? T.primary : T.surface);
-        _spr.drawRoundRect(4, y, TFT_W - 8, 24, 4, sel ? T.secondary : T.dim);
+        _spr.fillRoundRect(4, y, TFT_W - 8, 24, 4, T.surface);
+        if (sel) {
+            _spr.drawRoundRect(4, y, TFT_W - 8, 24, 4, T.primary);
+            _spr.drawRoundRect(5, y + 1, TFT_W - 10, 22, 3, T.secondary);
+        } else {
+            _spr.drawRoundRect(4, y, TFT_W - 8, 24, 4, T.dim);
+        }
 
         _spr.setTextSize(1);
-        _spr.setTextColor(sel ? T.bg : T.text);
-        _spr.drawString(items[i], 10, y + 8);
+        _spr.setTextColor(sel ? T.primary : T.text);
+        char lbl[24];
+        snprintf(lbl, sizeof(lbl), "%s%s", sel ? "> " : "  ", items[i]);
+        _spr.drawString(lbl, 8, y + 8);
 
         char val[24] = "";
         uint16_t valCol = T.secondary;
-        if (i == 0) strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
-        if (i == 1) snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
-        if (i == 2) {
+        if (i == 0) {
+            strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
+            valCol = T.accent;
+        } else if (i == 1) {
+            snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
+            valCol = T.secondary;
+        } else if (i == 2) {
             if (g_cfg.serverEnabled) {
-                strlcpy(val, g_cfg.serverIP, sizeof(val));
+                strlcpy(val, "ON", sizeof(val));
                 valCol = T.secondary;
             } else {
                 strlcpy(val, "OFF", sizeof(val));
                 valCol = T.dim;
             }
+        } else if (i == 3) {
+            strlcpy(val, "Manual", sizeof(val));
+            valCol = T.primary;
         }
-        if (i == 3) strlcpy(val, "Manual", sizeof(val));
 
-        _spr.setTextColor(sel ? T.bg : valCol);
+        _spr.setTextColor(valCol);
         _spr.drawString(val, TFT_W - 14 - strlen(val) * 6, y + 8);
     }
 
     _spr.setTextColor(T.dim);
     _spr.setTextSize(1);
-    _spr.drawString("< nav  > sel/edit  BB=exit", 4, TFT_H - 10);
+    _spr.drawString("< roll  > edit  BB:exit", 6, TFT_H - 10);
 }
 
 // ── About & Manual Screen (4 Pages) ──────────────────────────────────────────
@@ -777,6 +790,7 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
     _oled.drawFastHLine(0, 38, OLED_WIDTH, SSD1306_WHITE);
 
     _oled.setTextSize(1);
+    _oled.setTextWrap(false);
     if (millis() < _toastExpires && _toastMsg[0]) {
         _oled.setCursor(0, 42);
         _oled.print("[*] ");
@@ -787,7 +801,7 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
         // Line 1: Local Device WiFi IP
         _oled.setCursor(0, 42);
         if (WiFi.status() == WL_CONNECTED) {
-            char ipBuf[32];
+            char ipBuf[28];
             snprintf(ipBuf, sizeof(ipBuf), "IP: %s", WiFi.localIP().toString().c_str());
             _oled.print(ipBuf);
         } else {
@@ -797,11 +811,11 @@ static void renderOledStatusBar(NavState state, AppBase* activeApp, AppBase** al
         // Line 2: Server IP & Status
         _oled.setCursor(0, 53);
         if (g_cfg.serverEnabled) {
-            char srvBuf[32];
-            snprintf(srvBuf, sizeof(srvBuf), "Srv: %s:%d", g_cfg.serverIP, g_cfg.serverPort);
+            char srvBuf[28];
+            snprintf(srvBuf, sizeof(srvBuf), "Srv: %s", g_cfg.serverIP);
             _oled.print(srvBuf);
         } else {
-            _oled.print("Server: OFF (Disabled)");
+            _oled.print("Server: OFF");
         }
     }
 

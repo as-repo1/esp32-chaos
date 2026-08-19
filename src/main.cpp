@@ -218,6 +218,10 @@ void setup() {
 
     StorageManager::begin();
     StorageManager::loadConfig(g_cfg);
+    if (strcmp(g_cfg.serverIP, "192.168.1.12") == 0) {
+        strlcpy(g_cfg.serverIP, "192.168.1.11", sizeof(g_cfg.serverIP));
+        StorageManager::saveConfig(g_cfg);
+    }
     g_activeTheme = g_cfg.theme;
 
     g_sensorMtx = xSemaphoreCreateMutex();

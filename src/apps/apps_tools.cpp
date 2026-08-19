@@ -12,12 +12,21 @@ void AppDocker::onButtonLeft(bool isHold) {
 }
 
 void AppDocker::onButtonRight(bool isLong) {
-    if (g_dockerCount == 0 || _sel >= g_dockerCount) return;
-    char ep[128];
-    snprintf(ep, sizeof(ep), "http://%s:%d/api/docker/%s/restart",
-             g_cfg.serverIP, g_cfg.serverPort, g_docker[_sel].name);
-    DisplayManager::showToast("Restarting container...");
-    NetworkManager::postAsync(ep);
+    if (g_dockerCount == 0) return;
+    if (isLong) {
+        // Long click = force reload
+        DisplayManager::showToast("Refreshing Docker...");
+        return;
+    }
+    if (_sel < g_dockerCount) {
+        char ep[128];
+        snprintf(ep, sizeof(ep), "http://%s:%d/api/docker/%s/restart",
+                 g_cfg.serverIP, g_cfg.serverPort, g_docker[_sel].name);
+        char msg[32];
+        snprintf(msg, sizeof(msg), "Restarting %s...", g_docker[_sel].name);
+        DisplayManager::showToast(msg);
+        NetworkManager::postAsync(ep);
+    }
 }
 
 void AppDocker::renderTFT(TFT_eSprite& spr) {
@@ -27,27 +36,46 @@ void AppDocker::renderTFT(TFT_eSprite& spr) {
     if (g_dockerCount == 0) {
         spr.setTextColor(T.dim);
         spr.setTextSize(1);
-        spr.drawString("No containers found", 6, 60);
+        spr.drawString("Connecting daemon...", 8, 50);
+        char srv[32];
+        snprintf(srv, sizeof(srv), "Srv: %s:%d", g_cfg.serverIP, g_cfg.serverPort);
+        spr.drawString(srv, 8, 68);
+        spr.drawString("Run companion_server.py", 8, 86);
+        spr.setTextColor(T.secondary);
+        spr.drawString("> Click to reload", 8, 114);
         return;
     }
 
-    for (uint8_t i = 0; i < g_dockerCount && i < 5; i++) {
-        int16_t y = 24 + i * 24;
+    uint8_t start = (_sel > 3) ? _sel - 3 : 0;
+    for (uint8_t i = start; i < g_dockerCount && i < start + 4; i++) {
+        int16_t y = 22 + (i - start) * 26;
         bool sel = (i == (uint8_t)_sel);
-        spr.fillRoundRect(3, y, TFT_W - 6, 22, 3, sel ? T.primary : T.surface);
+
+        spr.fillRoundRect(4, y, TFT_W - 8, 23, 3, T.surface);
+        if (sel) {
+            spr.drawRoundRect(4, y, TFT_W - 8, 23, 3, T.primary);
+            spr.drawRoundRect(5, y + 1, TFT_W - 10, 21, 2, T.secondary);
+        } else {
+            spr.drawRoundRect(4, y, TFT_W - 8, 23, 3, T.dim);
+        }
 
         bool running = (strncmp(g_docker[i].status, "running", 7) == 0);
         uint16_t dotCol = running ? T.secondary : T.accent;
         spr.fillCircle(12, y + 11, 4, dotCol);
 
         spr.setTextSize(1);
-        spr.setTextColor(sel ? T.bg : T.text);
-        char name[20]; strlcpy(name, g_docker[i].name, sizeof(name));
-        spr.drawString(name, 22, y + 6);
+        spr.setTextColor(sel ? T.primary : T.text);
+        char name[16];
+        strlcpy(name, g_docker[i].name, sizeof(name));
+        spr.drawString(name, 22, y + 7);
 
-        spr.setTextColor(sel ? T.bg : dotCol);
-        spr.drawString(g_docker[i].status, TFT_W - strlen(g_docker[i].status) * 6 - 8, y + 6);
+        spr.setTextColor(dotCol);
+        spr.drawString(running ? "RUN" : "OFF", TFT_W - 32, y + 7);
     }
+
+    spr.setTextColor(T.dim);
+    spr.setTextSize(1);
+    spr.drawString("< roll  > restart  BB:exit", 4, TFT_H - 10);
 }
 
 #include "../net/ble_media.h"

@@ -154,7 +154,7 @@ struct AppConfig {
     char ssid[32]       = "";
     char password[64]   = "";
     // Local server
-    char serverIP[24]   = "192.168.1.12";
+    char serverIP[24]   = "192.168.1.11";
     uint16_t serverPort = 8080;
     bool serverEnabled  = true;
     // Device

@@ -631,27 +631,34 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
     DisplayManager::drawHeader("Settings");
 
-    const char* labels[] = { "Theme", "Brightness", "Local Server", "WiFi IP" };
+    const char* labels[] = { "Theme", "Light", "Server", "WiFi IP" };
 
     for (int i = 0; i < 4; i++) {
-        int16_t y = 22 + i * 28;
+        int16_t y = 24 + i * 28;
         bool sel = (i == _sel);
 
-        spr.fillRoundRect(4, y, TFT_W - 8, 25, 4, sel ? T.primary : T.surface);
-        spr.drawRoundRect(4, y, TFT_W - 8, 25, 4, sel ? T.secondary : T.dim);
+        spr.fillRoundRect(4, y, TFT_W - 8, 24, 4, T.surface);
+        if (sel) {
+            spr.drawRoundRect(4, y, TFT_W - 8, 24, 4, T.primary);
+            spr.drawRoundRect(5, y + 1, TFT_W - 10, 22, 3, T.secondary);
+        } else {
+            spr.drawRoundRect(4, y, TFT_W - 8, 24, 4, T.dim);
+        }
 
         spr.setTextSize(1);
-        spr.setTextColor(sel ? T.bg : T.text);
-        spr.drawString(labels[i], 10, y + 8);
+        spr.setTextColor(sel ? T.primary : T.text);
+        char lbl[24];
+        snprintf(lbl, sizeof(lbl), "%s%s", sel ? "> " : "  ", labels[i]);
+        spr.drawString(lbl, 8, y + 8);
 
         char val[24] = "";
         uint16_t valCol = T.secondary;
         if (i == 0) {
             strlcpy(val, THEMES[g_cfg.theme].name, sizeof(val));
-            valCol = T.secondary;
+            valCol = T.accent;
         } else if (i == 1) {
             snprintf(val, sizeof(val), "%d%%", (int)(g_cfg.brightness * 100 / 255));
-            valCol = T.accent;
+            valCol = T.secondary;
         } else if (i == 2) {
             if (g_cfg.serverEnabled) {
                 strlcpy(val, "ON", sizeof(val));
@@ -665,11 +672,11 @@ void AppSettings::renderTFT(TFT_eSprite& spr) {
             valCol = T.primary;
         }
 
-        spr.setTextColor(sel ? T.bg : valCol);
-        spr.drawString(val, TFT_W - 12 - strlen(val) * 6, y + 8);
+        spr.setTextColor(valCol);
+        spr.drawString(val, TFT_W - 14 - strlen(val) * 6, y + 8);
     }
 
     spr.setTextColor(T.dim);
     spr.setTextSize(1);
-    spr.drawString("< item  hold< prev  > change", 4, TFT_H - 12);
+    spr.drawString("< roll  > edit  BB:exit", 6, TFT_H - 10);
 }
