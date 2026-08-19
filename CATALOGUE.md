@@ -81,6 +81,23 @@ nanodeck/
 
 ## 📅 Changelog
 
+### v2.4.0 — 2026-08-19 (GPIO Bus Telemetry App, 6 Multi-Mode OLED Screens, 8 Developer Palettes & 10-Option Settings)
+- **15th Built-in Application: GPIO Pin Telemetry & Logic Analyzer (`AppGPIO`)**:
+  1. **Mode 0 (Pin Logic Matrix)**: 12-Pin live digital logic level grid (`GPIO 34, 35, 36, 39, 25, 26, 32, 33, 21, 22, 18, 23`) with high/low state indicators and live millivolt readings.
+  2. **Mode 1 (ADC Voltmeter & Oscilloscope)**: Real-time analog waveform trace with $0\text{--}3.3\text{V}$ voltage calculation, $V_{pp}$ peak-to-peak telemetry, and ADC raw counts ($0\text{--}4095$).
+  3. **Mode 2 (ESP32 Hardware Pinout Guide)**: Live wiring reference and pin assignment diagram for all on-board buses (I2C, SPI, UART, ADC, DAC, Buttons).
+- **6 Multi-Mode OLED Display Screens (`DisplayManager`)**:
+  1. **App Hints & Status (Default)**: Navigation gestures, active app context, and network connection info.
+  2. **Clock & Environmental Dashboard**: Large digital clock, date, live temperature/humidity/pressure readings, and Zambretti forecast prediction.
+  3. **System Telemetry**: Real-time CPU%, RAM%, Disk%, Ping latency, WiFi RSSI dBm, and ESP free heap.
+  4. **Stereo Audio VU Meters**: Dual-channel animated analog VU needle peak meters with Bluetooth HID status.
+  5. **GPIO Pin Logic Monitor**: Live voltage telemetry for ADC pins and digital bus states.
+  6. **Display OFF**: Stealth / power-saving mode (OLED completely dark except during toast notifications).
+- **8 Curated Developer & Sci-Fi Color Palettes (`THEMES`)**:
+  - **Cyberpunk Neon**, **Nord Frost**, **Gruvbox Dark**, **Dracula**, **Monokai Pro**, **Solarized Dark**, **Matrix Phosphor Green**, and **Amber Pip-Boy CRT**.
+- **10-Item Scrollable Settings Engine (`AppSettings`)**:
+  - Theme (8 Palettes), Brightness (25%..100%), Icon Style (4 Styles), OLED Mode (6 Modes), Temp Unit (°C/°F), Auto-Dim (1m, 2m, 5m, OFF), Clock Time (12h/24h), Pomodoro Presets (25/5, 50/10, 15/3), Server (ON/OFF), and Menu Apps (Individual 15-app Hide/Show editor).
+
 ### v2.3.0 — 2026-08-19 (Waveform Oscilloscope, 8 Watchfaces with Smooth Sweeping Seconds, 5 Weather Themes, 4 Icon Styles & 9-Item Settings)
 - **8 Bespoke Clock Faces with 60 FPS Smooth Sweeping Seconds (`AppClock`)**:
   1. **Modern Cyber Digital**: Clean large typography (12h/24h), smooth fractional seconds progress bar, date & live sensor pill.
