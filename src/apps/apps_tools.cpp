@@ -609,3 +609,177 @@ void AppQuotes::renderTFT(TFT_eSprite& spr) {
     spr.setTextSize(1);
     spr.drawString("< auto (30s)  > next quote", 4, TFT_H - 10);
 }
+
+// ══════════════════════════════════════════════════════════════════════════════
+// AppGPIO
+// ══════════════════════════════════════════════════════════════════════════════
+static const uint8_t MONITORED_PINS[] = { 34, 35, 36, 39, 25, 26, 32, 33, 21, 22, 18, 23 };
+static const char*   PIN_LABELS[]     = { "P34 (A1)", "P35 (A2)", "P36 (VP)", "P39 (VN)", "P25 (D1)", "P26 (D2)", "P32 (BL)", "P33 (BR)", "P21 (SDA)", "P22 (SCL)", "P18 (SCK)", "P23 (MOSI)" };
+static const uint8_t ADC_PROBE_PINS[] = { 34, 35, 36, 39 };
+static const char*   ADC_PROBE_NAMES[]= { "GPIO 34 (ADC1_6)", "GPIO 35 (ADC1_7)", "GPIO 36 (VP/A1_0)", "GPIO 39 (VN/A1_3)" };
+
+void AppGPIO::onButtonLeft(bool isHold) {
+    if (isHold) _mode = (Mode)((_mode + MODE_COUNT - 1) % MODE_COUNT);
+    else        _mode = (Mode)((_mode + 1) % MODE_COUNT);
+}
+
+void AppGPIO::onButtonRight(bool isLong) {
+    if (_mode == ADC_VOLTMETER) {
+        _adcPinIdx = (_adcPinIdx + 1) % 4;
+        char msg[32];
+        snprintf(msg, sizeof(msg), "Probe: %s", ADC_PROBE_NAMES[_adcPinIdx]);
+        DisplayManager::showToast(msg);
+    } else {
+        _mode = (Mode)((_mode + 1) % MODE_COUNT);
+    }
+}
+
+void AppGPIO::renderTFT(TFT_eSprite& spr) {
+    const ThemePalette& T = theme();
+
+    if (_mode == LOGIC_MATRIX) {
+        // ── Mode 0: Live Pin Logic & Voltage Matrix ──────────────────────────
+        DisplayManager::drawHeader("GPIO Bus Matrix");
+
+        const int16_t rowH = 18;
+        const int16_t colW = (TFT_W - 12) / 2;
+
+        for (uint8_t i = 0; i < 12; i++) {
+            uint8_t pin = MONITORED_PINS[i];
+            int16_t x = (i < 6) ? 4 : (8 + colW);
+            int16_t y = 20 + (i % 6) * (rowH + 2);
+
+            // Card container
+            spr.fillRoundRect(x, y, colW, rowH, 2, T.surface);
+            spr.drawRoundRect(x, y, colW, rowH, 2, T.dim);
+
+            spr.setTextSize(1);
+            spr.setTextColor(T.text);
+            spr.drawString(PIN_LABELS[i], x + 3, y + 5);
+
+            // Read live pin state
+            if (pin == 34 || pin == 35 || pin == 36 || pin == 39) {
+                // Analog Input Pin
+                uint16_t raw = analogRead(pin);
+                float v = (raw / 4095.0f) * 3.3f;
+                char vbuf[8]; snprintf(vbuf, sizeof(vbuf), "%.2fV", v);
+                spr.setTextColor(T.primary);
+                spr.drawString(vbuf, x + colW - strlen(vbuf) * 6 - 3, y + 5);
+            } else {
+                // Digital Pin
+                bool val = digitalRead(pin);
+                uint16_t stateCol = val ? T.accent : T.dim;
+                spr.fillRoundRect(x + colW - 16, y + 3, 13, 12, 2, stateCol);
+                spr.setTextColor(val ? T.bg : T.text);
+                spr.drawString(val ? "H" : "L", x + colW - 12, y + 5);
+            }
+        }
+
+        spr.setTextColor(T.dim);
+        spr.setTextSize(1);
+        spr.drawString("< mode  > oscilloscope", 4, TFT_H - 10);
+
+    } else if (_mode == ADC_VOLTMETER) {
+        // ── Mode 1: Real High-Speed ADC Voltmeter & Waveform Scope ───────────
+        uint8_t curPin = ADC_PROBE_PINS[_adcPinIdx];
+        char hdr[32]; snprintf(hdr, sizeof(hdr), "Probe: P%d (0-3.3V)", curPin);
+        DisplayManager::drawHeader(hdr);
+
+        // Read live ADC
+        uint16_t raw = analogRead(curPin);
+        float volt = (raw / 4095.0f) * 3.3f;
+
+        // Update history buffer
+        _adcHistory[_histIdx] = volt;
+        _histIdx = (_histIdx + 1) % 64;
+
+        // Big Voltmeter Readout (y = 22 .. 54)
+        spr.fillRoundRect(4, 20, TFT_W - 8, 36, 3, T.surface);
+        spr.drawRoundRect(4, 20, TFT_W - 8, 36, 3, T.primary);
+
+        char vStr[16]; snprintf(vStr, sizeof(vStr), "%.3f", volt);
+        spr.setTextSize(3);
+        spr.setTextColor(T.primary);
+        int16_t tw = strlen(vStr) * 18;
+        spr.drawString(vStr, (TFT_W - tw) / 2 - 8, 26);
+
+        spr.setTextSize(2);
+        spr.setTextColor(T.secondary);
+        spr.drawString("V", (TFT_W + tw) / 2 - 4, 30);
+
+        // Telemetry Stats: Min, Max, Vpp, Raw ADC
+        float vMin = 3.3f, vMax = 0.0f;
+        for (int i = 0; i < 64; i++) {
+            if (_adcHistory[i] < vMin) vMin = _adcHistory[i];
+            if (_adcHistory[i] > vMax) vMax = _adcHistory[i];
+        }
+        float vpp = max(0.0f, vMax - vMin);
+
+        char stats[32]; snprintf(stats, sizeof(stats), "Vpp:%.2fV  ADC:%u", vpp, raw);
+        spr.setTextSize(1);
+        spr.setTextColor(T.dim);
+        spr.drawString(stats, (TFT_W - strlen(stats) * 6) / 2, 47);
+
+        // Real-Time Scope Plot (y = 60 .. 138, h = 78)
+        const int16_t gx = 4, gy = 60, gw = TFT_W - 8, gh = 78;
+        spr.fillRect(gx, gy, gw, gh, T.bg);
+        spr.drawRect(gx, gy, gw, gh, T.secondary);
+
+        // Grid lines (1V, 2V, 3V)
+        for (int v = 1; v <= 3; v++) {
+            int16_t lineY = gy + gh - 2 - (int16_t)((v / 3.3f) * (gh - 4));
+            spr.drawFastHLine(gx + 2, lineY, gw - 4, T.surface);
+            char gv[4]; snprintf(gv, sizeof(gv), "%dV", v);
+            spr.setTextColor(T.dim);
+            spr.drawString(gv, gx + 3, lineY - 3);
+        }
+
+        // Draw continuous waveform
+        int16_t prevX = -1, prevY = -1;
+        for (int i = 0; i < 60; i++) {
+            int sampleIdx = (_histIdx + i) % 64;
+            float sampleV = _adcHistory[sampleIdx];
+            int16_t px = gx + 2 + i * 2;
+            int16_t py = gy + gh - 2 - (int16_t)((sampleV / 3.3f) * (gh - 4));
+            if (py < gy + 2) py = gy + 2;
+            if (py > gy + gh - 2) py = gy + gh - 2;
+
+            if (prevX >= 0) {
+                spr.drawLine(prevX, prevY, px, py, T.primary);
+                spr.drawLine(prevX, prevY + 1, px, py + 1, T.accent);
+            }
+            prevX = px; prevY = py;
+        }
+
+        spr.setTextColor(T.dim);
+        spr.drawString("< mode  > change probe pin", 4, TFT_H - 10);
+
+    } else if (_mode == PIN_MAP) {
+        // ── Mode 2: Hardware Pinout Reference Map ────────────────────────────
+        DisplayManager::drawHeader("ESP32 Pinout Map");
+
+        const int16_t bx = 4, by = 20, bw = TFT_W - 8, bh = 124;
+        spr.fillRect(bx, by, bw, bh, T.surface);
+        spr.drawRect(bx, by, bw, bh, T.primary);
+
+        spr.setTextSize(1);
+        spr.setTextColor(T.accent);
+        spr.drawString("BUS ASSIGNMENTS:", bx + 6, by + 6);
+
+        spr.setTextColor(T.text);
+        spr.drawString("I2C:   SDA=21  SCL=22", bx + 6, by + 20);
+        spr.drawString("SPI:   SCK=18  MOSI=23", bx + 6, by + 34);
+        spr.drawString("TFT:   CS=5 DC=16 RST=17", bx + 6, by + 48);
+        spr.drawString("OLED:  I2C (0x3C)", bx + 6, by + 62);
+        spr.drawString("SENS:  DHT=13 BMP=0x76", bx + 6, by + 76);
+        spr.drawString("KEYS:  Left=32 Right=33", bx + 6, by + 90);
+
+        spr.drawFastHLine(bx + 4, by + 104, bw - 8, T.dim);
+        spr.setTextColor(T.secondary);
+        spr.drawString("FREE:  GPIO 34, 35, 36", bx + 6, by + 110);
+
+        spr.setTextColor(T.dim);
+        spr.drawString("< mode  > next mode", 4, TFT_H - 10);
+    }
+}
+

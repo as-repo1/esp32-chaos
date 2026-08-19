@@ -67,10 +67,14 @@
 // ── Themes ───────────────────────────────────────────────────────────────────
 enum ThemeId : uint8_t {
     THEME_CYBERPUNK = 0,
-    THEME_NATURE    = 1,
-    THEME_MINIMAL   = 2,
-    THEME_RETRO     = 3,
-    THEME_COUNT     = 4
+    THEME_NORD      = 1,
+    THEME_GRUVBOX   = 2,
+    THEME_DRACULA   = 3,
+    THEME_MONOKAI   = 4,
+    THEME_SOLARIZED = 5,
+    THEME_MATRIX    = 6,
+    THEME_AMBER_CRT = 7,
+    THEME_COUNT     = 8
 };
 
 // RGB565 macro
@@ -157,6 +161,16 @@ enum IconStyle : uint8_t {
     ICON_STYLE_COUNT   = 4
 };
 
+enum OledMode : uint8_t {
+    OLED_MODE_STATUS   = 0,  // Contextual App Status & Hints (Default)
+    OLED_MODE_CLOCK    = 1,  // Live Digital Clock & Weather Widget
+    OLED_MODE_SYS      = 2,  // Live CPU%, RAM%, Disk% & Network
+    OLED_MODE_MEDIA    = 3,  // Animated Audio VU Needles & Track
+    OLED_MODE_GPIO     = 4,  // Live GPIO Pin Logic Monitor
+    OLED_MODE_OFF      = 5,  // OLED Display Off (Stealth Mode)
+    OLED_MODE_COUNT    = 6
+};
+
 struct AppConfig {
     // WiFi
     char ssid[32]       = "";
@@ -169,6 +183,7 @@ struct AppConfig {
     ThemeId theme       = THEME_CYBERPUNK;
     uint8_t brightness  = 200;  // 0-255
     IconStyle iconStyle = ICON_STYLE_NEON;
+    OledMode oledMode   = OLED_MODE_STATUS;
     bool tempUnitF      = false; // false=Celsius, true=Fahrenheit
     uint16_t autoDimSec = 120;   // 0=OFF, 60=1m, 120=2m, 300=5m
     bool clock12h       = false; // false=24h, true=12h
@@ -188,8 +203,8 @@ struct AppConfig {
     char ntpServer[48]   = "pool.ntp.org";
     int8_t tzOffsetH     = 5;
     uint8_t tzOffsetM    = 30;
-    // App Drawer Visibility Mask (14 apps, bit 0..13, default 0x3FFF all visible)
-    uint16_t appVisibleMask = 0x3FFF;
+    // App Drawer Visibility Mask (15 apps, bit 0..14, default 0x7FFF all visible)
+    uint16_t appVisibleMask = 0x7FFF;
 };
 
 // ── Global state (owned by respective tasks, shared via mutex) ───────────────

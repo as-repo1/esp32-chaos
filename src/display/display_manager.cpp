@@ -17,35 +17,75 @@ const ThemePalette THEMES[THEME_COUNT] = {
         RGB565(120, 120, 160),  // dim: muted purple-gray
         RGB565(20,  20,  46),   // surface: dark neon card
     },
-    {   // THEME_NATURE
-        "Nature",
-        RGB565(5,   15,  5),    // bg: forest shadow
-        RGB565(80,  200, 80),   // primary: leaf green
-        RGB565(230, 180, 60),   // secondary: warm amber
-        RGB565(100, 220, 100),  // accent: bright spring green
-        RGB565(240, 240, 220),  // text: off-white cream
-        RGB565(130, 160, 130),  // dim: sage green
-        RGB565(15,  35,  15),   // surface: moss card
+    {   // THEME_NORD
+        "Nord Frost",
+        RGB565(46,  52,  64),   // bg: Polar Night #2E3440
+        RGB565(136, 192, 208),  // primary: Frost Cyan #88C0D0
+        RGB565(129, 161, 193),  // secondary: Frost Blue #81A1C1
+        RGB565(235, 203, 139),  // accent: Aurora Yellow #EBCB8B
+        RGB565(236, 239, 244),  // text: Snow White #ECEFF4
+        RGB565(94,  110, 130),  // dim: Slate Polar #5E6E82
+        RGB565(59,  66,  82),   // surface: Polar Surface #3B4252
     },
-    {   // THEME_MINIMAL
-        "Minimal",
-        RGB565(18,  18,  22),   // bg: jet dark gray
-        RGB565(220, 220, 220),  // primary: titanium white
-        RGB565(100, 180, 255),  // secondary: accent sky blue
-        RGB565(100, 180, 255),  // accent: sky blue
-        RGB565(255, 255, 255),  // text: pure white
-        RGB565(90,  90,  100),  // dim: neutral gray
-        RGB565(30,  30,  38),   // surface: graphite card
+    {   // THEME_GRUVBOX
+        "Gruvbox",
+        RGB565(40,  40,  40),   // bg: Dark Hard Stone #282828
+        RGB565(254, 128, 25),   // primary: Gruvbox Orange #FE8019
+        RGB565(142, 192, 124),  // secondary: Gruvbox Aqua #8EC07C
+        RGB565(250, 189, 47),   // accent: Gruvbox Yellow #FABD2F
+        RGB565(235, 219, 178),  // text: Warm Cream #EBDBB2
+        RGB565(146, 131, 116),  // dim: Stone Gray #928374
+        RGB565(60,  56,  54),   // surface: Dark Surface #3C3836
     },
-    {   // THEME_RETRO
-        "Retro",
-        RGB565(0,   0,   0),    // bg: true black (CRT)
-        RGB565(255, 165, 0),    // primary: amber phosphor
-        RGB565(0,   200, 0),    // secondary: green phosphor
-        RGB565(255, 255, 0),    // accent: yellow phosphor
-        RGB565(255, 165, 0),    // text: amber
-        RGB565(140, 90,  0),    // dim: dark amber
-        RGB565(15,  10,  0),    // surface: faint amber card
+    {   // THEME_DRACULA
+        "Dracula",
+        RGB565(40,  42,  54),   // bg: Midnight Vampire #282A36
+        RGB565(255, 121, 198),  // primary: Dracula Pink #FF79C6
+        RGB565(139, 233, 253),  // secondary: Cyan Blade #8BE9FD
+        RGB565(189, 147, 249),  // accent: Purple Velvet #BD93F9
+        RGB565(248, 248, 242),  // text: Light Cream #F8F8F2
+        RGB565(98,  114, 164),  // dim: Slate Comment #6272A4
+        RGB565(68,  71,  90),   // surface: Dark Line Card #44475A
+    },
+    {   // THEME_MONOKAI
+        "Monokai Pro",
+        RGB565(45,  42,  46),   // bg: Charcoal Dark #2D2A2E
+        RGB565(255, 216, 102),  // primary: Bright Yellow #FFD866
+        RGB565(169, 220, 118),  // secondary: Mint Green #A9DC76
+        RGB565(255, 97,  136),  // accent: Red Rose #FF6188
+        RGB565(252, 252, 250),  // text: Crisp White #FCFCFA
+        RGB565(114, 112, 114),  // dim: Dim Gray #727072
+        RGB565(64,  62,  65),   // surface: Pro Card #403E41
+    },
+    {   // THEME_SOLARIZED
+        "Solarized",
+        RGB565(0,   43,  54),   // bg: Base03 Deep Teal #002B36
+        RGB565(42,  161, 152),  // primary: Solar Cyan #2AA198
+        RGB565(38,  139, 210),  // secondary: Solar Blue #268BD2
+        RGB565(181, 137, 0),    // accent: Solar Yellow #B58900
+        RGB565(147, 161, 161),  // text: Base1 Text #93A1A1
+        RGB565(88,  110, 117),  // dim: Base01 Dim #586E75
+        RGB565(7,   54,  66),   // surface: Base02 Surface #073642
+    },
+    {   // THEME_MATRIX
+        "Matrix Green",
+        RGB565(0,   0,   0),    // bg: True Deep Black
+        RGB565(0,   255, 65),   // primary: Electric Phosphor Green
+        RGB565(0,   180, 50),   // secondary: Forest Emerald Green
+        RGB565(127, 255, 0),    // accent: Chartreuse Glow
+        RGB565(200, 255, 200),  // text: High-vis Glow Green
+        RGB565(0,   90,  20),   // dim: Dark Phosphor
+        RGB565(3,   24,  6),    // surface: Matrix Dark Panel
+    },
+    {   // THEME_AMBER_CRT
+        "Amber PipBoy",
+        RGB565(0,   0,   0),    // bg: True CRT Black
+        RGB565(255, 176, 0),    // primary: Amber Phosphor #FFB000
+        RGB565(255, 120, 0),    // secondary: Warm Orange Glow
+        RGB565(255, 220, 0),    // accent: Bright Yellow Phosphor
+        RGB565(255, 230, 140),  // text: Soft Amber Glow
+        RGB565(130, 80,  0),    // dim: Dark Amber
+        RGB565(30,  18,  0),    // surface: Faint Scanline Card
     }
 };
 
