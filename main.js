@@ -6484,6 +6484,864 @@ const qrStudio = {
 };
 
 
+// ====================================================================
+// Chaos ESP32 Light — Live Karaoke Synced Lyrics Studio
+// Powered by LRCLIB API (Free, millisecond-accurate synchronized lyrics)
+// ====================================================================
+
+class LyricsStudioManager {
+  constructor() {
+    this.lyricsLines = []; // [{ timeMs: 12400, text: "I said, ooh..." }, ...]
+    this.currentTrack = { title: '', artist: '', durationSec: 0 };
+    this.activeLineIdx = -1;
+    this.isPlaying = false;
+    this.playbackTimeMs = 0;
+    this.lastTickTime = performance.now();
+    this.timerId = null;
+    this.streamEnabled = false;
+
+    // Virtual Preview Canvas (128x64 scaled up to 384x192)
+    this.canvas = null;
+    this.ctx = null;
+    this.wipeProgress = 0.0;
+  }
+
+  init() {
+    this.canvas = document.getElementById('lyricsOledPreviewCanvas');
+    if (this.canvas) {
+      this.ctx = this.canvas.getContext('2d');
+    }
+    this.bindEvents();
+    this.renderIdlePreview();
+  }
+
+  bindEvents() {
+    // Search lyrics button
+    document.getElementById('btnSearchLyrics')?.addEventListener('click', () => {
+      const title = document.getElementById('lyricsSearchTitle')?.value.trim();
+      const artist = document.getElementById('lyricsSearchArtist')?.value.trim();
+      if (title) {
+        this.fetchLyrics(title, artist);
+      }
+    });
+
+    // Auto-sync with Spotify / Media telemetry
+    document.getElementById('btnSyncWithMedia')?.addEventListener('click', () => {
+      const title = APP_STATE.mediaTitle || '';
+      const artist = APP_STATE.mediaArtist || '';
+      if (title && title !== 'Waiting for Media...') {
+        document.getElementById('lyricsSearchTitle').value = title;
+        document.getElementById('lyricsSearchArtist').value = artist;
+        this.fetchLyrics(title, artist, APP_STATE.mediaDur);
+      } else {
+        showToast('No active music detected on ESP32');
+      }
+    });
+
+    // Play / Pause test simulation
+    document.getElementById('btnToggleLyricsPlayback')?.addEventListener('click', () => {
+      if (this.isPlaying) {
+        this.pause();
+      } else {
+        this.play();
+      }
+    });
+
+    // Scrubber slider
+    const scrubber = document.getElementById('lyricsScrubber');
+    if (scrubber) {
+      scrubber.addEventListener('input', (e) => {
+        this.seek(parseFloat(e.target.value));
+      });
+    }
+
+    // Toggle stream to physical OLED
+    document.getElementById('btnStreamLyricsToOled')?.addEventListener('click', async () => {
+      this.streamEnabled = !this.streamEnabled;
+      const btn = document.getElementById('btnStreamLyricsToOled');
+      if (this.streamEnabled) {
+        btn.classList.add('active');
+        btn.innerHTML = '<span>⏸ Pause OLED Lyrics</span>';
+        // Set ESP32 OLED mode to 7 (Lyrics HUD)
+        try {
+          await fetch(`http://${APP_STATE.ip || '10.237.221.233'}/set?oledmode=7`);
+          showToast('🎤 OLED switched to Karaoke Lyrics HUD!');
+        } catch (e) {}
+      } else {
+        btn.classList.remove('active');
+        btn.innerHTML = '<span>📡 Stream to OLED (Mode 7)</span>';
+      }
+    });
+
+    // Manual .LRC file upload
+    document.getElementById('lyricsFileInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          this.parseLrc(ev.target.result);
+          showToast(`Loaded ${this.lyricsLines.length} lyric lines from ${file.name}`);
+        };
+        reader.readAsText(file);
+      }
+    });
+  }
+
+  async fetchLyrics(track, artist = '', duration = 0) {
+    const statusEl = document.getElementById('lyricsFetchStatus');
+    if (statusEl) statusEl.textContent = `Searching LRCLIB for "${track}"...`;
+
+    try {
+      let url = `https://lrclib.net/api/get?track_name=${encodeURIComponent(track)}`;
+      if (artist) url += `&artist_name=${encodeURIComponent(artist)}`;
+      if (duration > 0) url += `&duration=${Math.round(duration)}`;
+
+      let resp = await fetch(url);
+      let data = null;
+
+      if (resp.ok) {
+        data = await resp.json();
+      } else {
+        // Fallback to fuzzy search endpoint
+        const searchUrl = `https://lrclib.net/api/search?q=${encodeURIComponent(track + ' ' + artist)}`;
+        const searchResp = await fetch(searchUrl);
+        if (searchResp.ok) {
+          const list = await searchResp.json();
+          if (list && list.length > 0) {
+            data = list.find(item => item.syncedLyrics) || list[0];
+          }
+        }
+      }
+
+      if (data && data.syncedLyrics) {
+        this.currentTrack = {
+          title: data.trackName || track,
+          artist: data.artistName || artist,
+          durationSec: data.duration || duration || 180
+        };
+        this.parseLrc(data.syncedLyrics);
+        if (statusEl) statusEl.textContent = `✓ Synced lyrics loaded (${this.lyricsLines.length} lines)`;
+        showToast(`🎤 Loaded lyrics: ${this.currentTrack.title}`);
+        this.play();
+      } else {
+        if (statusEl) statusEl.textContent = `No synced lyrics found for "${track}"`;
+        showToast('No synced lyrics found on LRCLIB');
+      }
+    } catch (err) {
+      console.error('LRCLIB fetch error:', err);
+      if (statusEl) statusEl.textContent = `Fetch error: ${err.message}`;
+      showToast('Could not fetch lyrics');
+    }
+  }
+
+  parseLrc(lrcText) {
+    this.lyricsLines = [];
+    const lines = lrcText.split('\n');
+    const timeRegex = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
+
+    for (const line of lines) {
+      const match = timeRegex.exec(line.trim());
+      if (match) {
+        const min = parseInt(match[1], 10);
+        const sec = parseInt(match[2], 10);
+        const msStr = match[3].padEnd(3, '0').slice(0, 3);
+        const ms = parseInt(msStr, 10);
+        const totalMs = (min * 60 + sec) * 1000 + ms;
+        const text = match[4].trim();
+        if (text.length > 0) {
+          this.lyricsLines.push({ timeMs: totalMs, text });
+        }
+      }
+    }
+
+    this.lyricsLines.sort((a, b) => a.timeMs - b.timeMs);
+
+    // Update scrubber range
+    const scrubber = document.getElementById('lyricsScrubber');
+    if (scrubber && this.lyricsLines.length > 0) {
+      const maxMs = this.currentTrack.durationSec > 0
+        ? this.currentTrack.durationSec * 1000
+        : (this.lyricsLines[this.lyricsLines.length - 1].timeMs + 5000);
+      scrubber.max = maxMs / 1000;
+      scrubber.value = 0;
+    }
+
+    this.playbackTimeMs = 0;
+    this.activeLineIdx = 0;
+    this.renderLyricsList();
+    this.renderOledPreview();
+  }
+
+  play() {
+    this.isPlaying = true;
+    this.lastTickTime = performance.now();
+    const btn = document.getElementById('btnToggleLyricsPlayback');
+    if (btn) btn.innerHTML = '<span>⏸ Pause</span>';
+
+    if (!this.timerId) {
+      this.timerId = requestAnimationFrame(this.tick.bind(this));
+    }
+  }
+
+  pause() {
+    this.isPlaying = false;
+    const btn = document.getElementById('btnToggleLyricsPlayback');
+    if (btn) btn.innerHTML = '<span>▶ Play Simulation</span>';
+    if (this.timerId) {
+      cancelAnimationFrame(this.timerId);
+      this.timerId = null;
+    }
+  }
+
+  seek(sec) {
+    this.playbackTimeMs = sec * 1000;
+    this.lastTickTime = performance.now();
+    this.updateActiveLine();
+    this.renderOledPreview();
+    this.sendLyricsToEsp32();
+  }
+
+  tick(timestamp) {
+    if (!this.isPlaying) return;
+
+    const delta = timestamp - this.lastTickTime;
+    this.lastTickTime = timestamp;
+    this.playbackTimeMs += delta;
+
+    // Scrubber update
+    const scrubber = document.getElementById('lyricsScrubber');
+    if (scrubber) {
+      scrubber.value = this.playbackTimeMs / 1000;
+    }
+
+    const timeDisplay = document.getElementById('lyricsPlaybackTime');
+    if (timeDisplay) {
+      const curS = Math.floor(this.playbackTimeMs / 1000);
+      const totalS = this.currentTrack.durationSec || 180;
+      timeDisplay.textContent = `${this.formatTime(curS)} / ${this.formatTime(totalS)}`;
+    }
+
+    this.updateActiveLine();
+    this.renderOledPreview();
+
+    // Stream to hardware ESP32
+    if (this.streamEnabled) {
+      this.sendLyricsToEsp32();
+    }
+
+    this.timerId = requestAnimationFrame(this.tick.bind(this));
+  }
+
+  updateActiveLine() {
+    if (this.lyricsLines.length === 0) return;
+
+    let idx = -1;
+    for (let i = 0; i < this.lyricsLines.length; i++) {
+      if (this.playbackTimeMs >= this.lyricsLines[i].timeMs) {
+        idx = i;
+      } else {
+        break;
+      }
+    }
+
+    if (idx === -1) idx = 0;
+    this.activeLineIdx = idx;
+
+    // Calculate word wipe progress within this line
+    const currentLine = this.lyricsLines[idx];
+    const nextLine = this.lyricsLines[idx + 1];
+    const lineStart = currentLine.timeMs;
+    const lineEnd = nextLine ? nextLine.timeMs : (lineStart + 4000);
+    const duration = Math.max(800, lineEnd - lineStart);
+
+    const elapsed = this.playbackTimeMs - lineStart;
+    this.wipeProgress = Math.max(0.0, Math.min(1.0, elapsed / duration));
+
+    this.highlightActiveInList(idx);
+  }
+
+  sendLyricsToEsp32() {
+    if (!this.lyricsLines.length) return;
+
+    const prev = this.activeLineIdx > 0 ? this.lyricsLines[this.activeLineIdx - 1].text : '';
+    const curr = this.lyricsLines[this.activeLineIdx]?.text || '';
+    const next = this.activeLineIdx + 1 < this.lyricsLines.length ? this.lyricsLines[this.activeLineIdx + 1].text : '';
+
+    const posSec = Math.floor(this.playbackTimeMs / 1000);
+    const durSec = this.currentTrack.durationSec || 180;
+    const wipeVal = this.wipeProgress.toFixed(2);
+
+    // Fast-path text protocol: LRC:prev|curr|next|wipe|pos|dur
+    const payload = `LRC:${this.sanitize(prev)}|${this.sanitize(curr)}|${this.sanitize(next)}|${wipeVal}|${posSec}|${durSec}`;
+
+    if (typeof wled !== 'undefined' && wled.ws && wled.ws.readyState === WebSocket.OPEN) {
+      wled.ws.send(payload);
+    }
+  }
+
+  sanitize(str) {
+    if (!str) return '';
+    return str.replace(/[|\r\n]/g, ' ').slice(0, 32);
+  }
+
+  renderOledPreview() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const w = 128;
+    const h = 64;
+
+    // Clear OLED black background
+    ctx.fillStyle = '#05070f';
+    ctx.fillRect(0, 0, w, h);
+
+    if (this.lyricsLines.length === 0) {
+      this.renderIdlePreview();
+      return;
+    }
+
+    const prev = this.activeLineIdx > 0 ? this.lyricsLines[this.activeLineIdx - 1].text : '';
+    const curr = this.lyricsLines[this.activeLineIdx]?.text || '...';
+    const next = this.activeLineIdx + 1 < this.lyricsLines.length ? this.lyricsLines[this.activeLineIdx + 1].text : '';
+
+    // 1. Previous Line (Dimmed, Top)
+    ctx.font = '7px sans-serif';
+    ctx.fillStyle = '#4b5563';
+    ctx.textAlign = 'center';
+    if (prev) {
+      ctx.fillText(prev.slice(0, 26), 64, 12);
+    }
+
+    // 2. Active Singing Line with Karaoke Word Wipe
+    ctx.font = 'bold 9px sans-serif';
+    const textW = ctx.measureText(curr).width;
+    const textX = Math.max(4, Math.floor((128 - textW) / 2));
+    const textY = 32;
+
+    // Draw base white text
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(curr, textX, textY);
+
+    // Karaoke Wipe: Invert fill sliding left-to-right
+    if (this.wipeProgress > 0.01) {
+      const fillW = Math.min(textW, Math.floor(textW * this.wipeProgress));
+      ctx.save();
+      ctx.globalCompositeOperation = 'difference';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(textX - 2, textY - 9, fillW + 2, 12);
+      ctx.restore();
+    }
+
+    // 3. Upcoming Line (Dimmed, Bottom)
+    ctx.font = '7px sans-serif';
+    ctx.fillStyle = '#4b5563';
+    ctx.textAlign = 'center';
+    if (next) {
+      ctx.fillText(next.slice(0, 26), 64, 48);
+    }
+
+    // 4. Progress Footer Bar
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(4, 55, 120, 3);
+    const durSec = this.currentTrack.durationSec || 180;
+    const posSec = Math.floor(this.playbackTimeMs / 1000);
+    const progW = Math.min(120, Math.floor((120 * posSec) / Math.max(1, durSec)));
+    ctx.fillStyle = '#6366f1';
+    ctx.fillRect(4, 55, progW, 3);
+
+    // Time text
+    ctx.font = '6px monospace';
+    ctx.fillStyle = '#64748b';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${this.formatTime(posSec)}/${this.formatTime(durSec)}`, 124, 62);
+  }
+
+  renderIdlePreview() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    ctx.fillStyle = '#05070f';
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.strokeStyle = '#1e293b';
+    ctx.strokeRect(2, 2, 124, 60);
+
+    ctx.font = 'bold 9px sans-serif';
+    ctx.fillStyle = '#6366f1';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎤 KARAOKE HUD', 64, 26);
+
+    ctx.font = '7px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('Search song to load lyrics', 64, 40);
+    ctx.fillText('Word Wipe active on OLED', 64, 50);
+  }
+
+  renderLyricsList() {
+    const listEl = document.getElementById('lyricsLinesContainer');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    this.lyricsLines.forEach((line, idx) => {
+      const div = document.createElement('div');
+      div.className = 'lyrics-row';
+      div.dataset.index = idx;
+      div.innerHTML = `
+        <span class="lyrics-time">${this.formatTime(Math.floor(line.timeMs / 1000))}</span>
+        <span class="lyrics-text">${line.text}</span>
+      `;
+      div.addEventListener('click', () => {
+        this.seek(line.timeMs / 1000);
+        this.play();
+      });
+      listEl.appendChild(div);
+    });
+  }
+
+  highlightActiveInList(activeIdx) {
+    const listEl = document.getElementById('lyricsLinesContainer');
+    if (!listEl) return;
+    const rows = listEl.querySelectorAll('.lyrics-row');
+    rows.forEach(r => r.classList.remove('active-lyric'));
+    const activeRow = listEl.querySelector(`.lyrics-row[data-index="${activeIdx}"]`);
+    if (activeRow) {
+      activeRow.classList.add('active-lyric');
+      activeRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }
+
+  formatTime(totalSec) {
+    const m = Math.floor(totalSec / 60);
+    const s = Math.floor(totalSec % 60);
+    return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+}
+
+const lyricsStudio = new LyricsStudioManager();
+
+// ====================================================================
+// Chaos ESP32 Light — Real-Time 128x64 Monochrome Video & GIF Streamer
+// Dithers video/GIF in real-time and streams 1024-byte frames to ESP32 OLED
+// ====================================================================
+
+class VideoStudioManager {
+  constructor() {
+    this.video = document.createElement('video');
+    this.video.crossOrigin = 'anonymous';
+    this.video.loop = true;
+    this.video.muted = true;
+    this.video.playsInline = true;
+
+    this.sampleCanvas = document.createElement('canvas');
+    this.sampleCanvas.width = 128;
+    this.sampleCanvas.height = 64;
+    this.sampleCtx = this.sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+    this.previewCanvas = null;
+    this.previewCtx = null;
+
+    this.isPlaying = false;
+    this.isStreaming = false;
+    this.targetFps = 20;
+    this.lastFrameTime = 0;
+    this.animId = null;
+
+    this.ditherMode = 'atkinson'; // 'atkinson', 'floyd', 'bayer', 'threshold'
+    this.contrast = 1.2;
+    this.brightness = 0;
+    this.inverted = false;
+
+    // Bayer 4x4 matrix
+    this.bayer4 = [
+      [ 0,  8,  2, 10],
+      [12,  4, 14,  6],
+      [ 3, 11,  1,  9],
+      [15,  7, 13,  5]
+    ];
+  }
+
+  init() {
+    this.previewCanvas = document.getElementById('videoOledPreviewCanvas');
+    if (this.previewCanvas) {
+      this.previewCtx = this.previewCanvas.getContext('2d');
+    }
+    this.bindEvents();
+    this.renderStandbyPreview();
+  }
+
+  bindEvents() {
+    // Video File Upload
+    document.getElementById('videoFileInput')?.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        const url = URL.createObjectURL(file);
+        this.loadVideoUrl(url, file.name);
+      }
+    });
+
+    // Play / Pause Button
+    document.getElementById('btnToggleVideoPlay')?.addEventListener('click', () => {
+      if (this.video.paused) {
+        this.play();
+      } else {
+        this.pause();
+      }
+    });
+
+    // Stream to OLED toggle
+    document.getElementById('btnToggleVideoStream')?.addEventListener('click', async () => {
+      this.isStreaming = !this.isStreaming;
+      const btn = document.getElementById('btnToggleVideoStream');
+      if (this.isStreaming) {
+        btn.classList.add('active');
+        btn.innerHTML = '<span>⏸ Stop OLED Stream</span>';
+        try {
+          await fetch(`http://${APP_STATE.ip || '10.237.221.233'}/set?oledmode=8`);
+          showToast('🎬 OLED switched to 128x64 Video Player!');
+        } catch (e) {}
+      } else {
+        btn.classList.remove('active');
+        btn.innerHTML = '<span>📡 Stream to OLED (Mode 8)</span>';
+      }
+    });
+
+    // Dither Selector
+    document.getElementById('selectDitherMode')?.addEventListener('change', (e) => {
+      this.ditherMode = e.target.value;
+    });
+
+    // Contrast Slider
+    document.getElementById('sliderVideoContrast')?.addEventListener('input', (e) => {
+      this.contrast = parseFloat(e.target.value);
+      document.getElementById('valVideoContrast').textContent = `${Math.round(this.contrast * 100)}%`;
+    });
+
+    // Target FPS Slider
+    document.getElementById('sliderVideoFps')?.addEventListener('input', (e) => {
+      this.targetFps = parseInt(e.target.value, 10);
+      document.getElementById('valVideoFps').textContent = `${this.targetFps} FPS`;
+    });
+
+    // Invert Toggle
+    document.getElementById('btnToggleVideoInvert')?.addEventListener('click', () => {
+      this.inverted = !this.inverted;
+      const btn = document.getElementById('btnToggleVideoInvert');
+      if (this.inverted) btn.classList.add('active');
+      else btn.classList.remove('active');
+    });
+
+    // Demo Video Presets
+    document.querySelectorAll('.video-preset-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const demoType = card.dataset.demo;
+        this.loadDemoAnimation(demoType);
+      });
+    });
+  }
+
+  loadVideoUrl(url, name = 'Video Clip') {
+    this.video.src = url;
+    this.video.load();
+    this.video.onloadeddata = () => {
+      showToast(`Loaded ${name}`);
+      const titleEl = document.getElementById('videoLoadedTitle');
+      if (titleEl) titleEl.textContent = name;
+      this.play();
+    };
+  }
+
+  loadDemoAnimation(type) {
+    // Generate built-in geometric retro canvas animation as fallback demo
+    showToast(`Generating demo: ${type}`);
+    this.demoType = type;
+    this.demoActive = true;
+    this.play();
+  }
+
+  play() {
+    this.isPlaying = true;
+    if (!this.demoActive) {
+      this.video.play().catch(e => console.log('Autoplay caught:', e));
+    }
+    const btn = document.getElementById('btnToggleVideoPlay');
+    if (btn) btn.innerHTML = '<span>⏸ Pause Video</span>';
+
+    if (!this.animId) {
+      this.animId = requestAnimationFrame(this.renderLoop.bind(this));
+    }
+  }
+
+  pause() {
+    this.isPlaying = false;
+    if (!this.demoActive) {
+      this.video.pause();
+    }
+    const btn = document.getElementById('btnToggleVideoPlay');
+    if (btn) btn.innerHTML = '<span>▶ Play Video</span>';
+    if (this.animId) {
+      cancelAnimationFrame(this.animId);
+      this.animId = null;
+    }
+  }
+
+  renderLoop(timestamp) {
+    if (!this.isPlaying) return;
+
+    const frameInterval = 1000 / this.targetFps;
+    const elapsed = timestamp - this.lastFrameTime;
+
+    if (elapsed >= frameInterval) {
+      this.lastFrameTime = timestamp - (elapsed % frameInterval);
+      this.processAndRenderFrame();
+    }
+
+    this.animId = requestAnimationFrame(this.renderLoop.bind(this));
+  }
+
+  processAndRenderFrame() {
+    const sCtx = this.sampleCtx;
+    const sW = 128;
+    const sH = 64;
+
+    if (this.demoActive) {
+      this.drawDemoCanvas(sCtx, sW, sH);
+    } else if (this.video.readyState >= 2) {
+      // Draw letterboxed / scaled video to 128x64
+      sCtx.fillStyle = '#000000';
+      sCtx.fillRect(0, 0, sW, sH);
+
+      const vW = this.video.videoWidth || 1;
+      const vH = this.video.videoHeight || 1;
+      const videoAspect = vW / vH;
+      const targetAspect = sW / sH;
+
+      let dW, dH, dX, dY;
+      if (videoAspect > targetAspect) {
+        dW = sW;
+        dH = Math.round(sW / videoAspect);
+        dX = 0;
+        dY = Math.round((sH - dH) / 2);
+      } else {
+        dH = sH;
+        dW = Math.round(sH * videoAspect);
+        dX = Math.round((sW - dW) / 2);
+        dY = 0;
+      }
+      sCtx.drawImage(this.video, dX, dY, dW, dH);
+    } else {
+      return;
+    }
+
+    // Extract raw RGBA pixels
+    const imgData = sCtx.getImageData(0, 0, sW, sH);
+    const data = imgData.data;
+
+    // Apply Contrast & Brightness adjustments to grayscale
+    const gray = new Float32Array(sW * sH);
+    for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+      let luma = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+      // Contrast
+      luma = ((luma / 255.0 - 0.5) * this.contrast + 0.5) * 255.0 + this.brightness;
+      gray[j] = Math.max(0, Math.min(255, luma));
+    }
+
+    // Dither to 1-bit array (128x64 = 8192 bits = 1024 bytes)
+    const monoBits = new Uint8Array(sW * sH); // 0 or 1
+    if (this.ditherMode === 'atkinson') {
+      this.ditherAtkinson(gray, monoBits, sW, sH);
+    } else if (this.ditherMode === 'floyd') {
+      this.ditherFloydSteinberg(gray, monoBits, sW, sH);
+    } else if (this.ditherMode === 'bayer') {
+      this.ditherBayer(gray, monoBits, sW, sH);
+    } else {
+      this.ditherThreshold(gray, monoBits, sW, sH);
+    }
+
+    // Pack into 1024 bytes (16 bytes per row * 64 rows, MSB first)
+    const packed1024 = new Uint8Array(1024);
+    for (let y = 0; y < sH; y++) {
+      for (let x = 0; x < sW; x++) {
+        const bit = monoBits[y * sW + x];
+        if (bit) {
+          const byteIdx = y * 16 + Math.floor(x / 8);
+          const bitPos = 7 - (x % 8);
+          packed1024[byteIdx] |= (1 << bitPos);
+        }
+      }
+    }
+
+    // Render 1-bit preview on virtual canvas
+    this.renderMonoPreview(monoBits, sW, sH);
+
+    // Stream binary 1024-byte frame to ESP32 over WebSocket
+    if (this.isStreaming) {
+      this.streamBinaryFrame(packed1024);
+    }
+  }
+
+  ditherAtkinson(gray, bits, w, h) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        const oldVal = gray[idx];
+        const newVal = (oldVal > 127) ? 255 : 0;
+        bits[idx] = this.inverted ? (newVal ? 0 : 1) : (newVal ? 1 : 0);
+
+        const err = Math.floor((oldVal - newVal) / 8);
+        if (err !== 0) {
+          if (x + 1 < w)             gray[idx + 1] += err;
+          if (x + 2 < w)             gray[idx + 2] += err;
+          if (x - 1 >= 0 && y + 1 < h) gray[idx + w - 1] += err;
+          if (y + 1 < h)             gray[idx + w] += err;
+          if (x + 1 < w && y + 1 < h) gray[idx + w + 1] += err;
+          if (y + 2 < h)             gray[idx + 2 * w] += err;
+        }
+      }
+    }
+  }
+
+  ditherFloydSteinberg(gray, bits, w, h) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        const oldVal = gray[idx];
+        const newVal = (oldVal > 127) ? 255 : 0;
+        bits[idx] = this.inverted ? (newVal ? 0 : 1) : (newVal ? 1 : 0);
+
+        const err = oldVal - newVal;
+        if (x + 1 < w)             gray[idx + 1] += (err * 7) >> 4;
+        if (x - 1 >= 0 && y + 1 < h) gray[idx + w - 1] += (err * 3) >> 4;
+        if (y + 1 < h)             gray[idx + w] += (err * 5) >> 4;
+        if (x + 1 < w && y + 1 < h) gray[idx + w + 1] += (err * 1) >> 4;
+      }
+    }
+  }
+
+  ditherBayer(gray, bits, w, h) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        const threshold = (this.bayer4[y % 4][x % 4] / 16.0) * 255.0;
+        const newVal = (gray[idx] > threshold) ? 1 : 0;
+        bits[idx] = this.inverted ? (newVal ? 0 : 1) : newVal;
+      }
+    }
+  }
+
+  ditherThreshold(gray, bits, w, h) {
+    for (let i = 0; i < gray.length; i++) {
+      const bit = (gray[i] > 127) ? 1 : 0;
+      bits[i] = this.inverted ? (bit ? 0 : 1) : bit;
+    }
+  }
+
+  renderMonoPreview(bits, w, h) {
+    if (!this.previewCtx) return;
+    const ctx = this.previewCtx;
+
+    // Direct pixel writing for preview
+    const imgData = ctx.createImageData(w, h);
+    const d = imgData.data;
+    for (let i = 0; i < bits.length; i++) {
+      const p = i * 4;
+      const isLit = bits[i] === 1;
+      d[p]     = isLit ? 255 : 5;   // R
+      d[p + 1] = isLit ? 255 : 7;   // G
+      d[p + 2] = isLit ? 255 : 15;  // B
+      d[p + 3] = 255;               // A
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  renderStandbyPreview() {
+    if (!this.previewCtx) return;
+    const ctx = this.previewCtx;
+    ctx.fillStyle = '#05070f';
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.strokeStyle = '#1e293b';
+    ctx.strokeRect(2, 2, 124, 60);
+
+    ctx.font = 'bold 9px sans-serif';
+    ctx.fillStyle = '#6366f1';
+    ctx.textAlign = 'center';
+    ctx.fillText('🎬 VIDEO STUDIO', 64, 26);
+
+    ctx.font = '7px sans-serif';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText('Load MP4, GIF or Demo', 64, 40);
+    ctx.fillText('Stream up to 25 FPS', 64, 50);
+  }
+
+  drawDemoCanvas(ctx, w, h) {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, w, h);
+
+    const t = performance.now() * 0.002;
+    if (this.demoType === 'cube') {
+      // 3D wireframe rotating cube
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+
+      const size = 18;
+      const cosT = Math.cos(t);
+      const sinT = Math.sin(t);
+      const cosY = Math.cos(t * 0.7);
+      const sinY = Math.sin(t * 0.7);
+
+      const verts = [
+        [-size, -size, -size], [size, -size, -size], [size, size, -size], [-size, size, -size],
+        [-size, -size, size],  [size, -size, size],  [size, size, size],  [-size, size, size]
+      ];
+
+      const proj = verts.map(v => {
+        let x = v[0] * cosT - v[2] * sinT;
+        let z = v[0] * sinT + v[2] * cosT;
+        let y = v[1] * cosY - z * sinY;
+        z = v[1] * sinY + z * cosY;
+        const fov = 80 / (z + 80);
+        return [x * fov, y * fov];
+      });
+
+      const edges = [
+        [0,1],[1,2],[2,3],[3,0],
+        [4,5],[5,6],[6,7],[7,4],
+        [0,4],[1,5],[2,6],[3,7]
+      ];
+
+      edges.forEach(e => {
+        ctx.beginPath();
+        ctx.moveTo(proj[e[0]][0], proj[e[0]][1]);
+        ctx.lineTo(proj[e[1]][0], proj[e[1]][1]);
+        ctx.stroke();
+      });
+      ctx.restore();
+    } else {
+      // Hypnotic plasma wave
+      for (let x = 0; x < w; x += 3) {
+        for (let y = 0; y < h; y += 3) {
+          const v = Math.sin(x * 0.08 + t) + Math.cos(y * 0.08 + t) + Math.sin((x + y) * 0.05 + t);
+          const col = Math.floor(128 + 127 * Math.sin(v * Math.PI));
+          ctx.fillStyle = `rgb(${col},${col},${col})`;
+          ctx.fillRect(x, y, 3, 3);
+        }
+      }
+    }
+  }
+
+  streamBinaryFrame(packed1024) {
+    if (typeof wled !== 'undefined' && wled.ws && wled.ws.readyState === WebSocket.OPEN) {
+      try {
+        // Send raw 1024-byte ArrayBuffer directly
+        wled.ws.send(packed1024.buffer);
+      } catch (err) {
+        console.error('Frame stream err:', err);
+      }
+    }
+  }
+}
+
+const videoStudio = new VideoStudioManager();
+
 // Window globals for debugging & synchronization
 window._wled = wled;
 window._movieSync = movieSync;
@@ -6491,6 +7349,8 @@ window._musicSync = musicSync;
 window._oledStudio = oledStudio;
 window._colorCalib = colorCalibrationStudio;
 window._qrStudio = qrStudio;
+window._lyricsStudio = lyricsStudio;
+window._videoStudio = videoStudio;
 window.setAmbilightMode = (m) => movieSync.setMode(m);
 
 function bootApp() {
@@ -6509,6 +7369,8 @@ function bootApp() {
   try { oledStudio.init(); } catch (e) { console.error('oledStudio init error:', e); }
   try { colorCalibrationStudio.init(); } catch (e) { console.error('colorCalibrationStudio init error:', e); }
   try { qrStudio.init(); } catch (e) { console.error('qrStudio init error:', e); }
+  try { lyricsStudio.init(); } catch (e) { console.error('lyricsStudio init error:', e); }
+  try { videoStudio.init(); } catch (e) { console.error('videoStudio init error:', e); }
   try { wled.connect(); } catch (e) { console.error('wled connect error:', e); }
   try { wled.fetchInitialData(); } catch (e) { console.error('wled fetchInitialData error:', e); }
 

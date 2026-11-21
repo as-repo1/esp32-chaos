@@ -5,6 +5,8 @@ window._musicSync = musicSync;
 window._oledStudio = oledStudio;
 window._colorCalib = colorCalibrationStudio;
 window._qrStudio = qrStudio;
+window._lyricsStudio = lyricsStudio;
+window._videoStudio = videoStudio;
 window.setAmbilightMode = (m) => movieSync.setMode(m);
 
 function bootApp() {
@@ -23,6 +25,8 @@ function bootApp() {
   try { oledStudio.init(); } catch (e) { console.error('oledStudio init error:', e); }
   try { colorCalibrationStudio.init(); } catch (e) { console.error('colorCalibrationStudio init error:', e); }
   try { qrStudio.init(); } catch (e) { console.error('qrStudio init error:', e); }
+  try { lyricsStudio.init(); } catch (e) { console.error('lyricsStudio init error:', e); }
+  try { videoStudio.init(); } catch (e) { console.error('videoStudio init error:', e); }
   try { wled.connect(); } catch (e) { console.error('wled connect error:', e); }
   try { wled.fetchInitialData(); } catch (e) { console.error('wled fetchInitialData error:', e); }
 
