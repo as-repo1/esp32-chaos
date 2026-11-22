@@ -16,6 +16,7 @@ MODULE_FILES = [
     "ui.js",
     "oled_studio.js",
     "calibration.js",
+    "sensor_studio.js",
     "qr_studio.js",
     "lyrics_studio.js",
     "video_studio.js",

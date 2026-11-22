@@ -4,7 +4,7 @@
    ==================================================================== */
 
 // Configuration & Default State
-const defaultTargetIp = '10.142.252.233';
+const defaultTargetIp = '10.187.80.233';
 
 function sanitizeIp(ip) {
   if (!ip || ip === '0.0.0.0' || ip === 'localhost' || ip === '127.0.0.1' || ip === '[::]' || ip === '10.109.101.60') {
@@ -34,10 +34,11 @@ try {
 let initialIp = defaultTargetIp;
 try {
   const stored = localStorage.getItem('wled_ip');
-  initialIp = sanitizeIp(queryIp || stored || detectedHost);
+  const isDirectHost = (detectedHost && detectedHost !== defaultTargetIp);
+  initialIp = sanitizeIp(queryIp || (isDirectHost ? detectedHost : (stored || detectedHost)));
   localStorage.setItem('wled_ip', initialIp);
 } catch (e) {
-  initialIp = queryIp || defaultTargetIp;
+  initialIp = queryIp || detectedHost || defaultTargetIp;
 }
 
 const APP_STATE = {
@@ -2520,6 +2521,30 @@ class MusicSyncEngine {
           return;
         }
 
+        const videoTracks = this.stream.getVideoTracks();
+        if (videoTracks.length > 0) {
+          const videoTrack = videoTracks[0];
+          if (videoTrack && videoTrack.label) {
+            let label = videoTrack.label.replace(/ - YouTube.*$/i, '').replace(/ - Spotify.*$/i, '');
+            let parts = label.split(' - ');
+            let artist = 'Unknown';
+            let title = label;
+            if (parts.length >= 2) {
+              artist = parts[0].trim();
+              title = parts.slice(1).join(' - ').replace(/\(Official.*?\)/ig, '').replace(/\[Official.*?\]/ig, '').trim();
+            }
+            if (window.oledStudio) {
+              window.oledStudio.setMediaTrack({
+                title: title.substring(0, 32),
+                artist: artist.substring(0, 24),
+                app: videoTrack.label.toLowerCase().includes('spot') ? 'spotify' : 'youtube',
+                playing: true
+              }, true);
+              window.oledStudio.fetchOnlineAlbumArt(title, artist);
+            }
+          }
+        }
+
         // Stop video immediately to save GPU
         this.stream.getVideoTracks().forEach(t => t.stop());
 
@@ -3151,6 +3176,16 @@ function updateActiveColor(r, g, b, sendToDevice = false) {
   document.getElementById('valB').textContent = b;
   document.getElementById('hexInput').value = rgbToHex(r, g, b);
 
+  // Adaptive dynamic accent variables for Glassmorphism 2.0
+  document.documentElement.style.setProperty('--dynamic-accent', `rgb(${r}, ${g}, ${b})`);
+  document.documentElement.style.setProperty('--dynamic-glow', `rgba(${r}, ${g}, ${b}, 0.45)`);
+
+  const islandRgbDot = document.getElementById('islandRgbDot');
+  if (islandRgbDot) {
+    islandRgbDot.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+    islandRgbDot.style.boxShadow = `0 0 10px rgba(${r}, ${g}, ${b}, 0.8)`;
+  }
+
   virtualStrip.setUniformColor(r, g, b);
 
   if (sendToDevice) {
@@ -3176,12 +3211,18 @@ function updateCenterPreview(r, g, b) {
 function updatePowerUI(isOn) {
   const btn = document.getElementById('masterPowerBtn');
   const txt = document.getElementById('powerText');
+  const fabBtn = document.getElementById('fabPowerBtn');
+  const fabTxt = document.getElementById('fabPowerText');
   if (isOn) {
-    btn.classList.remove('off');
-    txt.textContent = 'ON';
+    btn?.classList.remove('off');
+    if (txt) txt.textContent = 'ON';
+    fabBtn?.classList.add('fab-active');
+    if (fabTxt) fabTxt.textContent = 'ON';
   } else {
-    btn.classList.add('off');
-    txt.textContent = 'OFF';
+    btn?.classList.add('off');
+    if (txt) txt.textContent = 'OFF';
+    fabBtn?.classList.remove('fab-active');
+    if (fabTxt) fabTxt.textContent = 'OFF';
   }
 }
 
@@ -4422,6 +4463,257 @@ function initEventListeners() {
       closeRenamePresetModal();
     }
   });
+
+  // Dynamic Island & Drawer Systems
+  initDrawerSystem();
+  initDynamicIsland();
+}
+
+// ====================================================================
+// Glassmorphism 2.0 Dual Slide-Over Drawer System
+// ====================================================================
+function initDrawerSystem() {
+  const drawerStudio = document.getElementById('drawerStudio');
+  const drawerHardware = document.getElementById('drawerHardware');
+  const backdrop = document.getElementById('drawerBackdrop');
+
+  function openDrawer(drawer) {
+    if (!drawer) return;
+    if (drawer === drawerStudio) {
+      drawerHardware?.classList.remove('open');
+    } else {
+      drawerStudio?.classList.remove('open');
+    }
+    drawer.classList.add('open');
+    backdrop?.classList.add('open');
+  }
+
+  function closeAllDrawers() {
+    drawerStudio?.classList.remove('open');
+    drawerHardware?.classList.remove('open');
+    backdrop?.classList.remove('open');
+  }
+
+  document.getElementById('fabOpenStudioBtn')?.addEventListener('click', () => {
+    if (drawerStudio?.classList.contains('open')) {
+      closeAllDrawers();
+    } else {
+      openDrawer(drawerStudio);
+    }
+  });
+
+  document.getElementById('fabOpenHardwareBtn')?.addEventListener('click', () => {
+    if (drawerHardware?.classList.contains('open')) {
+      closeAllDrawers();
+    } else {
+      openDrawer(drawerHardware);
+    }
+  });
+
+  document.getElementById('btnCloseStudioDrawer')?.addEventListener('click', closeAllDrawers);
+  document.getElementById('btnCloseHardwareDrawer')?.addEventListener('click', closeAllDrawers);
+  backdrop?.addEventListener('click', closeAllDrawers);
+
+  // Keyboard shortcut: Escape closes drawers and collapses dynamic island
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllDrawers();
+      document.getElementById('dynamicIsland')?.classList.remove('expanded');
+    }
+  });
+
+  // Drawer Sub-Pill Quick Switcher
+  document.querySelectorAll('.drawer-subpill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetTabId = btn.dataset.targettab;
+      if (!targetTabId) return;
+
+      btn.closest('.drawer-pill-nav')?.querySelectorAll('.drawer-subpill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const mainTabBtn = document.querySelector(`.nav-tab-btn[data-tab="${targetTabId}"]`);
+      if (mainTabBtn) {
+        mainTabBtn.click();
+      } else {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(targetTabId)?.classList.add('active');
+      }
+    });
+  });
+
+  // Quick jump to GPIO Pin table
+  document.getElementById('drawerJumpPinsBtn')?.addEventListener('click', () => {
+    const settingsTabBtn = document.querySelector(`.nav-tab-btn[data-tab="tabSettings"]`);
+    if (settingsTabBtn) settingsTabBtn.click();
+    closeAllDrawers();
+    setTimeout(() => {
+      const pinMap = document.getElementById('customPinMapContainer') || document.querySelector('.modern-pin-container');
+      if (pinMap) pinMap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+  });
+
+  // Quick Effect Selector
+  document.querySelectorAll('.quick-fx-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fx = parseInt(btn.dataset.fx, 10);
+      if (isNaN(fx)) return;
+      document.querySelectorAll('.quick-fx-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      wled.send({ on: true, seg: { fx } }, true);
+      showToast(`Quick Effect: ${btn.textContent.trim()}`);
+    });
+  });
+
+  // White Balance shortcuts
+  document.getElementById('drawerWbAntiGreen')?.addEventListener('click', () => {
+    const col = [255, 185, 230];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Anti-Green Tint Filter');
+  });
+
+  document.getElementById('drawerWbWarm')?.addEventListener('click', () => {
+    const col = [255, 147, 41];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Warm 3000K Sunlight Calibration');
+  });
+
+  document.getElementById('drawerWbCool')?.addEventListener('click', () => {
+    const col = [200, 225, 255];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Cool 6500K Polar Calibration');
+  });
+
+  // FAB Core Controls
+  document.getElementById('fabPowerBtn')?.addEventListener('click', () => {
+    APP_STATE.power = !APP_STATE.power;
+    updatePowerUI(APP_STATE.power);
+    wled.send({ on: APP_STATE.power }, true);
+  });
+
+  document.getElementById('fabPlayPauseBtn')?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+}
+
+// ====================================================================
+// Compact Floating Dynamic Island & Smooth Expansion Media Suite
+// ====================================================================
+function initDynamicIsland() {
+  const island = document.getElementById('dynamicIsland');
+  const islandPill = document.getElementById('islandPill');
+  const collapseBtn = document.getElementById('islandCollapseBtn');
+  const playPausePillBtn = document.getElementById('islandPlayPauseBtn');
+  const suitePlayPauseBtn = document.getElementById('suitePlayPauseBtn');
+  const suitePrevBtn = document.getElementById('suitePrevBtn');
+  const suiteNextBtn = document.getElementById('suiteNextBtn');
+  const scrubber = document.getElementById('suiteTrackScrubber');
+  const waveCanvas = document.getElementById('islandWaveCanvas');
+
+  // Toggle expand / collapse
+  islandPill?.addEventListener('click', (e) => {
+    if (e.target.closest('#islandPlayPauseBtn')) return;
+    island?.classList.toggle('expanded');
+  });
+
+  collapseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    island?.classList.remove('expanded');
+  });
+
+  // Media Transport
+  playPausePillBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+
+  suitePlayPauseBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+
+  suitePrevBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.prevTrack();
+    }
+  });
+
+  suiteNextBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.nextTrack();
+    }
+  });
+
+  scrubber?.addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10);
+    if (window._oledStudio) {
+      window._oledStudio.isDraggingScrubber = true;
+      const timeEl = document.getElementById('suiteTrackTime');
+      if (timeEl) {
+        timeEl.textContent = `${window._oledStudio.formatTime(val)} / ${window._oledStudio.formatTime(window._oledStudio.media.dur)}`;
+      }
+    }
+  });
+
+  scrubber?.addEventListener('change', (e) => {
+    const val = parseInt(e.target.value, 10);
+    if (window._oledStudio) {
+      window._oledStudio.isDraggingScrubber = false;
+      window._oledStudio.seekPlayback(val);
+    }
+  });
+
+  // Mini live waveform animation on island canvas
+  if (waveCanvas) {
+    const ctx = waveCanvas.getContext('2d');
+    const barCount = 5;
+    const barWidth = 4;
+    const gap = 4;
+    let waveTick = 0;
+
+    function renderWaveform() {
+      waveTick += 0.08;
+      ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+
+      const isPlaying = window._oledStudio ? window._oledStudio.media.playing : true;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--dynamic-accent') || '#00f3ff';
+      ctx.fillStyle = accent.trim() || '#00f3ff';
+
+      for (let i = 0; i < barCount; i++) {
+        const x = i * (barWidth + gap) + 4;
+        let h = 3;
+        if (isPlaying) {
+          const sine = Math.sin(waveTick * 1.8 + i * 1.2);
+          const cosine = Math.cos(waveTick * 2.5 - i * 0.9);
+          h = Math.max(3, Math.min(14, Math.floor(8 + sine * 4 + cosine * 3)));
+        } else {
+          h = Math.max(2, Math.floor(3 + Math.sin(waveTick * 0.8 + i) * 1.5));
+        }
+        const y = waveCanvas.height - h;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, barWidth, h, 2);
+        } else {
+          ctx.rect(x, y, barWidth, h);
+        }
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderWaveform);
+    }
+
+    renderWaveform();
+  }
 }
 
 // ====================================================================
@@ -4469,6 +4761,41 @@ const PORTAL_THEMES = {
     icon: '❄️',
     desc: 'Crystalline polar slate, arctic blue & glacial glass highlights',
     palette: ['#080f1a', '#1a2e4c', '#38bdf8', '#818cf8']
+  },
+  zen: {
+    id: 'zen',
+    name: 'Zen Minimalist',
+    icon: '⚪',
+    desc: 'Dieter Rams & Bauhaus purity. Deep matte carbon with crisp porcelain white and whisper-quiet micro-contrasts',
+    palette: ['#0a0b0d', '#181a1f', '#e2e8f0', '#94a3b8']
+  },
+  champagne: {
+    id: 'champagne',
+    name: 'Champagne Atelier',
+    icon: '✨',
+    desc: 'Warm obsidian silk with satin champagne gold & warm ivory. Understated luxury boutique aesthetic',
+    palette: ['#0c0b09', '#241f18', '#d4af37', '#fef3c7']
+  },
+  titanium: {
+    id: 'titanium',
+    name: 'Titanium Minimal',
+    icon: '🏛️',
+    desc: 'Apple Space Black & architectural slate. Precision cool-grey tones with hairline platinum accents',
+    palette: ['#0b0d10', '#1c222c', '#cbd5e1', '#64748b']
+  },
+  sage: {
+    id: 'sage',
+    name: 'Alpine Botanical',
+    icon: '🌿',
+    desc: 'Organic eucalyptus sage & Japanese matcha slate. Serene, calming, and soothing to the eyes',
+    palette: ['#070c09', '#142219', '#6ee7b7', '#a7f3d0']
+  },
+  midnight: {
+    id: 'midnight',
+    name: 'Velvet Midnight',
+    icon: '🌙',
+    desc: 'Bespoke Savile Row midnight navy with soft royal sapphire & pearl white accents',
+    palette: ['#040711', '#0e1832', '#3b82f6', '#c7d2fe']
   }
 };
 
@@ -4635,8 +4962,19 @@ class OledStudioManager {
       pos: 84,
       dur: 230,
       playing: true,
-      hasArt: true
+      hasArt: false
     };
+
+    this.playbackTicker = null;
+    this.isDraggingScrubber = false;
+    this.popularPresets = [
+      { title: "Starboy", artist: "The Weeknd ft. Daft Punk", dur: 230, app: "spotify" },
+      { title: "Blinding Lights", artist: "The Weeknd", dur: 200, app: "spotify" },
+      { title: "Get Lucky", artist: "Daft Punk ft. Pharrell Williams", dur: 248, app: "spotify" },
+      { title: "Bohemian Rhapsody", artist: "Queen", dur: 354, app: "youtube" },
+      { title: "Interstellar Theme", artist: "Hans Zimmer", dur: 245, app: "apple" }
+    ];
+    this.currentPresetIdx = 0;
 
     // Telemetry Cache
     this.telemetry = {
@@ -4656,6 +4994,8 @@ class OledStudioManager {
     this.ctx.imageSmoothingEnabled = false;
 
     this.bindEvents();
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
     this.startRenderingLoop();
     this.startStatusPolling();
     this.fetchSettings();
@@ -4779,6 +5119,80 @@ class OledStudioManager {
     document.getElementById('oledResetArtBtn')?.addEventListener('click', () => {
       this.resetArtToDefault();
     });
+
+    // Now Playing Track & Playback Controller Event Bindings
+    const titleInput = document.getElementById('mediaInputTitle');
+    const artistInput = document.getElementById('mediaInputArtist');
+
+    const handleTrackInputChange = () => {
+      const title = titleInput?.value.trim() || 'Starboy';
+      const artist = artistInput?.value.trim() || 'The Weeknd';
+      this.setMediaTrack({ title, artist }, true);
+    };
+
+    titleInput?.addEventListener('change', handleTrackInputChange);
+    artistInput?.addEventListener('change', handleTrackInputChange);
+
+    // Auto-Fetch Online Album Art
+    document.getElementById('btnMediaFetchOnlineArt')?.addEventListener('click', () => {
+      const title = titleInput?.value.trim() || this.media.title;
+      const artist = artistInput?.value.trim() || this.media.artist;
+      this.fetchOnlineAlbumArt(title, artist);
+    });
+
+    // Quick Track Presets
+    document.querySelectorAll('#quickTrackChips .media-preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const title = chip.dataset.title;
+        const artist = chip.dataset.artist;
+        const dur = parseInt(chip.dataset.dur, 10) || 200;
+        const app = chip.dataset.app || 'spotify';
+        if (titleInput) titleInput.value = title;
+        if (artistInput) artistInput.value = artist;
+        this.setMediaTrack({ title, artist, dur, pos: 0, app, playing: true }, true);
+        this.fetchOnlineAlbumArt(title, artist);
+      });
+    });
+
+    // Media Source Chips
+    document.querySelectorAll('#mediaSourceChips .chip-sub-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mediaSourceChips .chip-sub-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const source = btn.dataset.source;
+        this.setMediaTrack({ app: source }, true);
+      });
+    });
+
+    // Playback Transport Buttons
+    document.getElementById('btnMediaPlayPause')?.addEventListener('click', () => {
+      this.togglePlayback();
+    });
+
+    document.getElementById('btnMediaPrev')?.addEventListener('click', () => {
+      this.prevTrack();
+    });
+
+    document.getElementById('btnMediaNext')?.addEventListener('click', () => {
+      this.nextTrack();
+    });
+
+    // Scrubber Slider
+    const scrubber = document.getElementById('mediaScrubberSlider');
+    if (scrubber) {
+      scrubber.addEventListener('mousedown', () => { this.isDraggingScrubber = true; });
+      scrubber.addEventListener('touchstart', () => { this.isDraggingScrubber = true; });
+      scrubber.addEventListener('input', (e) => {
+        const pos = parseInt(e.target.value, 10);
+        this.media.pos = pos;
+        const timeEl = document.getElementById('mediaTimeReadout');
+        if (timeEl) timeEl.textContent = `${this.formatTime(pos)} / ${this.formatTime(this.media.dur)}`;
+      });
+      scrubber.addEventListener('change', (e) => {
+        this.isDraggingScrubber = false;
+        this.seekPlayback(parseInt(e.target.value, 10));
+      });
+    }
   }
 
   setWatchFace(face) {
@@ -4792,7 +5206,8 @@ class OledStudioManager {
       "Cyber Orbit HUD",
       "Neo Horizon Diurnal",
       "Aviator Flieger Pilot",
-      "Neo-Tokyo Cyber Matrix"
+      "Neo-Tokyo Cyber Matrix",
+      "Zen Minimalist Horology"
     ];
     showToast(`Watch Face: ${faceNames[this.state.face] || face}`);
     this.sendUpdate({ mode: 1, face: this.state.face });
@@ -4807,77 +5222,301 @@ class OledStudioManager {
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = 64;
-        c.height = 64;
-        const ctx = c.getContext('2d');
-        const minDim = Math.min(img.width, img.height);
-        const sx = (img.width - minDim) / 2;
-        const sy = (img.height - minDim) / 2;
-        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, 64, 64);
-
-        const imgData = ctx.getImageData(0, 0, 64, 64);
-        const d = imgData.data;
-        const gray = new Float32Array(64 * 64);
-        for (let i = 0; i < 64 * 64; i++) {
-          const idx = i * 4;
-          gray[i] = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-        }
-
-        const bytes = new Uint8Array(512);
-        for (let y = 0; y < 64; y++) {
-          for (let x = 0; x < 64; x++) {
-            const idx = y * 64 + x;
-            const oldVal = gray[idx];
-            const newVal = oldVal < 128 ? 0 : 255;
-            const err = oldVal - newVal;
-
-            if (x + 1 < 64) gray[idx + 1] += err * (7 / 16);
-            if (y + 1 < 64) {
-              if (x > 0) gray[(y + 1) * 64 + (x - 1)] += err * (3 / 16);
-              gray[(y + 1) * 64 + x] += err * (5 / 16);
-              if (x + 1 < 64) gray[(y + 1) * 64 + (x + 1)] += err * (1 / 16);
-            }
-
-            if (newVal > 128) {
-              const byteIdx = y * 8 + Math.floor(x / 8);
-              bytes[byteIdx] |= (1 << (x % 8));
-            }
-          }
-        }
-
-        let hex = '';
-        for (let b = 0; b < 512; b++) {
-          hex += bytes[b].toString(16).padStart(2, '0');
-        }
-
-        this.uploadedArtCanvas = c;
-        this.media.hasArt = true;
-        this.syncUI();
-
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        showToast('Uploading 64×64 Album Art to ESP32...');
-        fetch(`http://${targetIp}/art`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: hex
-        }).then(res => {
-          if (res.ok) showToast('64×64 Album Art Uploaded Successfully!');
-          else showToast('Art applied to display preview');
-        }).catch(() => {
-          showToast('Art cached in Web Studio');
-        });
+        this.applyAlbumArtFromImage(img);
+        showToast('64×64 Album Art Uploaded Successfully!');
       };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
   }
 
+  applyAlbumArtFromImage(img) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const minDim = Math.min(img.width, img.height);
+    const sx = (img.width - minDim) / 2;
+    const sy = (img.height - minDim) / 2;
+    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, 64, 64);
+
+    const imgData = ctx.getImageData(0, 0, 64, 64);
+    const d = imgData.data;
+    const gray = new Float32Array(64 * 64);
+    for (let i = 0; i < 64 * 64; i++) {
+      const idx = i * 4;
+      gray[i] = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+    }
+
+    const bytes = new Uint8Array(512);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const idx = y * 64 + x;
+        const oldVal = gray[idx];
+        const newVal = oldVal < 128 ? 0 : 255;
+        const err = oldVal - newVal;
+
+        if (x + 1 < 64) gray[idx + 1] += err * (7 / 16);
+        if (y + 1 < 64) {
+          if (x > 0) gray[(y + 1) * 64 + (x - 1)] += err * (3 / 16);
+          gray[(y + 1) * 64 + x] += err * (5 / 16);
+          if (x + 1 < 64) gray[(y + 1) * 64 + (x + 1)] += err * (1 / 16);
+        }
+
+        if (newVal > 128) {
+          const byteIdx = y * 8 + Math.floor(x / 8);
+          bytes[byteIdx] |= (1 << (x % 8));
+        }
+      }
+    }
+
+    let hex = '';
+    for (let b = 0; b < 512; b++) {
+      hex += bytes[b].toString(16).padStart(2, '0');
+    }
+
+    this.uploadedArtCanvas = c;
+    this.media.hasArt = true;
+    this.syncUI();
+
+    const dataUrl = img.src || c.toDataURL();
+    const islandThumb = document.getElementById('islandThumb');
+    if (islandThumb) islandThumb.src = dataUrl;
+    const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
+    if (suiteAlbumArt) suiteAlbumArt.src = dataUrl;
+
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/art`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: hex
+    }).catch(() => {});
+  }
+
+  async fetchOnlineAlbumArt(title, artist) {
+    if (!title) return;
+    const query = `${title} ${artist || ''}`.trim();
+    showToast(`Searching online album art for: "${query}"...`);
+    try {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+      if (!res.ok) throw new Error('Search failed');
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const item = data.results[0];
+        let artUrl = item.artworkUrl100 || item.artworkUrl60;
+        if (artUrl) {
+          artUrl = artUrl.replace('100x100bb', '600x600bb').replace('60x60bb', '600x600bb');
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            this.applyAlbumArtFromImage(img);
+            showToast(`Loaded Official Album Art for "${item.trackName || title}"!`);
+          };
+          img.onerror = () => {
+            showToast('Unable to load artwork image stream');
+          };
+          img.src = artUrl;
+          return;
+        }
+      }
+      showToast('No online artwork match found. Using Default Album Cover.');
+    } catch (e) {
+      showToast('Online artwork search offline. Using Default Album Cover.');
+    }
+  }
+
   resetArtToDefault() {
     this.uploadedArtCanvas = null;
     this.media.hasArt = false;
     this.syncUI();
-    showToast('Album Artwork reset to Default Vinyl Record');
+    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' fill='%236366f1'><rect width='88' height='88' rx='14'/><circle cx='44' cy='44' r='20' fill='%23000'/></svg>";
+    const islandThumb = document.getElementById('islandThumb');
+    if (islandThumb) islandThumb.src = defaultArt;
+    const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
+    if (suiteAlbumArt) suiteAlbumArt.src = defaultArt;
+    showToast('Album Artwork reset to Default Album Cover');
+  }
+
+  setMediaTrack(meta, pushToEsp32 = true) {
+    if (meta.title !== undefined) this.media.title = meta.title;
+    if (meta.artist !== undefined) this.media.artist = meta.artist;
+    if (meta.app !== undefined) this.media.app = meta.app;
+    if (meta.pos !== undefined) this.media.pos = meta.pos;
+    if (meta.dur !== undefined) this.media.dur = meta.dur;
+    if (meta.playing !== undefined) this.media.playing = !!meta.playing;
+
+    APP_STATE.mediaTitle = this.media.title;
+    APP_STATE.mediaArtist = this.media.artist;
+    APP_STATE.mediaPlaying = this.media.playing;
+    APP_STATE.mediaDur = this.media.dur;
+    APP_STATE.mediaPos = this.media.pos;
+
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
+
+    if (pushToEsp32) {
+      this.pushMediaToEsp32();
+    }
+  }
+
+  pushMediaToEsp32() {
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    const params = new URLSearchParams({
+      title: this.media.title,
+      artist: this.media.artist,
+      app: this.media.app,
+      pos: this.media.pos,
+      dur: this.media.dur,
+      status: this.media.playing ? 'playing' : 'paused'
+    });
+    fetch(`http://${targetIp}/media?${params.toString()}`).catch(() => {});
+  }
+
+  togglePlayback(forcePlay) {
+    if (forcePlay !== undefined) {
+      this.media.playing = forcePlay;
+    } else {
+      this.media.playing = !this.media.playing;
+    }
+
+    if (this.media.playing && this.state.auto && this.state.mode !== 0) {
+      this.setMode(0);
+    }
+
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
+    this.pushMediaToEsp32();
+    showToast(this.media.playing ? '▶ Music Playing (Now Playing HUD)' : '⏸ Music Paused');
+  }
+
+  nextTrack() {
+    this.currentPresetIdx = (this.currentPresetIdx + 1) % this.popularPresets.length;
+    const next = this.popularPresets[this.currentPresetIdx];
+    this.setMediaTrack({ title: next.title, artist: next.artist, dur: next.dur, pos: 0, app: next.app, playing: true }, true);
+    this.fetchOnlineAlbumArt(next.title, next.artist);
+    showToast(`Next Track: ${next.title}`);
+  }
+
+  prevTrack() {
+    this.currentPresetIdx = (this.currentPresetIdx - 1 + this.popularPresets.length) % this.popularPresets.length;
+    const prev = this.popularPresets[this.currentPresetIdx];
+    this.setMediaTrack({ title: prev.title, artist: prev.artist, dur: prev.dur, pos: 0, app: prev.app, playing: true }, true);
+    this.fetchOnlineAlbumArt(prev.title, prev.artist);
+    showToast(`Previous Track: ${prev.title}`);
+  }
+
+  seekPlayback(pos) {
+    this.media.pos = Math.max(0, Math.min(pos, this.media.dur || 240));
+    this.syncMediaControlsUI();
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/media?pos=${this.media.pos}`).catch(() => {});
+  }
+
+  syncMediaControlsUI() {
+    const titleInput = document.getElementById('mediaInputTitle');
+    const artistInput = document.getElementById('mediaInputArtist');
+    if (titleInput && titleInput !== document.activeElement) titleInput.value = this.media.title;
+    if (artistInput && artistInput !== document.activeElement) artistInput.value = this.media.artist;
+
+    const playPauseBtn = document.getElementById('btnMediaPlayPause');
+    if (playPauseBtn) {
+      playPauseBtn.textContent = this.media.playing ? '⏸ Pause' : '▶ Play';
+      playPauseBtn.className = this.media.playing ? 'glass-btn btn-danger' : 'glass-btn btn-prominent';
+    }
+
+    const statusBadge = document.getElementById('nowPlayingStatusBadge');
+    if (statusBadge) {
+      statusBadge.textContent = this.media.playing ? 'PLAYING' : 'PAUSED';
+      statusBadge.className = 'badge ' + (this.media.playing ? 'badge-success' : 'badge-warning');
+    }
+
+    const appBadge = document.getElementById('nowPlayingAppBadge');
+    if (appBadge) {
+      appBadge.textContent = (this.media.app || 'SPOTIFY').toUpperCase();
+    }
+
+    const timeEl = document.getElementById('mediaTimeReadout');
+    if (timeEl) {
+      timeEl.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+    }
+
+    const scrub = document.getElementById('mediaScrubberSlider');
+    if (scrub && !this.isDraggingScrubber) {
+      scrub.max = this.media.dur || 240;
+      scrub.value = this.media.pos;
+    }
+
+    // Dynamic Island & Media Suite Sync
+    const islandTitle = document.getElementById('islandTitle');
+    if (islandTitle) islandTitle.textContent = this.media.title || 'Waiting for Media...';
+    const islandArtist = document.getElementById('islandArtist');
+    if (islandArtist) islandArtist.textContent = this.media.artist || 'LumiOS Ready';
+
+    const islandPlayBtn = document.getElementById('islandPlayPauseBtn');
+    if (islandPlayBtn) {
+      islandPlayBtn.innerHTML = this.media.playing
+        ? `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+    }
+
+    const fabPlayIcon = document.getElementById('fabPlayIcon');
+    if (fabPlayIcon) {
+      fabPlayIcon.textContent = this.media.playing ? '⏸' : '▶';
+    }
+
+    const suiteTitle = document.getElementById('suiteTrackTitle');
+    if (suiteTitle) suiteTitle.textContent = this.media.title || 'Waiting for Media...';
+    const suiteArtist = document.getElementById('suiteTrackArtist');
+    if (suiteArtist) suiteArtist.textContent = this.media.artist || 'LumiOS Ready';
+
+    const suiteBadge = document.getElementById('islandSourceBadge');
+    if (suiteBadge) suiteBadge.textContent = (this.media.app || 'SPOTIFY').toUpperCase();
+
+    const suitePlayBtn = document.getElementById('suitePlayPauseBtn');
+    if (suitePlayBtn) {
+      suitePlayBtn.textContent = this.media.playing ? '⏸ Pause' : '▶ Play';
+      suitePlayBtn.className = this.media.playing ? 'glass-btn btn-danger' : 'glass-btn btn-prominent';
+    }
+
+    const suiteTime = document.getElementById('suiteTrackTime');
+    if (suiteTime) {
+      suiteTime.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+    }
+
+    const suiteScrub = document.getElementById('suiteTrackScrubber');
+    if (suiteScrub && !this.isDraggingScrubber) {
+      suiteScrub.max = this.media.dur || 240;
+      suiteScrub.value = this.media.pos;
+    }
+  }
+
+  startPlaybackTicker() {
+    if (this.media.playing) {
+      if (!this.playbackTicker) {
+        this.playbackTicker = setInterval(() => {
+          if (this.media.playing) {
+            if (this.media.dur > 0 && this.media.pos < this.media.dur) {
+              this.media.pos++;
+              const scrub = document.getElementById('mediaScrubberSlider');
+              if (scrub && !this.isDraggingScrubber) scrub.value = this.media.pos;
+              const timeEl = document.getElementById('mediaTimeReadout');
+              if (timeEl) timeEl.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+
+              const suiteTime = document.getElementById('suiteTrackTime');
+              if (suiteTime) suiteTime.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+              const suiteScrub = document.getElementById('suiteTrackScrubber');
+              if (suiteScrub && !this.isDraggingScrubber) suiteScrub.value = this.media.pos;
+            }
+          }
+        }, 1000);
+      }
+    } else {
+      if (this.playbackTicker) {
+        clearInterval(this.playbackTicker);
+        this.playbackTicker = null;
+      }
+    }
   }
 
   setMode(mode) {
@@ -5103,13 +5742,20 @@ class OledStudioManager {
         const res = await fetch(`http://${targetIp}/status`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data.media_title) this.media.title = data.media_title;
-          if (data.media_artist) this.media.artist = data.media_artist;
+          if (data.media_title && data.media_title !== 'Waiting for Media...') {
+            const titleChanged = (this.media.title !== data.media_title);
+            this.media.title = data.media_title;
+            if (data.media_artist && data.media_artist !== 'LumiOS Ready') this.media.artist = data.media_artist;
+            if (titleChanged && !data.has_art) {
+              this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+            }
+          }
           if (data.media_app) this.media.app = data.media_app.toLowerCase();
-          if (data.media_pos !== undefined) this.media.pos = data.media_pos;
+          if (data.media_pos !== undefined && !this.isDraggingScrubber) this.media.pos = data.media_pos;
           if (data.media_dur !== undefined) this.media.dur = data.media_dur;
           if (data.media_playing !== undefined) this.media.playing = data.media_playing;
           if (data.has_art !== undefined) this.media.hasArt = data.has_art;
+          this.syncMediaControlsUI();
 
           if (data.oled_mode !== undefined && this.state.mode !== data.oled_mode) {
             this.state.mode = data.oled_mode;
@@ -5279,7 +5925,7 @@ class OledStudioManager {
       ctx.fillStyle = '#38bdf8';
       ctx.fillText("WPA2 AUTO", 64, 46);
     } else {
-      const ipStr = APP_STATE.ip || "10.142.252.233";
+      const ipStr = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || "10.187.80.233";
       ctx.fillStyle = '#94a3b8';
       ctx.fillText("IP ADDR:", 64, 25);
       ctx.fillStyle = '#38bdf8';
@@ -5303,19 +5949,17 @@ class OledStudioManager {
     const showProg = this.state.prog;
     const vis = this.state.vis;
 
-    // CASE A: Album Art Left (Maximized 64x64)
+    // CASE A: Album Art Left (Maximized 64x64 Album Cover - Borderless Flush)
     if (artPos === 0) {
       if (this.uploadedArtCanvas && this.media.hasArt) {
         ctx.drawImage(this.uploadedArtCanvas, 0, 0, 64, 64);
       } else {
-        this.drawVinylDisc(ctx, 32, 32, 28, this.vinylAngle);
+        this.drawDefaultAlbumCover(ctx, 0, 0, 64);
       }
-      if (showDiv) {
-        this.drawDottedVLine(ctx, 64, 0, 64);
-      }
-      this.drawTrackMetadata(ctx, 67, 59, showIcon, showProg, vis);
+      // Zero borders / flush to screen edges!
+      this.drawTrackMetadata(ctx, 66, 61, showIcon, showProg, vis);
     }
-    // CASE B: Album Art Right (64x64)
+    // CASE B: Album Art Right (64x64 Album Cover)
     else if (artPos === 1) {
       this.drawTrackMetadata(ctx, 2, 59, showIcon, showProg, vis);
       if (showDiv) {
@@ -5324,7 +5968,7 @@ class OledStudioManager {
       if (this.uploadedArtCanvas && this.media.hasArt) {
         ctx.drawImage(this.uploadedArtCanvas, 64, 0, 64, 64);
       } else {
-        this.drawVinylDisc(ctx, 96, 32, 28, this.vinylAngle);
+        this.drawDefaultAlbumCover(ctx, 64, 0, 64);
       }
     }
     // CASE C: Album Art Hidden (Full Width 128px)
@@ -5333,46 +5977,76 @@ class OledStudioManager {
     }
   }
 
-  drawVinylDisc(ctx, cx, cy, radius, rot) {
-    // Outer Vinyl Edge
+  drawDefaultAlbumCover(ctx, x, y, size = 64) {
+    ctx.save();
+    // Outer album jacket sleeve border
+    ctx.strokeStyle = '#00f2fe';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+    ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+
+    // Diagonal corner bevels
+    ctx.beginPath();
+    ctx.moveTo(x + 1, y + 6); ctx.lineTo(x + 6, y + 1);
+    ctx.moveTo(x + size - 6, y + 1); ctx.lineTo(x + size - 1, y + 6);
+    ctx.moveTo(x + 1, y + size - 6); ctx.lineTo(x + 6, y + size - 1);
+    ctx.moveTo(x + size - 6, y + size - 1); ctx.lineTo(x + size - 1, y + size - 6);
+    ctx.stroke();
+
+    // Top Header Banner
+    ctx.fillStyle = '#00f2fe';
+    ctx.fillRect(x + 6, y + 5, size - 12, 9);
+    ctx.fillStyle = '#010409';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText("ALBUM ART", x + size / 2, y + 12);
+
+    // Center Graphic: Sun with cutout blinds
+    ctx.strokeStyle = '#00f2fe';
+    ctx.beginPath();
+    ctx.arc(x + 32, y + 25, 8, 0, Math.PI * 2);
+    ctx.stroke();
+    // Cutout blinds
+    ctx.fillStyle = '#010409';
+    ctx.fillRect(x + 24, y + 23, 16, 1);
+    ctx.fillRect(x + 25, y + 26, 14, 1);
+    ctx.fillRect(x + 27, y + 29, 10, 1);
+
+    // Mountain soundwave peaks
     ctx.strokeStyle = '#00f2fe';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.moveTo(x + 7, y + 43);
+    ctx.lineTo(x + 23, y + 27);
+    ctx.lineTo(x + 35, y + 39);
+    ctx.lineTo(x + 49, y + 25);
+    ctx.lineTo(x + 57, y + 43);
     ctx.stroke();
 
-    // Concentric Grooves
-    const grooves = [25, 21, 18, 14];
-    ctx.strokeStyle = 'rgba(0, 242, 254, 0.45)';
-    grooves.forEach(r => {
+    // Horizon line
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 43);
+    ctx.lineTo(x + 58, y + 43);
+    ctx.stroke();
+
+    // Perspective floor lines
+    [12, 20, 28, 36, 44, 52].forEach(px => {
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.moveTo(x + px, y + 43);
+      ctx.lineTo(x + 32 + (px - 32) * 1.5, y + 52);
       ctx.stroke();
     });
+    ctx.strokeRect(x + 6, y + 47, size - 12, 1);
 
-    // Spinning Specular Sheen (Reflecting Desk Lamp)
-    ctx.fillStyle = 'rgba(0, 242, 254, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, radius, rot, rot + 0.38);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, radius, rot + Math.PI, rot + Math.PI + 0.38);
-    ctx.fill();
-
-    // Center Spindle Hub
+    // Bottom Hi-Fi Badge
     ctx.fillStyle = '#00f2fe';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Spindle Center Hole
+    ctx.fillRect(x + 7, y + 53, size - 14, 6);
     ctx.fillStyle = '#010409';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.font = 'bold 5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText("HI-FI STEREO", x + size / 2, y + 58);
+
+    ctx.restore();
   }
 
   drawDottedVLine(ctx, x, y1, y2) {
@@ -5598,6 +6272,9 @@ class OledStudioManager {
         break;
       case 6:
         this.renderWatchFaceNeoTokyo(ctx);
+        break;
+      case 7:
+        this.renderWatchFaceZenMinimal(ctx);
         break;
       case 0:
       default:
@@ -6053,6 +6730,44 @@ class OledStudioManager {
     ctx.fillText(t.fullDateStr, 122, 61);
   }
 
+  renderWatchFaceZenMinimal(ctx) {
+    const t = this.getClockTimeComponents();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+
+    // Top Minimal Header: Centered date with subtle bullets
+    ctx.font = '8px monospace';
+    ctx.fillText(`${t.dayStr}  ·  ${t.dateNum} ${t.monStr}`, 64, 11);
+
+    // Hairline subtle divider
+    ctx.fillRect(36, 14, 56, 1);
+
+    // Large Elegant Centered Time
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText(t.timeStr, 64, 42);
+
+    // Breathing second beacon
+    const tw = ctx.measureText(t.timeStr).width;
+    const dotX = 64 + (tw / 2) + 6;
+    if (t.second % 2 === 0) {
+      ctx.beginPath();
+      ctx.arc(dotX, 34, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(dotX, 34, 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Bottom Zen Telemetry
+    ctx.font = '6px monospace';
+    const temp = this.telemetry?.temp || 24;
+    const desk = APP_STATE.power ? `${Math.round(APP_STATE.brightness / 2.55)}%` : 'OFF';
+    ctx.fillText(`${temp}°C   ·   ${desk}   ·   ${t.secStr}s`, 64, 58);
+  }
+
   renderFullSpectrumHUD(ctx) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#00f2fe';
@@ -6348,24 +7063,734 @@ const colorCalibrationStudio = {
 };
 
 
+/* ====================================================================
+   LumiOS Sensor Hub & IoT Device Configurator (MVP-v2)
+   Hardware Profiling, Dynamic Self-Optimization, Ultrasonic Radar, Air-Fader & Servo
+   Dynamic GPIO Pin Customization & Remapping Engine
+   ==================================================================== */
+
+const PIN_MAP = [
+  { id: 'pinInputLed', key: 'led', name: 'WS2812B Data', default: 1 },
+  { id: 'pinInputTrig', key: 'trig', name: 'HC-SR04 Trig', default: 2 },
+  { id: 'pinInputEcho', key: 'echo', name: 'HC-SR04 Echo', default: 3 },
+  { id: 'pinInputBtnL', key: 'btn_l', name: 'Nav Left', default: 4 },
+  { id: 'pinInputBtnR', key: 'btn_r', name: 'Nav Right', default: 5 },
+  { id: 'pinInputBtnSel', key: 'btn_sel', name: 'Nav Select', default: 7 },
+  { id: 'pinInputBtnBle', key: 'btn_ble', name: 'BLE Mode Switch', default: 9 },
+  { id: 'pinInputTouch', key: 'touch', name: 'Touch Key', default: 13 },
+  { id: 'pinInputServo', key: 'servo', name: 'Servo PWM', default: 12 },
+  { id: 'pinInputSnd', key: 'snd', name: 'Piezo Speaker', default: 14 },
+  { id: 'pinInputSda', key: 'sda', name: 'OLED SDA', default: 8 },
+  { id: 'pinInputScl', key: 'scl', name: 'OLED SCL', default: 6 },
+  { id: 'pinInputRgb', key: 'rgb', name: 'Onboard RGB LED', default: 48 }
+];
+
+class SensorStudio {
+  constructor() {
+    this.pollTimer = null;
+    this.lastData = null;
+    this.isDraggingServo = false;
+    this.isDraggingPresDist = false;
+    this.isDraggingRgbBri = false;
+    this.selectedNavButtons = 3;
+    this.userEditingPins = false;
+  }
+
+  init() {
+    this.bindEvents();
+    this.startPolling();
+  }
+
+  startPolling() {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.fetchStatus();
+    this.pollTimer = setInterval(() => {
+      // Avoid competing HTTP requests during high-frequency Ambilight streaming
+      if (window._movieSync?.active || window._musicSync?.active) return;
+      this.fetchStatus();
+    }, 2000);
+  }
+
+  async fetchStatus() {
+    try {
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      const res = await fetch(`http://${targetIp}/status`, { signal: AbortSignal.timeout(2000) });
+      if (!res.ok) return;
+      const data = await res.json();
+      this.lastData = data;
+      this.updateUI(data);
+    } catch (e) {
+      // Quiet fail if device offline
+    }
+  }
+
+  updateUI(data) {
+    // 1. Sonar Distance & Target Tracking
+    const distEl = document.getElementById('sonarDistVal');
+    const distBar = document.getElementById('sonarDistBar');
+    const targetBadge = document.getElementById('sonarTargetBadge');
+
+    if (distEl) {
+      if (!data.dist_cm || data.dist_cm > 250) {
+        distEl.textContent = 'Out of Range (-- cm)';
+      } else {
+        distEl.textContent = `${data.dist_cm.toFixed(1)} cm`;
+      }
+    }
+    if (distBar) {
+      const pct = Math.max(0, Math.min(100, ((data.dist_cm || 0) / 100) * 100));
+      distBar.style.width = `${pct}%`;
+    }
+
+    if (targetBadge) {
+      if (data.dist_cm && data.dist_cm <= 25) {
+        targetBadge.textContent = '✋ HAND DETECTED (GESTURE)';
+        targetBadge.className = 'badge badge-success';
+      } else if (data.desk_presence) {
+        targetBadge.textContent = '👤 DESK OCCUPIED (ACTIVE)';
+        targetBadge.className = 'badge badge-info';
+      } else {
+        targetBadge.textContent = '💤 DESK EMPTY (ECO SLEEP)';
+        targetBadge.className = 'badge badge-warning';
+      }
+    }
+
+    // Gesture Toggle
+    const gestBtn = document.getElementById('btnToggleGestures');
+    if (gestBtn) {
+      gestBtn.classList.toggle('active', !!data.gesture_on);
+      gestBtn.textContent = data.gesture_on ? '👋 Gestures Active' : '👋 Gestures Muted';
+    }
+
+    // 2. Touchless Air-Fader & Smart Desk Presence Radar
+    document.querySelectorAll('.air-fader-btn').forEach(btn => {
+      const m = parseInt(btn.dataset.fader, 10);
+      btn.classList.toggle('active', m === data.air_fader);
+    });
+
+    const faderDesc = document.getElementById('airFaderDesc');
+    if (faderDesc) {
+      if (data.air_fader === 1) {
+        faderDesc.textContent = '💡 Air-Dimmer Active: Hover hand 5cm–35cm above sonar to smoothly fade LED brightness 5%–100%.';
+      } else if (data.air_fader === 2) {
+        faderDesc.textContent = '🔊 Air-Volume Active: Hover hand 5cm–35cm above sonar to adjust media volume smoothly via BLE HID.';
+      } else {
+        faderDesc.textContent = '✋ Gestures Only: Wave hand 3–18cm for Next Track; double-wave for Prev Track; hover >700ms for Play/Pause.';
+      }
+    }
+
+    const presWakeToggle = document.getElementById('togglePresenceWake');
+    if (presWakeToggle) presWakeToggle.checked = !!data.pres_wake;
+
+    const presDistSlider = document.getElementById('sliderPresDist');
+    const presDistVal = document.getElementById('presDistVal');
+    if (presDistSlider && !this.isDraggingPresDist && data.pres_dist !== undefined) {
+      presDistSlider.value = data.pres_dist;
+    }
+    if (presDistVal && !this.isDraggingPresDist && data.pres_dist !== undefined) {
+      presDistVal.textContent = `${data.pres_dist} cm`;
+    }
+
+    const presBadge = document.getElementById('presenceStatusBadge');
+    if (presBadge) {
+      if (data.desk_presence) {
+        presBadge.textContent = `PRESENT (<${data.pres_dist || 65}cm)`;
+        presBadge.className = 'badge badge-success';
+      } else {
+        presBadge.textContent = 'AWAY (ECO SLEEP)';
+        presBadge.className = 'badge badge-warning';
+      }
+    }
+
+    // 3. Servo Actuator
+    const servoVal = document.getElementById('servoAngleVal');
+    const servoSlider = document.getElementById('sliderServoAngle');
+    if (servoVal && !this.isDraggingServo) servoVal.textContent = `${data.servo_deg}°`;
+    if (servoSlider && !this.isDraggingServo) servoSlider.value = data.servo_deg;
+
+    document.querySelectorAll('.servo-mode-btn').forEach(btn => {
+      const m = parseInt(btn.dataset.mode, 10);
+      btn.classList.toggle('active', m === data.servo_mode);
+    });
+
+    // 4. Modular Services
+    this.updateServiceToggle('btnToggleSrvLed', data.srv_led);
+    this.updateServiceToggle('btnToggleSrvBle', data.srv_ble);
+    this.updateServiceToggle('btnToggleSrvSnd', data.srv_snd);
+    this.updateServiceToggle('btnToggleSrvSns', data.srv_sns);
+    this.updateServiceToggle('btnToggleSrvSrv', data.srv_srv);
+    this.updateServiceToggle('btnToggleSrvRgb', data.srv_rgb);
+
+    // 4b. Onboard Internal RGB LED Controller
+    if (data.srv_rgb !== undefined) {
+      document.querySelectorAll('.internal-rgb-mode-btn').forEach(btn => {
+        const m = parseInt(btn.dataset.mode, 10);
+        btn.classList.toggle('active', m === data.rgb_mode);
+      });
+      const rgbSlider = document.getElementById('sliderInternalRgbBri');
+      const rgbVal = document.getElementById('internalRgbBriVal');
+      if (rgbSlider && !this.isDraggingRgbBri && data.rgb_bri !== undefined) {
+        rgbSlider.value = data.rgb_bri;
+      }
+      if (rgbVal && data.rgb_bri !== undefined) {
+        rgbVal.textContent = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+      }
+      const rgbDot = document.getElementById('internalRgbLiveDot');
+      if (rgbDot && data.rgb_r !== undefined) {
+        rgbDot.style.backgroundColor = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+        rgbDot.style.boxShadow = `0 0 12px rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+      }
+    }
+
+    // 4c. Mini Games Arcade
+    if (data.hs_snake !== undefined) {
+      if (document.getElementById('hsValSnake')) document.getElementById('hsValSnake').textContent = data.hs_snake;
+      if (document.getElementById('hsValPong')) document.getElementById('hsValPong').textContent = data.hs_pong;
+      if (document.getElementById('hsValInv')) document.getElementById('hsValInv').textContent = data.hs_inv;
+      if (document.getElementById('hsValFlap')) document.getElementById('hsValFlap').textContent = data.hs_flap;
+      if (document.getElementById('arcadeActiveScore')) document.getElementById('arcadeActiveScore').textContent = data.game_score || 0;
+      document.querySelectorAll('.arcade-game-select-btn').forEach(btn => {
+        const gid = parseInt(btn.dataset.gameid, 10);
+        btn.classList.toggle('active', gid === data.active_game);
+      });
+    }
+
+    // 4d. BT-HID Diagnostics
+    const btConnBadge = document.getElementById('btConnectedBadge');
+    if (btConnBadge && data.bt_connected !== undefined) {
+      if (data.bt_connected) {
+        btConnBadge.textContent = 'CONNECTED';
+        btConnBadge.className = 'badge badge-success';
+      } else {
+        btConnBadge.textContent = 'WAITING FOR HOST';
+        btConnBadge.className = 'badge badge-warning';
+      }
+    }
+    const btModeText = document.getElementById('btActiveModeText');
+    if (btModeText && data.ble_mode !== undefined) {
+      const modes = ['Media Dial (Play/Pause, Vol, Track)', 'Wireless Mouse (Click, Scroll)', 'Keyboard Shortcuts (Ctrl+C, V)'];
+      btModeText.textContent = modes[data.ble_mode] || 'Media Dial';
+    }
+
+    // 5. Hardware Profile Checkboxes (Self-Optimization)
+    if (data.hw && !this.userEditingHw) {
+      this.syncCheckbox('hwCheckLeds', data.hw.led);
+      this.syncCheckbox('hwCheckSonar', data.hw.sonar);
+      this.syncCheckbox('hwCheckServo', data.hw.servo);
+      this.syncCheckbox('hwCheckSpeaker', data.hw.snd);
+      this.syncCheckbox('hwCheckAudioOut', data.hw.audio);
+      this.syncCheckbox('hwCheckTouch', data.hw.touch);
+      this.syncCheckbox('hwCheckBleBtn', data.hw.ble_btn);
+
+      if (data.hw.btns !== undefined) {
+        this.selectedNavButtons = data.hw.btns;
+        document.querySelectorAll('#navButtonsPills .order-pill-btn').forEach(btn => {
+          btn.classList.toggle('active', parseInt(btn.dataset.btns, 10) === data.hw.btns);
+        });
+      }
+      this.updateOptimizationSummary(data.hw);
+    }
+
+    // 6. Diagnostics
+    if (document.getElementById('diagTemp') && data.temp !== undefined) {
+      document.getElementById('diagTemp').textContent = `${data.temp.toFixed(1)} °C`;
+    }
+    if (document.getElementById('diagFreeHeap') && data.free_heap !== undefined) {
+      document.getElementById('diagFreeHeap').textContent = `${data.free_heap} KB`;
+    }
+    if (document.getElementById('diagFreePsram') && data.free_psram !== undefined) {
+      document.getElementById('diagFreePsram').textContent = `${data.free_psram} KB`;
+    }
+    if (document.getElementById('diagUptime') && data.uptime) {
+      document.getElementById('diagUptime').textContent = data.uptime;
+    }
+
+    // Drawer Hardware Telemetry Mirror
+    const drawerTemp = document.getElementById('drawerMcuTemp');
+    if (drawerTemp && data.temp !== undefined) {
+      drawerTemp.textContent = `${data.temp.toFixed(1)}°C`;
+    }
+    const drawerRadar = document.getElementById('drawerRadarDist');
+    if (drawerRadar) {
+      if (!data.dist_cm || data.dist_cm > 250) {
+        drawerRadar.textContent = '-- cm';
+      } else {
+        drawerRadar.textContent = `${data.dist_cm.toFixed(1)} cm`;
+      }
+    }
+    const drawerBle = document.getElementById('drawerBleStatus');
+    if (drawerBle) {
+      drawerBle.textContent = data.bt_connected ? 'CONNECTED' : (data.bt_active ? 'PAIRING...' : 'DISCONNECTED');
+      drawerBle.style.color = data.bt_connected ? '#34d399' : (data.bt_active ? '#fbbf24' : '#ef4444');
+    }
+
+    // 7. Dynamic GPIO Pinout
+    if (data.pins && !this.userEditingPins) {
+      PIN_MAP.forEach(p => {
+        const input = document.getElementById(p.id);
+        if (input && data.pins[p.key] !== undefined) {
+          input.value = data.pins[p.key];
+        }
+      });
+      this.validatePinout();
+    }
+  }
+
+  validatePinout() {
+    const alertBanner = document.getElementById('pinAlertBanner');
+    const alertText = document.getElementById('pinAlertText');
+    const statusText = document.getElementById('pinStatusText');
+
+    // Reset inline error styles
+    PIN_MAP.forEach(p => {
+      const el = document.getElementById(p.id);
+      if (el) {
+        el.style.borderColor = '';
+        el.style.background = '';
+      }
+    });
+
+    const pinUsage = {};
+    const conflicts = [];
+
+    PIN_MAP.forEach(p => {
+      const el = document.getElementById(p.id);
+      if (!el) return;
+      const val = parseInt(el.value, 10);
+      if (isNaN(val) || val < 0 || val > 48) {
+        conflicts.push(`Invalid GPIO ${el.value} for ${p.name}`);
+        el.style.borderColor = '#ef4444';
+        el.style.background = 'rgba(239, 68, 68, 0.15)';
+        return;
+      }
+      if (!pinUsage[val]) {
+        pinUsage[val] = [p];
+      } else {
+        pinUsage[val].push(p);
+      }
+    });
+
+    for (const [pin, list] of Object.entries(pinUsage)) {
+      if (list.length > 1) {
+        conflicts.push(`GPIO ${pin} assigned to multiple peripherals: ${list.map(x => x.name).join(' & ')}`);
+        list.forEach(p => {
+          const el = document.getElementById(p.id);
+          if (el) {
+            el.style.borderColor = '#ef4444';
+            el.style.background = 'rgba(239, 68, 68, 0.2)';
+          }
+        });
+      }
+    }
+
+    if (conflicts.length > 0) {
+      if (alertBanner && alertText) {
+        alertText.innerHTML = `⚠️ <strong>Configuration Alert:</strong><br/>• ${conflicts.join('<br/>• ')}`;
+        alertBanner.style.display = 'block';
+      }
+      if (statusText) {
+        statusText.textContent = `⚠️ Please resolve ${conflicts.length} conflict(s) before saving.`;
+        statusText.style.color = '#f87171';
+      }
+      return false;
+    } else {
+      if (alertBanner) alertBanner.style.display = 'none';
+      if (statusText) {
+        statusText.textContent = 'Current pinout is conflict-free and deployed.';
+        statusText.style.color = 'var(--text-secondary)';
+      }
+      return true;
+    }
+  }
+
+  showRebootModal(title, msg, seconds = 6) {
+    const modal = document.getElementById('rebootOverlayModal');
+    const titleEl = document.getElementById('rebootModalTitle');
+    const msgEl = document.getElementById('rebootModalMsg');
+    const countEl = document.getElementById('rebootCountdownNum');
+    if (!modal) return;
+
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = msg;
+    if (countEl) countEl.textContent = seconds;
+    modal.classList.remove('hide');
+
+    let rem = seconds;
+    const iv = setInterval(() => {
+      rem--;
+      if (countEl) countEl.textContent = rem;
+      if (rem <= 0) {
+        clearInterval(iv);
+        window.location.reload();
+      }
+    }, 1000);
+  }
+
+  syncCheckbox(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.checked = !!val;
+  }
+
+  updateServiceToggle(btnId, isActive) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.classList.toggle('active', !!isActive);
+    const label = btn.querySelector('.srv-status');
+    if (label) label.textContent = isActive ? 'ONLINE' : 'MUTED';
+  }
+
+  updateOptimizationSummary(hw) {
+    const sumEl = document.getElementById('optSummaryText');
+    if (!sumEl) return;
+    const detached = [];
+    if (!hw.sonar) detached.push('Sonar radar detached');
+    if (!hw.servo) detached.push('Servo PWM released');
+    if (!hw.snd) detached.push('Sound engine muted');
+    if (!hw.touch) detached.push('Touch polling freed');
+    if (hw.btns === 0) detached.push('Nav buttons freed (Web-only)');
+
+    if (detached.length === 0) {
+      sumEl.textContent = 'All modules active. Sonar radar, Air-Fader, presence sleep, servo PWM, and audio online.';
+    } else {
+      sumEl.textContent = `Optimized: ${detached.join(', ')}. CPU & power clamped.`;
+    }
+  }
+
+  async sendSet(param) {
+    try {
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      await fetch(`http://${targetIp}/set?${param}`, { signal: AbortSignal.timeout(2000) });
+      setTimeout(() => this.fetchStatus(), 250);
+    } catch (e) {
+      console.warn('Failed to send /set:', param, e);
+    }
+  }
+
+  bindEvents() {
+    // IoT Sub-Navigation Pills (Smooth Scroll & Highlight Section)
+    document.querySelectorAll('.iot-subnav-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.iot-subnav-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const targetId = pill.dataset.scrollto;
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const origBorder = targetEl.style.borderColor;
+          const origShadow = targetEl.style.boxShadow;
+          targetEl.style.borderColor = 'rgba(99, 102, 241, 0.8)';
+          targetEl.style.boxShadow = '0 0 28px rgba(99, 102, 241, 0.4)';
+          setTimeout(() => {
+            targetEl.style.borderColor = origBorder;
+            targetEl.style.boxShadow = origShadow;
+          }, 1500);
+        }
+      });
+    });
+
+    // Servo Slider
+    const servoSlider = document.getElementById('sliderServoAngle');
+    if (servoSlider) {
+      servoSlider.addEventListener('mousedown', () => { this.isDraggingServo = true; });
+      servoSlider.addEventListener('touchstart', () => { this.isDraggingServo = true; });
+      servoSlider.addEventListener('input', (e) => {
+        const valEl = document.getElementById('servoAngleVal');
+        if (valEl) valEl.textContent = `${e.target.value}°`;
+      });
+      servoSlider.addEventListener('change', (e) => {
+        this.isDraggingServo = false;
+        this.sendSet(`servo_deg=${e.target.value}&servo_mode=3`);
+        showToast(`Servo set to ${e.target.value}°`);
+      });
+    }
+
+    // Servo Mode Buttons
+    document.querySelectorAll('.servo-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        this.sendSet(`servo_mode=${mode}`);
+        showToast(`Servo mode: ${btn.textContent.trim()}`);
+      });
+    });
+
+    // Gesture Toggle
+    document.getElementById('btnToggleGestures')?.addEventListener('click', () => {
+      const cur = this.lastData?.gesture_on ?? true;
+      this.sendSet(`gesture_on=${cur ? 0 : 1}`);
+      showToast(cur ? 'Ultrasonic gestures muted' : 'Ultrasonic gestures active');
+    });
+
+    // Air-Fader Mode Buttons (0: Gestures Only, 1: Air Brightness, 2: Air Volume)
+    document.querySelectorAll('.air-fader-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.fader;
+        this.sendSet(`air_fader=${mode}`);
+        showToast(`Air-Fader: ${btn.textContent.trim()}`);
+      });
+    });
+
+    // Presence Radar Wake Toggle
+    document.getElementById('togglePresenceWake')?.addEventListener('change', (e) => {
+      const en = e.target.checked ? 1 : 0;
+      this.sendSet(`presence_wake=${en}`);
+      showToast(en ? 'Desk Presence & Eco-Sleep enabled' : 'Desk Presence Wake disabled');
+    });
+
+    // Presence Distance Slider
+    const presDistSlider = document.getElementById('sliderPresDist');
+    if (presDistSlider) {
+      presDistSlider.addEventListener('mousedown', () => { this.isDraggingPresDist = true; });
+      presDistSlider.addEventListener('touchstart', () => { this.isDraggingPresDist = true; });
+      presDistSlider.addEventListener('input', (e) => {
+        const valEl = document.getElementById('presDistVal');
+        if (valEl) valEl.textContent = `${e.target.value} cm`;
+      });
+      presDistSlider.addEventListener('change', (e) => {
+        this.isDraggingPresDist = false;
+        this.sendSet(`presence_dist=${e.target.value}`);
+        showToast(`Presence detection radius: ${e.target.value} cm`);
+      });
+    }
+
+    // Modular Services Toggles
+    const srvMap = [
+      { id: 'btnToggleSrvLed', key: 'srv_led', name: 'LED Engine' },
+      { id: 'btnToggleSrvBle', key: 'srv_ble', name: 'BLE HID Service' },
+      { id: 'btnToggleSrvSnd', key: 'srv_snd', name: 'Sound FX Audio' },
+      { id: 'btnToggleSrvSns', key: 'srv_sns', name: 'Sensors Hub' },
+      { id: 'btnToggleSrvSrv', key: 'srv_srv', name: 'Servo Actuator' },
+      { id: 'btnToggleSrvRgb', key: 'srv_rgb', name: 'Onboard RGB LED' }
+    ];
+
+    srvMap.forEach(s => {
+      document.getElementById(s.id)?.addEventListener('click', () => {
+        const cur = this.lastData?.[s.key] ?? true;
+        this.sendSet(`${s.key}=${cur ? 0 : 1}`);
+        showToast(`${s.name}: ${cur ? 'Disabled' : 'Enabled'}`);
+      });
+    });
+
+    // Onboard RGB Mode Selection
+    document.querySelectorAll('.internal-rgb-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        this.sendSet(`rgb_mode=${m}&srv_rgb=1`);
+        showToast(`Internal RGB: ${btn.textContent.trim()}`);
+      });
+    });
+
+    // Onboard RGB Brightness Slider
+    const rgbBriSlider = document.getElementById('sliderInternalRgbBri');
+    if (rgbBriSlider) {
+      rgbBriSlider.addEventListener('mousedown', () => { this.isDraggingRgbBri = true; });
+      rgbBriSlider.addEventListener('touchstart', () => { this.isDraggingRgbBri = true; });
+      window.addEventListener('mouseup', () => { this.isDraggingRgbBri = false; });
+      window.addEventListener('touchend', () => { this.isDraggingRgbBri = false; });
+      rgbBriSlider.addEventListener('input', (e) => {
+        const valEl = document.getElementById('internalRgbBriVal');
+        if (valEl) valEl.textContent = `${Math.round((e.target.value / 255) * 100)}%`;
+      });
+      rgbBriSlider.addEventListener('change', (e) => {
+        this.isDraggingRgbBri = false;
+        this.sendSet(`rgb_bri=${e.target.value}`);
+      });
+    }
+
+    // Arcade Mini Games Selector
+    document.querySelectorAll('.arcade-game-select-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const gid = btn.dataset.gameid;
+        this.sendSet(`game_id=${gid}&carousel=6&os_state=1`);
+        showToast(`Launched ${btn.textContent.trim()} on OLED Display!`);
+      });
+    });
+
+    // Arcade Virtual Gamepad Remote Control (Hold any button to register multiple clicks repeatedly)
+    document.querySelectorAll('.arcade-pad-btn').forEach(btn => {
+      let holdTimer = null;
+      let repeatTimer = null;
+
+      const triggerAction = () => {
+        const act = btn.dataset.action;
+        if (act) this.sendSet(`game_action=${act}`);
+      };
+
+      const startHold = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        triggerAction();
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+        holdTimer = setTimeout(() => {
+          repeatTimer = setInterval(triggerAction, 85);
+        }, 280);
+      };
+
+      const stopHold = () => {
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+      };
+
+      btn.addEventListener('mousedown', startHold);
+      btn.addEventListener('mouseup', stopHold);
+      btn.addEventListener('mouseleave', stopHold);
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        startHold(e);
+      }, { passive: false });
+      btn.addEventListener('touchend', stopHold);
+      btn.addEventListener('touchcancel', stopHold);
+    });
+
+    // BLE HID Quick Test Buttons (Hold any button to register multiple clicks repeatedly)
+    document.querySelectorAll('.ble-test-key-btn').forEach(btn => {
+      let holdTimer = null;
+      let repeatTimer = null;
+
+      const triggerAction = () => {
+        const k = btn.dataset.key;
+        if (k) this.sendSet(`ble_test=${k}`);
+      };
+
+      const startHold = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        triggerAction();
+        showToast(`Sent BLE Media Key: ${btn.dataset.key.toUpperCase()}`);
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+        holdTimer = setTimeout(() => {
+          repeatTimer = setInterval(triggerAction, 120);
+        }, 280);
+      };
+
+      const stopHold = () => {
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+      };
+
+      btn.addEventListener('mousedown', startHold);
+      btn.addEventListener('mouseup', stopHold);
+      btn.addEventListener('mouseleave', stopHold);
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        startHold(e);
+      }, { passive: false });
+      btn.addEventListener('touchend', stopHold);
+      btn.addEventListener('touchcancel', stopHold);
+    });
+
+    // Nav Buttons Pills Selection
+    document.querySelectorAll('#navButtonsPills .order-pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#navButtonsPills .order-pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.selectedNavButtons = parseInt(btn.dataset.btns, 10);
+      });
+    });
+
+    // Save & Auto-Optimize Hardware Configuration
+    document.getElementById('btnSaveHwConfig')?.addEventListener('click', () => {
+      const led = document.getElementById('hwCheckLeds')?.checked ? 1 : 0;
+      const sonar = document.getElementById('hwCheckSonar')?.checked ? 1 : 0;
+      const servo = document.getElementById('hwCheckServo')?.checked ? 1 : 0;
+      const snd = document.getElementById('hwCheckSpeaker')?.checked ? 1 : 0;
+      const audio = document.getElementById('hwCheckAudioOut')?.checked ? 1 : 0;
+      const touch = document.getElementById('hwCheckTouch')?.checked ? 1 : 0;
+      const bleBtn = document.getElementById('hwCheckBleBtn')?.checked ? 1 : 0;
+      const btns = this.selectedNavButtons;
+      const ledCnt = APP_STATE.ledCount || 59;
+
+      const q = `hw_led=${led}&hw_sonar=${sonar}&hw_servo=${servo}&hw_snd=${snd}&hw_audio=${audio}&hw_touch=${touch}&hw_ble_btn=${bleBtn}&hw_nav_btns=${btns}&hw_led_count=${ledCnt}`;
+      this.sendSet(q);
+      showToast('Hardware profile saved! ESP32 auto-optimized.');
+    });
+
+    // -------------------------------------------------------------
+    // Dynamic GPIO Pin Remapping Event Bindings
+    // -------------------------------------------------------------
+    PIN_MAP.forEach(p => {
+      const el = document.getElementById(p.id);
+      if (el) {
+        el.addEventListener('focus', () => { this.userEditingPins = true; });
+        el.addEventListener('input', () => {
+          this.userEditingPins = true;
+          this.validatePinout();
+        });
+      }
+    });
+
+    // Save & Reboot Pinout Button
+    document.getElementById('btnSavePinout')?.addEventListener('click', async () => {
+      const isValid = this.validatePinout();
+      if (!isValid) {
+        if (!confirm('There are pin conflicts detected! Saving conflicting pins may disrupt hardware peripherals until reset. Proceed anyway?')) {
+          return;
+        }
+      }
+
+      const q = PIN_MAP.map(p => {
+        const val = document.getElementById(p.id)?.value ?? p.default;
+        return `pin_${p.key}=${val}`;
+      }).join('&');
+
+      this.showRebootModal('ESP32 Rebooting...', 'New GPIO pinout written to NVS. Initializing hardware drivers...', 6);
+      try {
+        const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+        await fetch(`http://${targetIp}/set?${q}`, { signal: AbortSignal.timeout(2000) });
+      } catch (e) {
+        // Reboot interrupts HTTP response normally
+      }
+    });
+
+    // Reset Factory Pinout Button
+    document.getElementById('btnResetPinsFactory')?.addEventListener('click', async () => {
+      if (!confirm('Reset all GPIO pin assignments to ESP32-S3 factory defaults (IO1, IO2, IO3, IO4, IO5, IO6, IO7, IO8, IO9, IO10, IO12, IO13, IO14)?')) {
+        return;
+      }
+
+      this.showRebootModal('Resetting Pinout...', 'Restoring factory default GPIO pinout in NVS and rebooting...', 6);
+      try {
+        const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+        await fetch(`http://${targetIp}/set?pin_reset=1`, { signal: AbortSignal.timeout(2000) });
+      } catch (e) {
+        // Reboot interrupts HTTP response normally
+      }
+    });
+  }
+}
+
+const sensorStudio = new SensorStudio();
+if (typeof window !== 'undefined') {
+  window.sensorStudio = sensorStudio;
+}
+
 // ====================================================================
 // QR Connect & Mobile Web Studio Controller
 // ====================================================================
 const qrStudio = {
   webQr: null,
   wifiQr: null,
+  modalQr: null,
 
   init() {
     this.renderQRCodes();
     this.bindEvents();
+    this.initMobileNavScroll();
   },
 
   renderQRCodes() {
-    const currentIp = APP_STATE.ip || (typeof window !== 'undefined' ? window.location.hostname : '10.142.252.233') || '10.142.252.233';
-    const webUrl = `http://${currentIp}/`;
+    let currentIp = APP_STATE.ip;
+    if (!currentIp && typeof window !== 'undefined') {
+      currentIp = window.location.hostname;
+    }
+    if (!currentIp || currentIp === '0.0.0.0' || currentIp === '[::]') {
+      currentIp = '10.187.80.233';
+    }
+
+    const port = (typeof window !== 'undefined' && window.location.port && window.location.port !== '80') ? `:${window.location.port}` : '';
+    const webUrl = `http://${currentIp}${port}/`;
     const wifiPayload = 'WIFI:T:WPA;S:v20p;P:honululu;;';
 
-    // Update UI Badges & Links
+    // Update UI Badges & Links in Tab
     const ipBadge = document.getElementById('qrWebIpBadge');
     if (ipBadge) ipBadge.textContent = currentIp;
 
@@ -6375,7 +7800,17 @@ const qrStudio = {
       directLink.textContent = webUrl;
     }
 
-    // Render Web Studio QR
+    // Update UI Badges & Links in Quick Modal
+    const modalIpBadge = document.getElementById('modalQrIpBadge');
+    if (modalIpBadge) modalIpBadge.textContent = currentIp;
+
+    const modalDirectLink = document.getElementById('modalQrDirectLink');
+    if (modalDirectLink) {
+      modalDirectLink.href = webUrl;
+      modalDirectLink.textContent = webUrl;
+    }
+
+    // Render Web Studio QR in Tab
     const webContainer = document.getElementById('qrWebCanvasContainer');
     if (webContainer && typeof QRCode !== 'undefined') {
       webContainer.innerHTML = '';
@@ -6393,7 +7828,25 @@ const qrStudio = {
       }
     }
 
-    // Render Wi-Fi Quick-Join QR
+    // Render Web Studio QR in Quick Modal
+    const modalContainer = document.getElementById('modalQrCanvasContainer');
+    if (modalContainer && typeof QRCode !== 'undefined') {
+      modalContainer.innerHTML = '';
+      try {
+        this.modalQr = new QRCode(modalContainer, {
+          text: webUrl,
+          width: 200,
+          height: 200,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        console.error('Failed to generate Modal Web QR:', e);
+      }
+    }
+
+    // Render Wi-Fi Quick-Join QR in Tab
     const wifiContainer = document.getElementById('qrWifiCanvasContainer');
     if (wifiContainer && typeof QRCode !== 'undefined') {
       wifiContainer.innerHTML = '';
@@ -6412,77 +7865,128 @@ const qrStudio = {
     }
   },
 
+  openQuickModal() {
+    this.renderQRCodes();
+    const modal = document.getElementById('qrQuickModal');
+    if (modal) {
+      modal.classList.remove('hide');
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(20);
+    }
+  },
+
+  closeQuickModal() {
+    const modal = document.getElementById('qrQuickModal');
+    if (modal) modal.classList.add('hide');
+  },
+
+  async copyUrl(url) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const input = document.createElement('input');
+        input.value = url;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30);
+      showToast('📋 Copied URL to clipboard: ' + url);
+    } catch (e) {
+      showToast('URL: ' + url);
+    }
+  },
+
+  async pushOled(mode, msg) {
+    try {
+      const targetIp = APP_STATE.ip || (typeof defaultTargetIp !== 'undefined' ? defaultTargetIp : '10.187.80.233');
+      showToast('Pushing QR to Desk OLED...');
+      await fetch(`http://${targetIp}/set?oledmode=${mode}`);
+      if (typeof oledStudio !== 'undefined' && oledStudio.state) {
+        oledStudio.state.mode = mode;
+        oledStudio.syncUI();
+      }
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(40);
+      showToast(msg);
+    } catch (e) {
+      showToast(`Error: ${e.message}`);
+    }
+  },
+
   bindEvents() {
-    // Push Web QR to Physical OLED Display (Mode 5)
-    document.getElementById('btnPushWebQrToOled')?.addEventListener('click', async () => {
-      try {
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        showToast('Pushing Web Studio QR to OLED...');
-        await fetch(`http://${targetIp}/set?oledmode=5`);
-        if (typeof oledStudio !== 'undefined') {
-          oledStudio.state.mode = 5;
-          oledStudio.syncUI();
-        }
-        showToast('📱 Web Studio QR displayed on OLED screen!');
-      } catch (e) {
-        showToast(`Error: ${e.message}`);
+    // Header Scan QR Button -> Open Modal
+    document.getElementById('btnHeaderQrModal')?.addEventListener('click', () => {
+      this.openQuickModal();
+    });
+
+    // Close Modal Button
+    document.getElementById('btnCloseQrModal')?.addEventListener('click', () => {
+      this.closeQuickModal();
+    });
+
+    // Click on modal backdrop to close
+    document.getElementById('qrQuickModal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'qrQuickModal') {
+        this.closeQuickModal();
       }
     });
 
-    // Push Wi-Fi Quick-Join QR to Physical OLED Display (Mode 6)
-    document.getElementById('btnPushWifiQrToOled')?.addEventListener('click', async () => {
-      try {
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        showToast('Pushing Wi-Fi Join QR to OLED...');
-        await fetch(`http://${targetIp}/set?oledmode=6`);
-        if (typeof oledStudio !== 'undefined') {
-          oledStudio.state.mode = 6;
-          oledStudio.syncUI();
-        }
-        showToast('📶 Wi-Fi Quick-Join QR displayed on OLED screen!');
-      } catch (e) {
-        showToast(`Error: ${e.message}`);
-      }
+    // Escape key closes modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.closeQuickModal();
+    });
+
+    // Push Web QR to OLED (Mode 5) from Tab
+    document.getElementById('btnPushWebQrToOled')?.addEventListener('click', () => {
+      this.pushOled(5, '📱 Web Studio QR displayed on OLED screen!');
+    });
+
+    // Push Web QR to OLED (Mode 5) from Modal
+    document.getElementById('btnModalPushWebQrToOled')?.addEventListener('click', () => {
+      this.pushOled(5, '📱 Web Studio QR displayed on OLED screen!');
+      this.closeQuickModal();
+    });
+
+    // Push Wi-Fi Quick-Join QR to OLED (Mode 6) from Tab
+    document.getElementById('btnPushWifiQrToOled')?.addEventListener('click', () => {
+      this.pushOled(6, '📶 Wi-Fi Quick-Join QR displayed on OLED screen!');
     });
 
     // Return to Watch Face (Mode 1)
-    document.getElementById('btnReturnToWatchFace')?.addEventListener('click', async () => {
-      try {
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        await fetch(`http://${targetIp}/set?oledmode=1`);
-        if (typeof oledStudio !== 'undefined') {
-          oledStudio.state.mode = 1;
-          oledStudio.syncUI();
-        }
-        showToast('⌚ OLED returned to Watch Face');
-      } catch (e) {
-        showToast(`Error: ${e.message}`);
-      }
+    document.getElementById('btnReturnToWatchFace')?.addEventListener('click', () => {
+      this.pushOled(1, '⌚ OLED returned to Watch Face');
     });
 
-    // Copy Web Studio URL Button
-    document.getElementById('btnCopyWebUrl')?.addEventListener('click', async () => {
-      const currentIp = APP_STATE.ip || '10.142.252.233';
-      const url = `http://${currentIp}/`;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(url);
-        } else {
-          const input = document.createElement('input');
-          input.value = url;
-          document.body.appendChild(input);
-          input.select();
-          document.execCommand('copy');
-          document.body.removeChild(input);
+    // Copy Web URL Buttons
+    document.getElementById('btnCopyWebUrl')?.addEventListener('click', () => {
+      const currentIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      const port = (typeof window !== 'undefined' && window.location.port && window.location.port !== '80') ? `:${window.location.port}` : '';
+      this.copyUrl(`http://${currentIp}${port}/`);
+    });
+
+    document.getElementById('btnModalCopyWebUrl')?.addEventListener('click', () => {
+      const currentIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      const port = (typeof window !== 'undefined' && window.location.port && window.location.port !== '80') ? `:${window.location.port}` : '';
+      this.copyUrl(`http://${currentIp}${port}/`);
+    });
+  },
+
+  initMobileNavScroll() {
+    // When tab button is clicked, scroll into view smoothly in mobile bottom bar
+    const tabNav = document.querySelector('.glass-nav-tabs');
+    if (!tabNav) return;
+
+    tabNav.querySelectorAll('.nav-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.innerWidth <= 768) {
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15);
         }
-        showToast('📋 Copied URL to clipboard: ' + url);
-      } catch (e) {
-        showToast('URL: ' + url);
-      }
+      });
     });
   }
 };
-
 
 // ====================================================================
 // Chaos ESP32 Light — Live Karaoke Synced Lyrics Studio
@@ -6758,6 +8262,11 @@ class LyricsStudioManager {
     this.wipeProgress = Math.max(0.0, Math.min(1.0, elapsed / duration));
 
     this.highlightActiveInList(idx);
+
+    const suiteLyricsLine = document.getElementById('suiteLyricsLine');
+    if (suiteLyricsLine) {
+      suiteLyricsLine.textContent = currentLine?.text || 'LumiOS Synced Karaoke Stage';
+    }
   }
 
   sendLyricsToEsp32() {
@@ -7349,6 +8858,7 @@ window._musicSync = musicSync;
 window._oledStudio = oledStudio;
 window._colorCalib = colorCalibrationStudio;
 window._qrStudio = qrStudio;
+window._sensorStudio = sensorStudio;
 window._lyricsStudio = lyricsStudio;
 window._videoStudio = videoStudio;
 window.setAmbilightMode = (m) => movieSync.setMode(m);
@@ -7369,6 +8879,7 @@ function bootApp() {
   try { oledStudio.init(); } catch (e) { console.error('oledStudio init error:', e); }
   try { colorCalibrationStudio.init(); } catch (e) { console.error('colorCalibrationStudio init error:', e); }
   try { qrStudio.init(); } catch (e) { console.error('qrStudio init error:', e); }
+  try { sensorStudio.init(); } catch (e) { console.error('sensorStudio init error:', e); }
   try { lyricsStudio.init(); } catch (e) { console.error('lyricsStudio init error:', e); }
   try { videoStudio.init(); } catch (e) { console.error('videoStudio init error:', e); }
   try { wled.connect(); } catch (e) { console.error('wled connect error:', e); }

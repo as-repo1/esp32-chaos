@@ -21,24 +21,24 @@
    ==================================================================== */
 
 :root {
-  /* Color Palette */
-  --bg-dark: #070913;
-  --bg-card: rgba(18, 24, 46, 0.55);
-  --bg-card-hover: rgba(28, 38, 72, 0.65);
-  --bg-card-active: rgba(45, 58, 110, 0.7);
-  --bg-capsule: rgba(255, 255, 255, 0.05);
-  --bg-dropdown: rgba(13, 18, 38, 0.97);
+  /* Cyber-Dark Obsidian 2.0 Color Palette */
+  --bg-dark: #08090d;
+  --bg-card: rgba(14, 18, 30, 0.65);
+  --bg-card-hover: rgba(22, 28, 48, 0.75);
+  --bg-card-active: rgba(32, 42, 72, 0.85);
+  --bg-capsule: rgba(255, 255, 255, 0.06);
+  --bg-dropdown: rgba(10, 13, 24, 0.98);
 
-  --border-glass: rgba(255, 255, 255, 0.12);
-  --border-glass-bright: rgba(255, 255, 255, 0.25);
-  --border-glass-glow: rgba(99, 102, 241, 0.5);
+  --border-glass: rgba(255, 255, 255, 0.09);
+  --border-glass-bright: rgba(255, 255, 255, 0.22);
+  --border-glass-glow: rgba(0, 243, 255, 0.45);
 
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
 
-  --accent-cyan: #06b6d4;
-  --accent-blue: #3b82f6;
+  --accent-cyan: #00f3ff;
+  --accent-blue: #38bdf8;
   --accent-indigo: #6366f1;
   --accent-purple: #a855f7;
   --accent-pink: #ec4899;
@@ -46,24 +46,28 @@
   --accent-amber: #f59e0b;
   --accent-rose: #f43f5e;
 
+  /* Dynamic Adaptive Accent (Harmonizes with LED Strip & Cover Art) */
+  --dynamic-accent: #00f3ff;
+  --dynamic-glow: rgba(0, 243, 255, 0.35);
+
   /* Glassmorphism Specs */
   --glass-blur: 24px;
-  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  --glass-radius: 24px;
-  --btn-radius: 14px;
+  --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-radius: 20px;
+  --btn-radius: 12px;
   --slider-radius: 20px;
 
-  /* Typography */
-  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  /* Typography Pairing */
+  --font-sans: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
-  /* Theme Background Radial Glow - Default Aurora */
+  /* Obsidian Radial Ambient Mesh */
   --theme-glow-bg: 
-    radial-gradient(circle at 12% 15%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
-    radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.22) 0%, transparent 45%),
-    radial-gradient(circle at 75% 85%, rgba(236, 72, 153, 0.18) 0%, transparent 45%),
-    radial-gradient(circle at 20% 82%, rgba(16, 185, 129, 0.15) 0%, transparent 45%),
-    linear-gradient(135deg, #05070e 0%, #0a0e1c 50%, #060913 100%);
+    radial-gradient(circle at 15% 12%, rgba(0, 243, 255, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(168, 85, 247, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 70% 85%, rgba(244, 63, 94, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 18% 85%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+    linear-gradient(145deg, #06070c 0%, #090c16 50%, #060810 100%);
 }
 
 /* --------------------------------------------------------------------
@@ -195,6 +199,118 @@
     radial-gradient(circle at 82% 20%, rgba(99, 102, 241, 0.2) 0%, transparent 45%),
     radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.18) 0%, transparent 50%),
     linear-gradient(135deg, #040810 0%, #0d1a2d 50%, #080f1a 100%);
+}
+
+/* 7. Zen Minimalist (Dieter Rams & Bauhaus Purity) */
+[data-theme="zen"] {
+  --bg-dark: #0a0b0d;
+  --bg-card: rgba(18, 20, 25, 0.78);
+  --bg-card-hover: rgba(26, 29, 36, 0.88);
+  --bg-card-active: rgba(34, 38, 48, 0.92);
+  --bg-capsule: rgba(255, 255, 255, 0.06);
+  --bg-dropdown: rgba(14, 16, 20, 0.98);
+  --border-glass: rgba(255, 255, 255, 0.10);
+  --border-glass-bright: rgba(255, 255, 255, 0.24);
+  --border-glass-glow: rgba(226, 232, 240, 0.4);
+  --accent-cyan: #e2e8f0;
+  --accent-blue: #cbd5e1;
+  --accent-indigo: #94a3b8;
+  --accent-purple: #f8fafc;
+  --accent-amber: #e2e8f0;
+  --theme-glow-bg: 
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 60%),
+    linear-gradient(180deg, #090a0c 0%, #0d0e12 100%);
+}
+
+/* 8. Champagne Atelier (Boutique Luxury Silk & Warm Gold) */
+[data-theme="champagne"] {
+  --bg-dark: #0c0b09;
+  --bg-card: rgba(24, 21, 17, 0.72);
+  --bg-card-hover: rgba(36, 31, 25, 0.82);
+  --bg-card-active: rgba(50, 43, 34, 0.9);
+  --bg-capsule: rgba(212, 175, 55, 0.08);
+  --bg-dropdown: rgba(18, 15, 12, 0.98);
+  --border-glass: rgba(212, 175, 55, 0.18);
+  --border-glass-bright: rgba(212, 175, 55, 0.38);
+  --border-glass-glow: rgba(212, 175, 55, 0.55);
+  --accent-cyan: #fef08a;
+  --accent-blue: #eab308;
+  --accent-indigo: #d4af37;
+  --accent-purple: #f59e0b;
+  --accent-amber: #d4af37;
+  --theme-glow-bg: 
+    radial-gradient(circle at 18% 15%, rgba(212, 175, 55, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 85% 25%, rgba(245, 158, 11, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 50% 85%, rgba(254, 240, 138, 0.08) 0%, transparent 50%),
+    linear-gradient(135deg, #090807 0%, #15130f 50%, #0c0b09 100%);
+}
+
+/* 9. Titanium Minimal (Aerospace Titanium & Cool Architectural Slate) */
+[data-theme="titanium"] {
+  --bg-dark: #0b0d10;
+  --bg-card: rgba(20, 24, 31, 0.72);
+  --bg-card-hover: rgba(30, 36, 46, 0.82);
+  --bg-card-active: rgba(42, 50, 64, 0.9);
+  --bg-capsule: rgba(148, 163, 184, 0.08);
+  --bg-dropdown: rgba(15, 18, 23, 0.98);
+  --border-glass: rgba(203, 213, 225, 0.14);
+  --border-glass-bright: rgba(203, 213, 225, 0.3);
+  --border-glass-glow: rgba(148, 163, 184, 0.45);
+  --accent-cyan: #94a3b8;
+  --accent-blue: #64748b;
+  --accent-indigo: #cbd5e1;
+  --accent-purple: #e2e8f0;
+  --accent-amber: #cbd5e1;
+  --theme-glow-bg: 
+    radial-gradient(circle at 50% 10%, rgba(148, 163, 184, 0.14) 0%, transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(100, 116, 139, 0.1) 0%, transparent 50%),
+    linear-gradient(135deg, #08090c 0%, #111419 50%, #0b0d10 100%);
+}
+
+/* 10. Alpine Botanical (Muted Eucalyptus Sage & Matcha Slate) */
+[data-theme="sage"] {
+  --bg-dark: #070c09;
+  --bg-card: rgba(16, 28, 21, 0.7);
+  --bg-card-hover: rgba(24, 42, 31, 0.8);
+  --bg-card-active: rgba(34, 58, 43, 0.9);
+  --bg-capsule: rgba(110, 231, 183, 0.08);
+  --bg-dropdown: rgba(11, 20, 15, 0.98);
+  --border-glass: rgba(167, 243, 208, 0.16);
+  --border-glass-bright: rgba(167, 243, 208, 0.35);
+  --border-glass-glow: rgba(110, 231, 183, 0.5);
+  --accent-cyan: #6ee7b7;
+  --accent-blue: #34d399;
+  --accent-indigo: #059669;
+  --accent-purple: #a7f3d0;
+  --accent-amber: #fef08a;
+  --theme-glow-bg: 
+    radial-gradient(circle at 18% 18%, rgba(110, 231, 183, 0.2) 0%, transparent 45%),
+    radial-gradient(circle at 82% 20%, rgba(52, 211, 153, 0.15) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(167, 243, 208, 0.1) 0%, transparent 50%),
+    linear-gradient(135deg, #050806 0%, #0d1711 50%, #070c09 100%);
+}
+
+/* 11. Velvet Midnight (Bespoke Savile Row Navy & Royal Sapphire) */
+[data-theme="midnight"] {
+  --bg-dark: #040711;
+  --bg-card: rgba(12, 19, 38, 0.72);
+  --bg-card-hover: rgba(18, 29, 58, 0.82);
+  --bg-card-active: rgba(26, 40, 80, 0.9);
+  --bg-capsule: rgba(147, 197, 253, 0.08);
+  --bg-dropdown: rgba(8, 14, 30, 0.98);
+  --border-glass: rgba(147, 197, 253, 0.16);
+  --border-glass-bright: rgba(147, 197, 253, 0.35);
+  --border-glass-glow: rgba(96, 165, 250, 0.5);
+  --accent-cyan: #93c5fd;
+  --accent-blue: #3b82f6;
+  --accent-indigo: #60a5fa;
+  --accent-purple: #c7d2fe;
+  --accent-amber: #fde047;
+  --theme-glow-bg: 
+    radial-gradient(circle at 20% 15%, rgba(59, 130, 246, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 80% 25%, rgba(147, 197, 253, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(199, 210, 254, 0.1) 0%, transparent 50%),
+    linear-gradient(135deg, #02040a 0%, #0a1124 50%, #040711 100%);
 }
 
 /* Base Reset & Smooth Scrolling */
@@ -4726,6 +4842,911 @@ select option, .wiring-select option, .glass-select option {
   transform: translateY(-2px);
 }
 
+/* ====================================================================
+   HEADER QR BUTTON & QUICK CONNECT MODAL
+   ==================================================================== */
+.header-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  color: #c7d2fe;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header-qr-btn:hover {
+  background: rgba(99, 102, 241, 0.35);
+  border-color: rgba(99, 102, 241, 0.8);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+}
+
+.header-qr-btn:active {
+  transform: translateY(0);
+}
+
+.qr-modal-card {
+  max-width: 380px;
+  width: 92vw;
+  margin: auto;
+  border-radius: 20px;
+  background: rgba(13, 17, 34, 0.96) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+}
+
+.qr-modal-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.qr-modal-center .qr-code-frame {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-modal-btn-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.qr-modal-btn-row button {
+  flex: 1;
+  min-width: 120px;
+  padding: 9px 12px;
+}
+
+/* ====================================================================
+   MOBILE TOUCH & FULL SCREEN VIEWPORT POLISH (< 768px)
+   ==================================================================== */
+@media (max-width: 768px) {
+  html, body {
+    overflow-x: hidden;
+    height: 100dvh;
+    min-height: 100dvh;
+  }
+
+  .header-qr-btn {
+    padding: 7px 10px;
+  }
+
+  /* Single Column Card Stacking on Phones */
+  .color-studio-card,
+  .quick-profiles-grid,
+  .qr-cards-grid,
+  .device-config-card {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Bottom Nav Tabs Enhancement */
+  .glass-nav-tabs {
+    position: fixed !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    left: 8px !important;
+    right: 8px !important;
+    z-index: 1000 !important;
+    padding: 6px !important;
+    gap: 6px !important;
+    background: rgba(9, 13, 26, 0.96) !important;
+    backdrop-filter: blur(28px) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8), 0 0 1px rgba(255, 255, 255, 0.4) !important;
+    scroll-behavior: smooth;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .glass-nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-tab-btn {
+    min-height: 44px;
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+    border-radius: 14px !important;
+    touch-action: manipulation;
+  }
+
+  .nav-tab-btn.active {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(168, 85, 247, 0.35)) !important;
+    border: 1px solid rgba(168, 85, 247, 0.5) !important;
+    box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3) !important;
+  }
+
+  /* Range Sliders on Mobile */
+  input[type="range"].glass-slider {
+    height: 10px;
+  }
+
+  input[type="range"].glass-slider::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  input[type="range"].glass-slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Prevent Bottom Content Obscured by Fixed Nav */
+  .main-content {
+    margin-bottom: calc(75px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-qr-btn .qr-btn-text {
+    display: none; /* Icon-only on narrow phone headers */
+  }
+
+  .header-qr-btn {
+    padding: 8px;
+    min-width: 36px;
+    justify-content: center;
+  }
+
+  .glass-header {
+    padding: 8px 10px !important;
+  }
+
+  .logo-text h1 {
+    font-size: 16px !important;
+  }
+
+  .connection-badge {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+
+  .status-ip {
+    display: none; /* Keep ping and dot on tiny screens */
+  }
+}
+
+/* ====================================================================
+   IOT DEVICE MANAGEMENT & PIN REMAPPER (ENHANCED UX & BIGGER FONTS)
+   ==================================================================== */
+
+/* Sub-Navigation Quick Anchor Bar */
+.iot-subnav-container {
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+.iot-subnav-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 14px 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.iot-subnav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.iot-subnav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: 9999px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.iot-subnav-pill:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-bright);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.iot-subnav-pill.active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.35) 0%, rgba(6, 182, 212, 0.25) 100%);
+  border-color: var(--accent-indigo);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+}
+
+.iot-subnav-pill .pill-icon {
+  font-size: 16px;
+}
+
+/* Card Section Headers & Descriptions */
+.iot-section-title {
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px !important;
+  letter-spacing: -0.2px;
+}
+
+/* Big Tactile Hardware Checkbox Card */
+.hw-check-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  user-select: none;
+  min-height: 76px;
+}
+
+.hw-check-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.hw-check-card:has(input:checked) {
+  border-color: var(--border-glass-glow);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(99, 102, 241, 0.12) 100%);
+  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.18);
+}
+
+.hw-check-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hw-check-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-check-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.hw-switch-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.hw-switch-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.hw-switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 24px;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.hw-switch-slider::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 2px;
+  bottom: 2px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.hw-switch-toggle input:checked + .hw-switch-slider {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  border-color: #10b981;
+}
+
+.hw-switch-toggle input:checked + .hw-switch-slider::before {
+  transform: translateX(20px);
+}
+
+/* GPIO Pin Remapper Enhanced Styles */
+.pin-category-card {
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pin-category-header {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.pin-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pin-input-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pin-input-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pin-input-default {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.pin-input-control-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pin-prefix-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-glass);
+}
+
+.pin-num-input {
+  width: 86px !important;
+  height: 44px !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  border-radius: 10px !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+  border: 1.5px solid var(--border-glass) !important;
+  color: #ffffff !important;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace !important;
+  transition: all 0.25s ease !important;
+}
+
+.pin-num-input:focus {
+  border-color: #818cf8 !important;
+  background: rgba(99, 102, 241, 0.18) !important;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.45) !important;
+  transform: scale(1.02);
+}
+
+.pin-spec-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  white-space: nowrap;
+}
+
+/* Big Metrics Display in Sensor Hub */
+.sensor-metric-big {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.5px;
+}
+
+@keyframes pulseGlow {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  100% { transform: scale(1.08); opacity: 1; filter: drop-shadow(0 0 12px #818cf8); }
+}
+
+/* ====================================================================
+   LumiOS 2.0 MAKEOVER: DYNAMIC ISLAND, DUAL DRAWERS & FLOATING DOCK
+   ==================================================================== */
+
+/* --- 1. Compact Floating Dynamic Island --- */
+.dynamic-island-container {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: calc(100vw - 28px);
+}
+
+.dynamic-island-pill {
+  height: 46px;
+  background: rgba(10, 13, 22, 0.84);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1.5px solid var(--border-glass-bright);
+  border-radius: 28px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px var(--dynamic-glow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px 6px 12px;
+  cursor: pointer;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.dynamic-island-pill:hover {
+  background: rgba(18, 24, 40, 0.94);
+  border-color: var(--dynamic-accent);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.75), 0 0 32px var(--dynamic-glow);
+  transform: translateY(-2px) scale(1.015);
+}
+
+.island-rgb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dynamic-accent);
+  box-shadow: 0 0 12px var(--dynamic-accent);
+  animation: islandRgbPulse 2s ease-in-out infinite alternate;
+  flex-shrink: 0;
+}
+
+@keyframes islandRgbPulse {
+  0% { transform: scale(0.9); opacity: 0.75; }
+  100% { transform: scale(1.15); opacity: 1; filter: brightness(1.2); }
+}
+
+.island-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.island-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.island-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.island-artist {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.island-wave-canvas {
+  width: 48px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.island-quick-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-glass);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.island-quick-btn:hover {
+  background: var(--dynamic-accent);
+  color: #000000;
+  border-color: var(--dynamic-accent);
+  transform: scale(1.08);
+}
+
+/* Expanded Full-Fidelity Media Suite Sheet */
+.dynamic-island-suite {
+  display: none;
+  width: min(520px, calc(100vw - 28px));
+  background: rgba(10, 14, 24, 0.95);
+  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  border: 1.5px solid var(--border-glass-bright);
+  border-radius: 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 42px var(--dynamic-glow);
+  padding: 22px;
+  margin-top: 10px;
+  animation: suiteDrop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.dynamic-island-container.expanded .dynamic-island-suite {
+  display: block;
+}
+
+@keyframes suiteDrop {
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --- 2. Floating Action Bar (FAB) --- */
+.floating-action-bar {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(12, 16, 28, 0.86);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1.5px solid var(--border-glass-bright);
+  border-radius: 32px;
+  padding: 8px 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 28px var(--dynamic-glow);
+  user-select: none;
+  max-width: calc(100vw - 32px);
+}
+
+.fab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-glass);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.fab-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--dynamic-accent);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px var(--dynamic-glow);
+}
+
+.fab-btn-primary {
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.25), rgba(168, 85, 247, 0.25));
+  border-color: rgba(0, 243, 255, 0.45);
+  color: #00f3ff;
+}
+
+.fab-btn-primary:hover {
+  background: linear-gradient(135deg, #00f3ff, #a855f7);
+  color: #000000;
+  border-color: #00f3ff;
+}
+
+/* --- 3. Dual Slide-Over Drawers --- */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 5, 10, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 1200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.slide-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: min(640px, 92vw);
+  background: rgba(9, 12, 22, 0.95);
+  backdrop-filter: blur(36px) saturate(180%);
+  -webkit-backdrop-filter: blur(36px) saturate(180%);
+  border: 1.5px solid var(--border-glass-bright);
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 64px rgba(0, 0, 0, 0.85);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.slide-drawer-left {
+  left: 0;
+  transform: translateX(-102%);
+  border-left: none;
+  border-radius: 0 28px 28px 0;
+}
+
+.slide-drawer-left.open {
+  transform: translateX(0);
+}
+
+.slide-drawer-right {
+  right: 0;
+  transform: translateX(102%);
+  border-right: none;
+  border-radius: 28px 0 0 28px;
+}
+
+.slide-drawer-right.open {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--border-glass);
+  position: sticky;
+  top: 0;
+  background: rgba(9, 12, 22, 0.94);
+  backdrop-filter: blur(20px);
+  z-index: 10;
+}
+
+.drawer-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drawer-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-glass);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.drawer-close-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.drawer-body {
+  padding: 20px 24px 80px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Sub-nav Category Pills inside Drawers */
+.drawer-pill-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.drawer-pill-nav::-webkit-scrollbar { display: none; }
+
+.drawer-subpill {
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.drawer-subpill.active, .drawer-subpill:hover {
+  background: var(--dynamic-accent);
+  color: #000000;
+  border-color: var(--dynamic-accent);
+  box-shadow: 0 2px 12px var(--dynamic-glow);
+}
+
+/* --- 4. Retro Arcade Leaderboard & Launcher Cards --- */
+.arcade-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.arcade-card-glass {
+  background: rgba(14, 18, 30, 0.65);
+  backdrop-filter: blur(20px);
+  border: 1.5px solid var(--border-glass);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.arcade-card-glass:hover {
+  border-color: var(--dynamic-accent);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 24px var(--dynamic-glow);
+}
+
+.arcade-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.arcade-game-icon {
+  font-size: 24px;
+}
+
+.arcade-score-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgba(255, 200, 0, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(255, 200, 0, 0.35);
+}
+
+.arcade-game-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.arcade-game-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* --- 5. Clean, Large Font Dynamic Pin Configuration --- */
+.modern-pin-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modern-pin-card {
+  background: rgba(18, 22, 38, 0.6);
+  border: 1.5px solid var(--border-glass);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: all 0.25s ease;
+}
+
+.modern-pin-card:hover {
+  background: rgba(26, 32, 54, 0.75);
+  border-color: var(--dynamic-accent);
+  box-shadow: 0 4px 20px var(--dynamic-glow);
+}
+
+.modern-pin-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modern-pin-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.modern-pin-sub {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+
 
 
 
@@ -4736,11 +5757,67 @@ select option, .wiring-select option, .glass-select option {
 </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <!-- Ambient Aurora Glow Canvas / Background -->
   <div class="ambient-glow-bg" id="ambientBg"></div>
+
+  <!-- ====================================================================
+       1. COMPACT FLOATING DYNAMIC ISLAND (Media Pill + Smooth Expansion Suite)
+       ==================================================================== -->
+  <div class="dynamic-island-container" id="dynamicIsland">
+    <!-- Compact Pill State -->
+    <div class="dynamic-island-pill" id="islandPill">
+      <div class="island-rgb-dot" id="islandRgbDot" title="Mirrored ESP32 Onboard RGB LED State"></div>
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' fill='%236366f1'><rect width='28' height='28' rx='7'/><circle cx='14' cy='14' r='6' fill='%23000'/></svg>" class="island-thumb" id="islandThumb" alt="Album Art" />
+      <div class="island-meta">
+        <span class="island-title" id="islandTitle">Waiting for Media...</span>
+        <span class="island-artist" id="islandArtist">LumiOS Ready</span>
+      </div>
+      <canvas class="island-wave-canvas" id="islandWaveCanvas" width="48" height="16"></canvas>
+      <button class="island-quick-btn" id="islandPlayPauseBtn" title="Play / Pause">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </button>
+    </div>
+
+    <!-- Expanded Full-Fidelity Media Suite Sheet -->
+    <div class="dynamic-island-suite" id="dynamicIslandSuite">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 16px;">🎵</span>
+          <span style="font-weight: 800; font-size: 15px; color: var(--text-main);">NOW PLAYING SUITE</span>
+          <span class="badge" id="islandSourceBadge" style="background: rgba(0, 243, 255, 0.15); color: #00f3ff; font-size: 10px;">SPOTIFY</span>
+        </div>
+        <button class="island-quick-btn" id="islandCollapseBtn" title="Collapse Dynamic Island">✕</button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 88px 1fr; gap: 16px; align-items: center; margin-bottom: 16px;">
+        <img id="suiteAlbumArtImg" src="" style="width: 88px; height: 88px; border-radius: 14px; object-fit: cover; background: #000; border: 1.5px solid var(--border-glass-bright); box-shadow: 0 8px 24px rgba(0,0,0,0.6);" alt="Cover" />
+        <div style="display: flex; flex-direction: column; gap: 4px; overflow: hidden;">
+          <div id="suiteTrackTitle" style="font-size: 16px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Waiting for Media...</div>
+          <div id="suiteTrackArtist" style="font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">LumiOS Ready</div>
+          <div style="font-size: 11px; font-family: var(--font-mono); color: var(--dynamic-accent); margin-top: 4px;" id="suiteTrackTime">00:00 / 00:00</div>
+        </div>
+      </div>
+
+      <!-- Live Karaoke Lyrics Wipe Marquee -->
+      <div style="background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-glass); border-radius: 14px; padding: 10px 14px; margin-bottom: 16px;">
+        <div style="font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 4px;">Live Syllable Synced Lyrics</div>
+        <div id="suiteLyricsLine" style="font-size: 13px; font-weight: 700; color: #fff; min-height: 20px;">LumiOS Synced Karaoke Stage</div>
+      </div>
+
+      <!-- Scrubber Bar -->
+      <input type="range" min="0" max="100" value="0" id="suiteTrackScrubber" style="width: 100%; margin-bottom: 14px; accent-color: var(--dynamic-accent);" />
+
+      <!-- Transport Controls -->
+      <div style="display: flex; align-items: center; justify-content: center; gap: 16px;">
+        <button class="glass-btn btn-small" id="suitePrevBtn" style="padding: 8px 16px; font-weight: 700;">◄◄ Prev</button>
+        <button class="glass-btn btn-prominent" id="suitePlayPauseBtn" style="padding: 10px 24px; font-weight: 800;">▶ Play</button>
+        <button class="glass-btn btn-small" id="suiteNextBtn" style="padding: 8px 16px; font-weight: 700;">Next ►►</button>
+      </div>
+    </div>
+  </div>
 
   <div class="app-container">
     <!-- Top Floating Glass Navigation & Status Header -->
@@ -4853,6 +5930,61 @@ select option, .wiring-select option, .glass-select option {
                 <span class="swatch" style="background: #818cf8;"></span>
               </span>
             </button>
+            <button class="theme-option-btn" data-theme="zen">
+              <span class="theme-opt-icon">⚪</span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-name">Zen Minimalist</span>
+                <span class="theme-opt-desc">Dieter Rams carbon & porcelain</span>
+              </div>
+              <span class="theme-opt-swatches">
+                <span class="swatch" style="background: #181a1f;"></span>
+                <span class="swatch" style="background: #e2e8f0;"></span>
+              </span>
+            </button>
+            <button class="theme-option-btn" data-theme="champagne">
+              <span class="theme-opt-icon">✨</span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-name">Champagne Atelier</span>
+                <span class="theme-opt-desc">Warm obsidian & satin gold</span>
+              </div>
+              <span class="theme-opt-swatches">
+                <span class="swatch" style="background: #241f18;"></span>
+                <span class="swatch" style="background: #d4af37;"></span>
+              </span>
+            </button>
+            <button class="theme-option-btn" data-theme="titanium">
+              <span class="theme-opt-icon">🏛️</span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-name">Titanium Minimal</span>
+                <span class="theme-opt-desc">Space black & architectural slate</span>
+              </div>
+              <span class="theme-opt-swatches">
+                <span class="swatch" style="background: #1c222c;"></span>
+                <span class="swatch" style="background: #cbd5e1;"></span>
+              </span>
+            </button>
+            <button class="theme-option-btn" data-theme="sage">
+              <span class="theme-opt-icon">🌿</span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-name">Alpine Botanical</span>
+                <span class="theme-opt-desc">Eucalyptus sage & matcha slate</span>
+              </div>
+              <span class="theme-opt-swatches">
+                <span class="swatch" style="background: #142219;"></span>
+                <span class="swatch" style="background: #6ee7b7;"></span>
+              </span>
+            </button>
+            <button class="theme-option-btn" data-theme="midnight">
+              <span class="theme-opt-icon">🌙</span>
+              <div class="theme-opt-info">
+                <span class="theme-opt-name">Velvet Midnight</span>
+                <span class="theme-opt-desc">Bespoke navy & royal sapphire</span>
+              </div>
+              <span class="theme-opt-swatches">
+                <span class="swatch" style="background: #0e1832;"></span>
+                <span class="swatch" style="background: #3b82f6;"></span>
+              </span>
+            </button>
           </div>
         </div>
 
@@ -4861,6 +5993,14 @@ select option, .wiring-select option, .glass-select option {
           <span class="status-ip" id="displayIp">10.109.101.60</span>
           <span class="status-ping" id="pingBadge">-- ms</span>
         </div>
+
+        <button class="glass-btn btn-small header-qr-btn" id="btnHeaderQrModal" title="Scan QR to open on smartphone">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+            <path d="M7 17h.01M17 7h.01M7 7h.01M17 17h.01"/>
+          </svg>
+          <span class="qr-btn-text">📱 Scan QR</span>
+        </button>
 
         <button class="glass-btn power-toggle-btn" id="masterPowerBtn" title="Toggle WLED Power">
           <svg class="power-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" fill="none">
@@ -5992,13 +7132,76 @@ select option, .wiring-select option, .glass-select option {
               <!-- Mode-Specific Layout Customizations -->
               <div class="oled-dynamic-customizer" id="oledMusicCustomizer">
                 <div class="customizer-divider"></div>
-                <h4>Now Playing Layout Customization</h4>
+                <h4>Now Playing Layout & Media Controller</h4>
+
+                <!-- Live Now Playing Track & Playback Controller -->
+                <div class="oled-subgroup" style="background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <label style="font-weight: 700; color: #818cf8; margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px;">
+                      <span>🎵 Active Track & Playback</span>
+                    </label>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <span id="nowPlayingStatusBadge" class="badge badge-success">PLAYING</span>
+                      <span id="nowPlayingAppBadge" class="badge" style="background: rgba(34, 197, 94, 0.2); color: #4ade80;">SPOTIFY</span>
+                    </div>
+                  </div>
+
+                  <!-- Track Title & Artist Inputs -->
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                    <div>
+                      <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Track Title:</span>
+                      <input type="text" id="mediaInputTitle" class="glass-input" placeholder="Song Title" value="Starboy" style="width: 100%; font-size: 13px; font-weight: 600;" />
+                    </div>
+                    <div>
+                      <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Artist / Channel:</span>
+                      <input type="text" id="mediaInputArtist" class="glass-input" placeholder="Artist" value="The Weeknd ft. Daft Punk" style="width: 100%; font-size: 13px;" />
+                    </div>
+                  </div>
+
+                  <!-- Source App Selector & Search Online Art -->
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px;">
+                    <div class="btn-group-chips" id="mediaSourceChips" style="margin: 0; flex: 1;">
+                      <button class="chip-sub-btn active" data-source="spotify">🟢 Spotify</button>
+                      <button class="chip-sub-btn" data-source="youtube">🔴 YouTube</button>
+                      <button class="chip-sub-btn" data-source="apple">🍎 Apple</button>
+                      <button class="chip-sub-btn" data-source="browser">🌐 Browser</button>
+                    </div>
+                    <button class="glass-btn btn-small" id="btnMediaFetchOnlineArt" style="padding: 6px 14px; font-size: 12px; font-weight: 700; color: #67e8f9; border-color: rgba(6, 182, 212, 0.4);">
+                      <span>🔍 Auto-Fetch Album Cover</span>
+                    </button>
+                  </div>
+
+                  <!-- Quick Track Presets (One-Click Real Songs with Official Art) -->
+                  <div style="margin-bottom: 12px;">
+                    <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 6px;">⚡ Quick Popular Tracks (Auto-loads Album Art):</span>
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="quickTrackChips">
+                      <button class="glass-btn btn-small media-preset-chip" data-title="Starboy" data-artist="The Weeknd ft. Daft Punk" data-dur="230" data-app="spotify">Starboy</button>
+                      <button class="glass-btn btn-small media-preset-chip" data-title="Blinding Lights" data-artist="The Weeknd" data-dur="200" data-app="spotify">Blinding Lights</button>
+                      <button class="glass-btn btn-small media-preset-chip" data-title="Get Lucky" data-artist="Daft Punk ft. Pharrell Williams" data-dur="248" data-app="spotify">Get Lucky</button>
+                      <button class="glass-btn btn-small media-preset-chip" data-title="Bohemian Rhapsody" data-artist="Queen" data-dur="354" data-app="youtube">Bohemian Rhapsody</button>
+                      <button class="glass-btn btn-small media-preset-chip" data-title="Interstellar Theme" data-artist="Hans Zimmer" data-dur="245" data-app="apple">Interstellar</button>
+                    </div>
+                  </div>
+
+                  <!-- Playback Transport Bar -->
+                  <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 10px 14px; border: 1px solid var(--border-glass);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                      <div style="display: flex; gap: 8px; align-items: center;">
+                        <button class="glass-btn btn-small" id="btnMediaPrev" title="Previous Track" style="padding: 6px 10px;">⏮</button>
+                        <button class="glass-btn btn-prominent" id="btnMediaPlayPause" style="padding: 6px 16px; font-weight: 700; font-size: 13px;">⏸ Pause</button>
+                        <button class="glass-btn btn-small" id="btnMediaNext" title="Next Track" style="padding: 6px 10px;">⏭</button>
+                      </div>
+                      <span id="mediaTimeReadout" style="font-family: monospace; font-size: 13px; color: #67e8f9; font-weight: 600;">01:24 / 03:50</span>
+                    </div>
+                    <input type="range" id="mediaScrubberSlider" min="0" max="230" value="84" class="glass-slider" style="width: 100%; margin: 0;" />
+                  </div>
+                </div>
 
                 <!-- Album Art Position -->
                 <div class="oled-subgroup">
                   <label>Album Artwork Position</label>
                   <div class="btn-group-chips" id="oledArtPosChips">
-                    <button class="chip-sub-btn active" data-artpos="0">Left (Maximized)</button>
+                    <button class="chip-sub-btn active" data-artpos="0">Left (Album Cover)</button>
                     <button class="chip-sub-btn" data-artpos="1">Right Side</button>
                     <button class="chip-sub-btn" data-artpos="2">Hidden (Full Width)</button>
                   </div>
@@ -6036,17 +7239,17 @@ select option, .wiring-select option, .glass-select option {
 
                 <!-- Album Art Upload & Instant Dither -->
                 <div class="oled-subgroup">
-                  <label>Custom Album Artwork (64×64 1-bit Dither)</label>
+                  <label>Album Artwork (64×64 High-Contrast 1-bit Dither)</label>
                   <div class="art-upload-controls">
                     <input type="file" id="oledArtFileInput" accept="image/*" class="hide">
                     <button class="btn-secondary" id="oledUploadArtBtn" type="button">
                       <span>🖼️</span> Upload Custom Cover Art
                     </button>
-                    <button class="btn-secondary" id="oledResetArtBtn" type="button" title="Restore Default Vinyl Artwork">
-                      <span>💿</span> Reset to Vinyl
+                    <button class="btn-secondary" id="oledResetArtBtn" type="button" title="Restore Default Album Art Cover">
+                      <span>🖼️</span> Reset to Default Album Cover
                     </button>
                   </div>
-                  <p class="setting-hint">Uploads and dithers any photo or album cover into 64×64 1-bit monochrome directly to the OLED.</p>
+                  <p class="setting-hint">Displays 64×64 monochrome album image on the left. Auto-fetches official high-res album covers or dithers any custom photo directly to the OLED.</p>
                 </div>
               </div>
 
@@ -6108,6 +7311,14 @@ select option, .wiring-select option, .glass-select option {
                       <span class="watchface-badge" style="background: rgba(168, 85, 247, 0.2); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.4);">New</span>
                     </div>
                     <p class="watchface-desc">Tactical Japanese cyber wristwatch: chamfered bezel, 10-tick decade second pulse meter, and data matrix.</p>
+                  </div>
+                  <div class="watchface-card" data-face="7">
+                    <div class="watchface-card-header">
+                      <span class="watchface-icon">⚪</span>
+                      <span class="watchface-name">Zen Minimal</span>
+                      <span class="watchface-badge" style="background: rgba(255, 255, 255, 0.15); color: #f8fafc; border: 1px solid rgba(255, 255, 255, 0.3);">Minimal</span>
+                    </div>
+                    <p class="watchface-desc">Dieter Rams & Bauhaus purity: centered numerals, hairline divider, breathing second beacon, and telemetry.</p>
                   </div>
                 </div>
               </div>
@@ -6428,6 +7639,30 @@ select option, .wiring-select option, .glass-select option {
                   <span class="scene-icon">🌙</span>
                   <span class="scene-name">Nightlight Relax</span>
                   <span class="scene-desc">Ultra-dim cozy nightglow</span>
+                </button>
+
+                <button class="scene-card" data-fx="0" data-col="#fff2db" data-pal="0" data-bri="190">
+                  <span class="scene-icon">🏮</span>
+                  <span class="scene-name">Zen Lantern</span>
+                  <span class="scene-desc">Warm 2400K washi ambient</span>
+                </button>
+
+                <button class="scene-card" data-fx="0" data-col="#ffaa55" data-pal="0" data-bri="140">
+                  <span class="scene-icon">🕯️</span>
+                  <span class="scene-name">Nordic Hygge</span>
+                  <span class="scene-desc">Cozy Danish golden hearth</span>
+                </button>
+
+                <button class="scene-card" data-fx="0" data-col="#c6f6d5" data-pal="0" data-bri="160">
+                  <span class="scene-icon">🍵</span>
+                  <span class="scene-name">Kyoto Atelier</span>
+                  <span class="scene-desc">Tranquil matcha bamboo hue</span>
+                </button>
+
+                <button class="scene-card" data-fx="0" data-col="#818cf8" data-pal="0" data-bri="80">
+                  <span class="scene-icon">🌌</span>
+                  <span class="scene-name">Velvet Indigo</span>
+                  <span class="scene-desc">Deep minimal reading glow</span>
                 </button>
                 <!-- Pinned custom scenes rendered dynamically here -->
               </div>
@@ -6988,8 +8223,660 @@ select option, .wiring-select option, .glass-select option {
               </div>
             </div>
 
+            <!-- IoT Quick Navigation Hub -->
+            <div class="iot-subnav-container" style="grid-column: 1 / -1;">
+              <div class="iot-subnav-scroll">
+                <button type="button" class="iot-subnav-pill active" data-scrollto="card-iot-devices">
+                  <span class="pill-icon">🔌</span>
+                  <span class="pill-text">Connected Devices</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-gpio-pins">
+                  <span class="pill-icon">📌</span>
+                  <span class="pill-text">GPIO Pin Remapper</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-sensor-hub">
+                  <span class="pill-icon">🦇</span>
+                  <span class="pill-text">Ultrasonic Radar & Actuators</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-internal-rgb">
+                  <span class="pill-icon">💡</span>
+                  <span class="pill-text">Onboard RGB LED</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-mini-games">
+                  <span class="pill-icon">🎮</span>
+                  <span class="pill-text">Retro Arcade Games</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-bt-diagnostics">
+                  <span class="pill-icon">📡</span>
+                  <span class="pill-text">Bluetooth HID Test</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-modular-services">
+                  <span class="pill-icon">⚡</span>
+                  <span class="pill-text">Service Engines</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-portal-themes">
+                  <span class="pill-icon">🎨</span>
+                  <span class="pill-text">Portal Themes</span>
+                </button>
+                <button type="button" class="iot-subnav-pill" data-scrollto="card-diagnostics">
+                  <span class="pill-icon">📊</span>
+                  <span class="pill-text">Diagnostics & Stats</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- IoT Device Config & Self-Optimization Profiler -->
+            <div class="glass-card iot-device-config-card" id="card-iot-devices" style="grid-column: 1 / -1;">
+              <div class="card-header">
+                <div class="title-with-badge">
+                  <h2>🔌 IoT Device Config & Auto-Optimization</h2>
+                  <span class="badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">Self-Optimization Engine</span>
+                </div>
+                <span class="card-subtitle" style="font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin-top: 4px;">Choose the physical modules wired to your ESP32-S3. The system automatically releases unused PWM timers, disables ADC loops, detaches hardware interrupts, and clamps idle current draw.</span>
+              </div>
+
+              <!-- Connected Peripherals Checklist Grid -->
+              <div style="margin-top: 18px;">
+                <label class="iot-section-title">⚡ 1. Connected Hardware Modules & Peripherals</label>
+                <div class="grid-layout-presets" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px;">
+                  
+                  <label class="hw-check-card" for="hwCheckLeds">
+                    <div class="hw-check-info">
+                      <span class="hw-check-name">💡 WS2812B LEDs</span>
+                      <span class="hw-check-desc">GPIO 1 · 59-LED Desk Strip</span>
+                    </div>
+                    <div class="hw-switch-toggle">
+                      <input type="checkbox" id="hwCheckLeds" checked />
+                      <span class="hw-switch-slider"></span>
+                    </div>
+                  </label>
+
+                  <label class="hw-check-card" for="hwCheckSonar">
+                    <div class="hw-check-info">
+                      <span class="hw-check-name">🦇 Ultrasonic Radar</span>
+                      <span class="hw-check-desc">Trig: IO2 · Echo: IO3</span>
+                    </div>
+                    <div class="hw-switch-toggle">
+                      <input type="checkbox" id="hwCheckSonar" checked />
+                      <span class="hw-switch-slider"></span>
+                    </div>
+                  </label>
+
+                  <label class="hw-check-card" for="hwCheckServo">
+                    <div class="hw-check-info">
+                      <span class="hw-check-name">⚙️ SG90 Micro Servo</span>
+                      <span class="hw-check-desc">GPIO 12 · 50Hz PWM</span>
+                    </div>
+                    <div class="hw-switch-toggle">
+                      <input type="checkbox" id="hwCheckServo" checked />
+                      <span class="hw-switch-slider"></span>
+                    </div>
+                  </label>
+
+                  <label class="hw-check-card" for="hwCheckSpeaker">
+                    <div class="hw-check-info">
+                      <span class="hw-check-name">🔊 Piezo Tone Speaker</span>
+                      <span class="hw-check-desc">GPIO 14 · Sound FX</span>
+                    </div>
+                    <div class="hw-switch-toggle">
+                      <input type="checkbox" id="hwCheckSpeaker" checked />
+                      <span class="hw-switch-slider"></span>
+                    </div>
+                  </label>
+
+                  <label class="hw-check-card" for="hwCheckAudioOut">
+                    <div class="hw-check-info">
+                      <span class="hw-check-name">🎧 3.5mm / Type-C Audio</span>
+                      <span class="hw-check-desc">External DAC Bridge</span>
+                    </div>
+                    <div class="hw-switch-toggle">
+                      <input type="checkbox" id="hwCheckAudioOut" />
+                      <span class="hw-switch-slider"></span>
+                    </div>
+                  </label>
+
+                </div>
+              </div>
+
+              <!-- Switches & Physical Buttons Configuration -->
+              <div style="margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-glass);">
+                <label class="iot-section-title">🕹️ 2. Switches & Push-Buttons Attached</label>
+                <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch;">
+                  
+                  <div style="flex: 1; min-width: 280px;">
+                    <span style="font-size: 14px; font-weight: 600; color: var(--text-secondary); display: block; margin-bottom: 8px;">Navigation Mode & Buttons Count:</span>
+                    <div class="color-order-pills" id="navButtonsPills" style="margin-bottom: 0;">
+                      <button class="order-pill-btn active" data-btns="3">
+                        <strong style="font-size: 15px;">3 Buttons</strong>
+                        <span style="font-size: 12px;">Left (IO4), Select (IO7), Right (IO5)</span>
+                      </button>
+                      <button class="order-pill-btn" data-btns="1">
+                        <strong style="font-size: 15px;">1 Button</strong>
+                        <span style="font-size: 12px;">Single=Next, Hold=Select (BOOT IO0)</span>
+                      </button>
+                      <button class="order-pill-btn" data-btns="0">
+                        <strong style="font-size: 15px;">0 Buttons</strong>
+                        <span style="font-size: 12px;">Web Interface Touch Only</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style="display: flex; gap: 12px; flex-wrap: wrap; flex: 1; min-width: 280px;">
+                    <label class="hw-check-card" for="hwCheckTouch" style="flex: 1; min-width: 220px;">
+                      <div class="hw-check-info">
+                        <span class="hw-check-name">👆 Touch Pad</span>
+                        <span class="hw-check-desc">GPIO 13 · TTP223 Back</span>
+                      </div>
+                      <div class="hw-switch-toggle">
+                        <input type="checkbox" id="hwCheckTouch" checked />
+                        <span class="hw-switch-slider"></span>
+                      </div>
+                    </label>
+
+                    <label class="hw-check-card" for="hwCheckBleBtn" style="flex: 1; min-width: 220px;">
+                      <div class="hw-check-info">
+                        <span class="hw-check-name">🔘 BLE Switch</span>
+                        <span class="hw-check-desc">GPIO 9 · Profile Key</span>
+                      </div>
+                      <div class="hw-switch-toggle">
+                        <input type="checkbox" id="hwCheckBleBtn" checked />
+                        <span class="hw-switch-slider"></span>
+                      </div>
+                    </label>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Optimization Summary Banner & Apply Button -->
+              <div style="margin-top: 20px; padding: 16px 20px; border-radius: 12px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                <div>
+                  <strong style="color: #38bdf8; font-size: 15px; display: flex; align-items: center; gap: 6px;">⚡ Auto-Optimization Status:</strong>
+                  <span id="optSummaryText" style="font-size: 13px; color: var(--text-secondary); margin-top: 4px; display: block;">All 6 modules active. Sonar interrupt attached, servo PWM active, 3-button nav enabled.</span>
+                </div>
+                <button class="glass-btn btn-prominent" id="btnSaveHwConfig" style="padding: 10px 24px; font-size: 14px; font-weight: 700;">💾 Save & Auto-Optimize ESP32</button>
+              </div>
+            </div>
+
+            <!-- Dynamic GPIO Pin Customization & Remapping (MVP-v2) -->
+            <div class="glass-card lumios-pins-card" id="card-gpio-pins" style="grid-column: 1 / -1;">
+              <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;">
+                <div>
+                  <div class="title-with-badge">
+                    <h2>📌 Dynamic GPIO Pin Customization & Remapping</h2>
+                    <span class="badge" style="background: rgba(99, 102, 241, 0.2); color: #818cf8; border: 1px solid rgba(99, 102, 241, 0.4); font-size: 12px; font-weight: 700;">Hardware Layer</span>
+                  </div>
+                  <span class="card-subtitle" style="font-size: 14px; line-height: 1.6; color: var(--text-secondary); margin-top: 4px;">Remap any peripheral to any valid ESP32-S3 GPIO pin. Changes are saved to NVS and applied automatically on reboot.</span>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                  <button class="glass-btn btn-small" id="btnResetPinsFactory" style="color: #f87171; border-color: rgba(239, 68, 68, 0.35); padding: 8px 16px; font-size: 13px; font-weight: 600;">🔄 Reset Factory Pinout</button>
+                </div>
+              </div>
+
+              <!-- Pin Conflict / Warning Alert Banner (Hidden by default, shown on conflict) -->
+              <div id="pinAlertBanner" style="display: none; margin-top: 14px; padding: 12px 18px; border-radius: 10px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; font-size: 14px; line-height: 1.6;">
+                <span id="pinAlertText">⚠️ Conflict detected: duplicate GPIO pins assigned!</span>
+              </div>
+
+              <!-- 4-Column Responsive Grid of Pin Categories -->
+              <div class="grid-layout-presets" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 18px;">
+                
+                <!-- Group 1: Lighting & OLED Display -->
+                <div class="pin-category-card">
+                  <div class="pin-category-header" style="color: #818cf8;">
+                    <span>💡 Lighting & I2C OLED Display</span>
+                  </div>
+                  
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">WS2812B Data (Desk Strip)</span>
+                      <span class="pin-input-default">Default: IO1</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputLed" class="glass-input pin-num-input" min="1" max="48" value="1" />
+                      <span class="pin-spec-badge" style="color: #34d399; border-color: rgba(52, 211, 153, 0.3);">RMT / 10mA drive</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">OLED I2C SDA (Data)</span>
+                      <span class="pin-input-default">Default: IO8</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputSda" class="glass-input pin-num-input" min="1" max="48" value="8" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">Wire SDA</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">OLED I2C SCL (Clock)</span>
+                      <span class="pin-input-default">Default: IO6</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputScl" class="glass-input pin-num-input" min="1" max="48" value="6" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">Wire SCL (400kHz)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Group 2: Sensors & Actuators -->
+                <div class="pin-category-card">
+                  <div class="pin-category-header" style="color: #06b6d4;">
+                    <span>🦇 Sensors & Actuators Hub</span>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">HC-SR04 Trigger (Sonar)</span>
+                      <span class="pin-input-default">Default: IO2</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputTrig" class="glass-input pin-num-input" min="1" max="48" value="2" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">10µs Output Pulse</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">HC-SR04 Echo (Return)</span>
+                      <span class="pin-input-default">Default: IO3</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputEcho" class="glass-input pin-num-input" min="1" max="48" value="3" />
+                      <span class="pin-spec-badge" style="color: #38bdf8; border-color: rgba(56, 189, 248, 0.3);">Hardware Edge ISR</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group" style="opacity: 0.75;">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">Free Expansion GPIO / ADC1</span>
+                      <span class="pin-input-default">Available: IO10</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" class="glass-input pin-num-input" value="10" disabled style="opacity: 0.6; cursor: not-allowed;" />
+                      <span class="pin-spec-badge" style="color: #34d399; border-color: rgba(52, 211, 153, 0.3);">ADC1 Free / I/O</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">SG90 Servo PWM</span>
+                      <span class="pin-input-default">Default: IO12</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputServo" class="glass-input pin-num-input" min="1" max="48" value="12" />
+                      <span class="pin-spec-badge" style="color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">LEDC 50Hz 14-bit</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Group 3: Navigation & Push Buttons -->
+                <div class="pin-category-card">
+                  <div class="pin-category-header" style="color: #a855f7;">
+                    <span>🕹️ Physical Buttons & Touch Key</span>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">Nav Button Left</span>
+                      <span class="pin-input-default">Default: IO4</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputBtnL" class="glass-input pin-num-input" min="1" max="48" value="4" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">Active LOW Pullup</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">Nav Button Select</span>
+                      <span class="pin-input-default">Default: IO7</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputBtnSel" class="glass-input pin-num-input" min="1" max="48" value="7" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">Active LOW Pullup</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">Nav Button Right</span>
+                      <span class="pin-input-default">Default: IO5</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputBtnR" class="glass-input pin-num-input" min="1" max="48" value="5" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">Active LOW Pullup</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">Capacitive Touch (TTP223)</span>
+                      <span class="pin-input-default">Default: IO13</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputTouch" class="glass-input pin-num-input" min="1" max="48" value="13" />
+                      <span class="pin-spec-badge" style="color: #10b981; border-color: rgba(16, 185, 129, 0.3);">Active HIGH Pulldown</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">BLE Mode Switcher</span>
+                      <span class="pin-input-default">Default: IO9</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputBtnBle" class="glass-input pin-num-input" min="1" max="48" value="9" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">Active LOW Pullup</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Group 4: Audio & Fixed Strapping -->
+                <div class="pin-category-card">
+                  <div class="pin-category-header" style="color: #ec4899;">
+                    <span>🔊 Audio FX & Strapping Pins</span>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">Sound FX / Piezo Speaker</span>
+                      <span class="pin-input-default">Default: IO14</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputSnd" class="glass-input pin-num-input" min="1" max="48" value="14" />
+                      <span class="pin-spec-badge" style="color: #ec4899; border-color: rgba(236, 72, 153, 0.3);">LEDC Tone PWM</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">Onboard Internal RGB LED</span>
+                      <span class="pin-input-default">Default: IO48 (or IO38/21)</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" id="pinInputRgb" class="glass-input pin-num-input" min="1" max="48" value="48" />
+                      <span class="pin-spec-badge" style="color: #10b981; border-color: rgba(16, 185, 129, 0.3);">RMT / NeoPixel</span>
+                    </div>
+                  </div>
+
+                  <div class="pin-input-group" style="opacity: 0.75;">
+                    <div class="pin-input-label-row">
+                      <span class="pin-input-name">ESP32-S3 BOOT Button</span>
+                      <span class="pin-input-default">Hardware Fixed</span>
+                    </div>
+                    <div class="pin-input-control-row">
+                      <span class="pin-prefix-badge">GPIO</span>
+                      <input type="number" class="glass-input pin-num-input" value="0" disabled style="opacity: 0.6; cursor: not-allowed;" />
+                      <span class="pin-spec-badge" style="color: #94a3b8;">Strapping (IO0)</span>
+                    </div>
+                  </div>
+
+                  <div style="margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); font-size: 12px; line-height: 1.6; color: var(--text-muted);">
+                    <strong style="color: #e2e8f0; font-size: 13px; display: block; margin-bottom: 4px;">ℹ️ ESP32-S3 Pinout Guide:</strong>
+                    • GPIO 1–10: ADC1 (Analog-safe)<br/>
+                    • GPIO 19, 20: USB CDC (Reserved)<br/>
+                    • GPIO 35–37: Octal PSRAM/Flash<br/>
+                    • Saving custom pins automatically restarts the ESP32 in 500ms.
+                  </div>
+                </div>
+
+              </div>
+
+              <!-- Action Footer -->
+              <div style="margin-top: 20px; padding: 14px 20px; border-radius: 12px; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.25); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                <span id="pinStatusText" style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">Current pinout matches firmware active state.</span>
+                <button class="glass-btn btn-prominent" id="btnSavePinout" style="padding: 10px 24px; font-size: 14px; font-weight: 700;">💾 Save Pinout & Reboot ESP32</button>
+              </div>
+            </div>
+
+            <!-- LumiOS Sensor Hub & Actuator Ecosystem (MVP-v2) -->
+            <div class="glass-card lumios-sensor-card" id="card-sensor-hub" style="grid-column: 1 / -1;">
+              <div class="card-header">
+                <div class="title-with-badge">
+                  <h2>🦇 LumiOS Ultrasonic Radar, Air-Fader & Servo Actuator</h2>
+                  <span class="badge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">Radar Engine 2.0</span>
+                </div>
+                <span class="card-subtitle">Live telemetry from HC-SR04 Ultrasonic Sonar, Touchless Air-Fader, Smart Desk Presence Radar, and SG90 Autonomous Radar Sweeper</span>
+              </div>
+
+              <div class="grid-layout-presets" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 10px;">
+                <!-- 1. Sonar Distance & Target Tracking -->
+                <div class="glass-panel" style="padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="color: #67e8f9; font-size: 15px;">🦇 Ultrasonic Sonar (IO2/IO3)</strong>
+                    <span id="sonarDistVal" class="sensor-metric-big" style="color: #67e8f9;">-- cm</span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="font-size: 12px; color: var(--text-secondary);">Sonar Target Status:</span>
+                    <span id="sonarTargetBadge" class="badge badge-info">SCANNING</span>
+                  </div>
+                  <div style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 12px;">
+                    <div id="sonarDistBar" style="background: linear-gradient(90deg, #06b6d4, #3b82f6); height: 100%; width: 0%; transition: width 0.2s ease;"></div>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <button class="glass-btn btn-small" id="btnToggleGestures" style="flex: 1;">👋 Gestures Active</button>
+                  </div>
+                  <p class="setting-hint" style="margin-top: 8px; font-size: 12px;">Wave hand &lt;550ms (3–18cm) = Next Track; Double-Wave &lt;750ms = Prev Track; Hover &gt;700ms = Play/Pause.</p>
+                </div>
+
+                <!-- 2. Touchless Air-Fader & Smart Desk Presence Radar -->
+                <div class="glass-panel" style="padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="color: #38bdf8; font-size: 15px;">🎛️ Touchless Air-Fader & Radar</strong>
+                    <span id="presenceStatusBadge" class="badge badge-success">PRESENT</span>
+                  </div>
+                  <!-- Air-Fader Mode Chips -->
+                  <div class="btn-group-chips" style="margin-bottom: 8px;">
+                    <button class="chip-sub-btn air-fader-btn active" data-fader="0">0: ✋ Gestures</button>
+                    <button class="chip-sub-btn air-fader-btn" data-fader="1">1: 💡 Air Brightness</button>
+                    <button class="chip-sub-btn air-fader-btn" data-fader="2">2: 🔊 Air Volume</button>
+                  </div>
+                  <p id="airFaderDesc" style="font-size: 12px; color: #67e8f9; line-height: 1.5; margin-bottom: 10px;">Gestures Only: Wave hand 3–18cm for Next Track; double-wave for Prev Track; hover >700ms for Play/Pause.</p>
+                  
+                  <div style="padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                      <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Desk Eco-Sleep Wake Radius:</span>
+                      <span id="presDistVal" style="font-size: 12px; font-weight: 700; color: #38bdf8;">65 cm</span>
+                    </div>
+                    <input type="range" min="30" max="120" step="5" value="65" id="sliderPresDist" class="glass-slider" style="margin-bottom: 8px;" />
+                    <label class="checkbox-tag" style="display: flex; align-items: center; gap: 6px; font-size: 12px;">
+                      <input type="checkbox" id="togglePresenceWake" checked>
+                      <span>Enable Auto-Wake on Presence (<65cm) & Sleep when Away (>60s)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <!-- 3. SG90 Micro Servo Actuator -->
+                <div class="glass-panel" style="padding: 16px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <strong style="color: #f59e0b; font-size: 15px;">⚙️ SG90 Micro Servo (IO12)</strong>
+                    <span id="servoAngleVal" class="sensor-metric-big" style="color: #fbbf24;">90°</span>
+                  </div>
+                  <input type="range" min="0" max="180" value="90" id="sliderServoAngle" class="glass-slider" style="margin-bottom: 12px;" />
+                  <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <button class="glass-btn btn-small servo-mode-btn active" data-mode="0">🔊 Vol Meter</button>
+                    <button class="glass-btn btn-small servo-mode-btn" data-mode="1">📡 Radar Sweep</button>
+                    <button class="glass-btn btn-small servo-mode-btn" data-mode="2">🎯 Target Track</button>
+                    <button class="glass-btn btn-small servo-mode-btn" data-mode="3">✋ Manual</button>
+                  </div>
+                  <p class="setting-hint" style="margin-top: 8px; font-size: 12px;">Mode 1: Autonomous radar sweep (15°–165°). Mode 2: Follows target distance. Relax after 350ms to silence buzzing.</p>
+                </div>
+              </div>
+
+              <!-- Modular Service Manager Row -->
+              <div id="card-modular-services" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08);">
+                <label class="setting-title" style="margin-bottom: 10px; display: block; font-size: 15px; font-weight: 700;">Modular Subsystem Power Toggles</label>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button class="glass-btn btn-small active" id="btnToggleSrvLed">💡 Desk LEDs: <span class="srv-status">ONLINE</span></button>
+                  <button class="glass-btn btn-small active" id="btnToggleSrvBle">📶 BLE HID: <span class="srv-status">ONLINE</span></button>
+                  <button class="glass-btn btn-small active" id="btnToggleSrvSnd">🔊 Sound FX: <span class="srv-status">ONLINE</span></button>
+                  <button class="glass-btn btn-small active" id="btnToggleSrvSns">📡 Sensors Hub: <span class="srv-status">ONLINE</span></button>
+                  <button class="glass-btn btn-small active" id="btnToggleSrvSrv">⚙️ Servo Engine: <span class="srv-status">ONLINE</span></button>
+                  <button class="glass-btn btn-small active" id="btnToggleSrvRgb">✨ Onboard RGB: <span class="srv-status">ONLINE</span></button>
+                </div>
+                <p class="setting-hint" style="margin-top: 8px; font-size: 12px;">Non-blocking modular architecture: disable unneeded services to optimize battery life and minimize CPU utilization.</p>
+              </div>
+            </div>
+
+            <!-- Onboard Internal RGB LED Controller -->
+            <div class="glass-card" id="card-internal-rgb" style="grid-column: 1 / -1;">
+              <div class="card-header">
+                <div class="title-with-badge">
+                  <h2>💡 ESP32-S3 Onboard Internal RGB LED</h2>
+                  <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);">Multi-State RMT</span>
+                </div>
+                <span class="card-subtitle">Intelligent hardware status indicator, audio beat VU pulse, game beacon & ambient mirror</span>
+              </div>
+
+              <div class="glass-panel" style="padding: 18px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); margin-bottom: 16px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+                  <div style="display: flex; align-items: center; gap: 12px;">
+                    <div id="internalRgbLiveDot" style="width: 22px; height: 22px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 14px #00ff88; border: 2px solid #ffffff;"></div>
+                    <div>
+                      <strong style="font-size: 15px; color: #f8fafc; display: block;">Live Onboard LED Output</strong>
+                      <span style="font-size: 12px; color: var(--text-muted);">Real-time RMT color & breathing telemetry</span>
+                    </div>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 13px; color: var(--text-muted);">Brightness:</span>
+                    <span id="internalRgbBriVal" class="sensor-metric-big" style="color: #38bdf8; font-size: 16px;">31%</span>
+                  </div>
+                </div>
+
+                <input type="range" min="0" max="255" value="80" id="sliderInternalRgbBri" class="glass-slider" style="margin-bottom: 14px;" />
+
+                <label class="setting-title" style="margin-bottom: 8px; display: block; font-size: 13px; font-weight: 600;">Active Behavior Mode</label>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button class="glass-btn btn-small internal-rgb-mode-btn active" data-mode="0">🌟 Smart Status + Beat VU</button>
+                  <button class="glass-btn btn-small internal-rgb-mode-btn" data-mode="1">🌈 Mirror Desk Strip</button>
+                  <button class="glass-btn btn-small internal-rgb-mode-btn" data-mode="2">🎵 Audio Beat VU Strobe</button>
+                  <button class="glass-btn btn-small internal-rgb-mode-btn" data-mode="3">🎮 Game FX Only</button>
+                  <button class="glass-btn btn-small internal-rgb-mode-btn" data-mode="4">🛑 Muted / OFF</button>
+                </div>
+                <div style="margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: rgba(0,0,0,0.25); border: 1px solid var(--border-glass); font-size: 12px; color: var(--text-muted); line-height: 1.6;">
+                  <strong style="color: #e2e8f0;">Smart Status Legend:</strong> 
+                  <span style="color: #38bdf8;">Cyan Pulse</span> (Connecting Wi-Fi/BLE) · 
+                  <span style="color: #34d399;">Emerald Heartbeat</span> (Online & Healthy) · 
+                  <span style="color: #c084fc;">Violet Breath + Pulse</span> (Now Playing Media) · 
+                  <span style="color: #f87171;">Red Ping</span> (Radar Proximity &lt;10cm) · 
+                  <span style="color: #fbbf24;">Gold Flash</span> (New High Score!)
+                </div>
+              </div>
+            </div>
+
+            <!-- Retro Mini Games Arcade Hub Card -->
+            <div class="glass-card" id="card-mini-games" style="grid-column: 1 / -1;">
+              <div class="card-header">
+                <div class="title-with-badge">
+                  <h2>🎮 Retro Arcade Mini Games Hub</h2>
+                  <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">SH1106 60FPS</span>
+                </div>
+                <span class="card-subtitle">Play retro arcade games directly on the ESP32 OLED or control remotely via web gamepad</span>
+              </div>
+
+              <!-- High Scores Readout -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px;">
+                <div class="diag-card" style="padding: 12px; border-left: 3px solid #10b981;">
+                  <span class="diag-label">🐍 SNAKE BEST</span>
+                  <span class="diag-value" id="hsValSnake" style="color: #34d399; font-size: 18px;">0</span>
+                </div>
+                <div class="diag-card" style="padding: 12px; border-left: 3px solid #38bdf8;">
+                  <span class="diag-label">🏓 PONG / BRICKS</span>
+                  <span class="diag-value" id="hsValPong" style="color: #38bdf8; font-size: 18px;">0</span>
+                </div>
+                <div class="diag-card" style="padding: 12px; border-left: 3px solid #f43f5e;">
+                  <span class="diag-label">👾 INVADERS</span>
+                  <span class="diag-value" id="hsValInv" style="color: #fb7185; font-size: 18px;">0</span>
+                </div>
+                <div class="diag-card" style="padding: 12px; border-left: 3px solid #fbbf24;">
+                  <span class="diag-label">🐤 FLAPPY PIXEL</span>
+                  <span class="diag-value" id="hsValFlap" style="color: #fbbf24; font-size: 18px;">0</span>
+                </div>
+              </div>
+
+              <!-- Launch Game Selector -->
+              <label class="setting-title" style="margin-bottom: 8px; display: block; font-size: 13px; font-weight: 600;">Launch Game on OLED Display</label>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+                <button class="glass-btn btn-small arcade-game-select-btn active" data-gameid="0">🐍 Retro Snake</button>
+                <button class="glass-btn btn-small arcade-game-select-btn" data-gameid="1">🏓 Brick Breaker</button>
+                <button class="glass-btn btn-small arcade-game-select-btn" data-gameid="2">👾 Space Invaders</button>
+                <button class="glass-btn btn-small arcade-game-select-btn" data-gameid="3">🐤 Flappy Pixel</button>
+              </div>
+
+              <!-- Virtual Gamepad D-Pad for Browser Play -->
+              <div class="glass-panel" style="padding: 16px; border-radius: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                  <span style="font-weight: 600; color: #f1f5f9; font-size: 14px;">🕹️ Virtual Web Controller</span>
+                  <span style="font-size: 12px; color: var(--text-muted);">Also supports physical buttons on IO4, 5, 7, 9 & Touch IO13</span>
+                </div>
+                <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                  <button class="glass-btn arcade-pad-btn" data-action="1" style="min-width: 70px; padding: 12px 18px; font-weight: 700; font-size: 16px;">◀ LEFT</button>
+                  <button class="glass-btn arcade-pad-btn" data-action="2" style="min-width: 70px; padding: 12px 18px; font-weight: 700; font-size: 16px;">RIGHT ▶</button>
+                  <button class="glass-btn btn-prominent arcade-pad-btn" data-action="3" style="min-width: 90px; padding: 12px 18px; font-weight: 700; font-size: 14px;">🅰 ACTION / FIRE</button>
+                  <button class="glass-btn arcade-pad-btn" data-action="4" style="min-width: 70px; padding: 12px 18px; font-weight: 700; font-size: 14px;">🅱 BOOST</button>
+                  <button class="glass-btn arcade-pad-btn" data-action="5" style="min-width: 70px; padding: 12px 18px; font-weight: 700; font-size: 14px; background: rgba(239, 68, 68, 0.15); color: #fca5a5;">⏏ EXIT / BACK</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bluetooth HID Diagnostics & Quick Test Card -->
+            <div class="glass-card" id="card-bt-diagnostics" style="grid-column: 1 / -1;">
+              <div class="card-header">
+                <div class="title-with-badge">
+                  <h2>📡 Bluetooth HID Diagnostics & Media Dial</h2>
+                  <span class="badge" id="btConnectedBadge" style="background: rgba(14, 165, 233, 0.2); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4);">WAITING FOR HOST</span>
+                </div>
+                <span class="card-subtitle">Pair as 'LumiOS Media Dial' to control music volume, tracks, play/pause on Windows, Android, Mac, or iOS</span>
+              </div>
+
+              <div class="diagnostics-grid" style="margin-bottom: 16px;">
+                <div class="diag-card">
+                  <span class="diag-label">BLUETOOTH DEVICE NAME</span>
+                  <span class="diag-value">LumiOS Media Dial</span>
+                </div>
+                <div class="diag-card">
+                  <span class="diag-label">ACTIVE BLE MODE</span>
+                  <span class="diag-value" id="btActiveModeText">Media Dial (Play/Pause, Vol, Track)</span>
+                </div>
+                <div class="diag-card">
+                  <span class="diag-label">REPORT PROTOCOL</span>
+                  <span class="diag-value">Consumer HID (50ms Held)</span>
+                </div>
+              </div>
+
+              <label class="setting-title" style="margin-bottom: 8px; display: block; font-size: 13px; font-weight: 600;">Direct BLE HID Media Key Test</label>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="glass-btn btn-small ble-test-key-btn" data-key="play">▶⏸ Play / Pause</button>
+                <button class="glass-btn btn-small ble-test-key-btn" data-key="vol_up">🔊 Volume +</button>
+                <button class="glass-btn btn-small ble-test-key-btn" data-key="vol_down">🔉 Volume -</button>
+                <button class="glass-btn btn-small ble-test-key-btn" data-key="next">⏭ Next Track</button>
+                <button class="glass-btn btn-small ble-test-key-btn" data-key="prev">⏮ Previous Track</button>
+                <button class="glass-btn btn-small ble-test-key-btn" data-key="mute">🔇 Mute</button>
+              </div>
+              <p class="setting-hint" style="margin-top: 10px; font-size: 12px; line-height: 1.6;">
+                💡 <strong>BT-HID Troubleshooting:</strong> If previously paired but media keys don't respond, tap "Forget / Unpair LumiOS Media Dial" in your device's Bluetooth settings, then re-pair. The upgraded firmware now uses an asynchronous 50ms hold-and-release queue so your operating system never drops the keystroke notification.
+              </p>
+            </div>
+
             <!-- Hardware Diagnostics & Telemetry -->
-            <div class="glass-card">
+            <div class="glass-card" id="card-diagnostics">
               <div class="card-header">
                 <h2>Hardware Diagnostics & Status</h2>
                 <span class="card-subtitle">Live telemetry from ESP32</span>
@@ -6998,11 +8885,23 @@ select option, .wiring-select option, .glass-select option {
               <div class="diagnostics-grid">
                 <div class="diag-card">
                   <span class="diag-label">FIRMWARE VERSION</span>
-                  <span class="diag-value" id="diagVer">--</span>
+                  <span class="diag-value" id="diagVer">LumiOS v2</span>
                 </div>
                 <div class="diag-card">
                   <span class="diag-label">DEVICE NAME</span>
-                  <span class="diag-value" id="diagName">--</span>
+                  <span class="diag-value" id="diagName">ESP32-S3</span>
+                </div>
+                <div class="diag-card">
+                  <span class="diag-label">CHIP TEMP</span>
+                  <span class="diag-value" id="diagTemp">-- °C</span>
+                </div>
+                <div class="diag-card">
+                  <span class="diag-label">FREE HEAP / PSRAM</span>
+                  <span class="diag-value"><span id="diagFreeHeap">--</span> / <span id="diagFreePsram">--</span></span>
+                </div>
+                <div class="diag-card">
+                  <span class="diag-label">SYSTEM UPTIME</span>
+                  <span class="diag-value" id="diagUptime">--</span>
                 </div>
                 <div class="diag-card">
                   <span class="diag-label">WI-FI SIGNAL (RSSI)</span>
@@ -7031,7 +8930,7 @@ select option, .wiring-select option, .glass-select option {
             </div>
 
             <!-- Web Portal Appearance & Theme Studio -->
-            <div class="glass-card theme-studio-card" style="grid-column: 1 / -1;">
+            <div class="glass-card theme-studio-card" id="card-portal-themes" style="grid-column: 1 / -1;">
               <div class="card-header">
                 <div class="title-with-badge">
                   <h2>Web Portal Appearance & Theme Studio</h2>
@@ -7138,6 +9037,190 @@ select option, .wiring-select option, .glass-select option {
       </div>
     </div>
 
+    <!-- Modal: Quick QR Code Connect for Smartphones -->
+    <div class="glass-modal-backdrop hide" id="qrQuickModal">
+      <div class="glass-modal-card qr-modal-card">
+        <div class="modal-header">
+          <div class="title-with-badge">
+            <h3>📱 Connect Smartphone</h3>
+            <span class="badge" id="modalQrIpBadge">10.142.252.233</span>
+          </div>
+          <button class="modal-close-btn" id="btnCloseQrModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">Scan with iOS Camera or Android Chrome/Lens to open full touch controller.</p>
+          
+          <div class="qr-modal-center">
+            <div class="qr-code-frame" id="modalQrCanvasContainer"></div>
+            <div class="qr-url-box" style="margin-top: 14px; width: 100%;">
+              <span class="qr-url-label">PORTAL URL</span>
+              <a href="#" class="qr-url-link" id="modalQrDirectLink" target="_blank">http://10.142.252.233/</a>
+              <div class="qr-modal-btn-row">
+                <button class="glass-btn btn-small" id="btnModalCopyWebUrl">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Copy Link</span>
+                </button>
+                <button class="glass-btn btn-small btn-prominent" id="btnModalPushWebQrToOled">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                  <span>📺 Show on OLED</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: ESP32 Rebooting Countdown Overlay -->
+    <div class="glass-modal-backdrop hide" id="rebootOverlayModal" style="z-index: 99999;">
+      <div class="glass-modal-card" style="max-width: 380px; text-align: center; padding: 28px 24px;">
+        <div style="font-size: 42px; margin-bottom: 12px; display: inline-block; animation: pulseGlow 1.5s infinite alternate;">⚡</div>
+        <h3 style="margin-bottom: 8px;" id="rebootModalTitle">ESP32 Rebooting...</h3>
+        <p class="modal-desc" id="rebootModalMsg" style="margin-bottom: 16px; font-size: 13px;">Applying new GPIO pinout configuration and restarting hardware drivers.</p>
+        <div style="font-size: 36px; font-weight: 800; color: #818cf8; margin-bottom: 8px; font-family: monospace;" id="rebootCountdownNum">5</div>
+        <span style="font-size: 12px; color: var(--text-muted);">Reconnecting to Web Studio automatically...</span>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         LumiOS 2.0 MAKEOVER: DUAL DRAWERS & FLOATING ACTION DOCK
+         ==================================================================== -->
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+    <!-- Left Slide Drawer: Studio & Creative Effects -->
+    <aside class="slide-drawer slide-drawer-left" id="drawerStudio">
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <span>🎨</span>
+          <span>Studio & Creative Effects</span>
+        </div>
+        <button class="drawer-close-btn" id="btnCloseStudioDrawer" title="Close Drawer">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Sub-Pill Quick Switcher -->
+        <div class="drawer-pill-nav">
+          <button class="drawer-subpill active" data-targettab="tabLighting">💡 Lighting</button>
+          <button class="drawer-subpill" data-targettab="tabMovie">🎬 Movie Sync</button>
+          <button class="drawer-subpill" data-targettab="tabMusic">🎵 Music React</button>
+          <button class="drawer-subpill" data-targettab="tabLyrics">🎤 Lyrics HUD</button>
+          <button class="drawer-subpill" data-targettab="tabVideo">🎥 Video Player</button>
+          <button class="drawer-subpill" data-targettab="tabPresets">✨ Presets</button>
+        </div>
+
+        <div class="glass-card" style="padding: 18px; margin-bottom: 14px;">
+          <h4 style="font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <span>⚡ Quick Effect Selector</span>
+            <span class="badge" style="background: rgba(0, 243, 255, 0.15); color: #00f3ff; font-size: 10px;">10 FX</span>
+          </h4>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="0">Solid Ambient</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="1">Rainbow Wave</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="2">Matrix Rain</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="3">Hyper Comet</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="4">Fire & Lava</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="5">Aurora Plasma</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="6">Cyber Pulse</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="7">Sound React</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="8">Larson Scanner</button>
+            <button class="glass-btn btn-small quick-fx-btn" data-fx="9">Supernova Strobe</button>
+          </div>
+        </div>
+
+        <div class="glass-card" style="padding: 18px;">
+          <h4 style="font-size: 14px; font-weight: 800; color: #fff; margin-bottom: 12px;">🌟 Ambient White Balance Calibration</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px;">
+            <button class="glass-btn btn-small" id="drawerWbAntiGreen" style="font-weight: 700; color: #34d399;">🛡️ Anti-Green</button>
+            <button class="glass-btn btn-small" id="drawerWbWarm" style="font-weight: 700; color: #fbbf24;">🕯️ Warm 3000K</button>
+            <button class="glass-btn btn-small" id="drawerWbCool" style="font-weight: 700; color: #38bdf8;">❄️ Cool 6500K</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Slide Drawer: Hardware & IoT Config -->
+    <aside class="slide-drawer slide-drawer-right" id="drawerHardware">
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <span>⚙️</span>
+          <span>Hardware & IoT Config</span>
+        </div>
+        <button class="drawer-close-btn" id="btnCloseHardwareDrawer" title="Close Drawer">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Sub-Pill Quick Switcher -->
+        <div class="drawer-pill-nav">
+          <button class="drawer-subpill active" data-targettab="tabSettings">📌 Pins & Profile</button>
+          <button class="drawer-subpill" data-targettab="tabOled">📺 OLED Studio</button>
+          <button class="drawer-subpill" data-targettab="tabNetwork">📶 Multi-AP Hub</button>
+          <button class="drawer-subpill" data-targettab="tabQr">📱 QR Connect</button>
+        </div>
+
+        <!-- Quick Hardware Status Summary Card -->
+        <div class="glass-card" style="padding: 18px; margin-bottom: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h4 style="font-size: 14px; font-weight: 800; color: #fff; margin: 0;">🩺 Live Hardware Telemetry</h4>
+            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-size: 10px;">HEALTH OK</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center;">
+            <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 12px; border: 1px solid var(--border-glass);">
+              <div style="font-size: 11px; color: var(--text-muted);">MCU TEMP</div>
+              <div style="font-size: 16px; font-weight: 800; color: #38bdf8; font-family: var(--font-mono);" id="drawerMcuTemp">47.0°C</div>
+            </div>
+            <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 12px; border: 1px solid var(--border-glass);">
+              <div style="font-size: 11px; color: var(--text-muted);">SONAR RADAR</div>
+              <div style="font-size: 16px; font-weight: 800; color: #34d399; font-family: var(--font-mono);" id="drawerRadarDist">-- cm</div>
+            </div>
+            <div style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 12px; border: 1px solid var(--border-glass);">
+              <div style="font-size: 11px; color: var(--text-muted);">BLE HID</div>
+              <div style="font-size: 16px; font-weight: 800; color: #818cf8; font-family: var(--font-mono);" id="drawerBleStatus">CONNECTED</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Jump to Pin Configuration -->
+        <div class="glass-card" style="padding: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h4 style="font-size: 14px; font-weight: 800; color: #fff; margin: 0;">📌 GPIO Pin Remapping</h4>
+            <button class="glass-btn btn-small" id="drawerJumpPinsBtn" style="padding: 4px 10px; font-size: 11px;">View Full Table</button>
+          </div>
+          <p style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px;">All 13 peripherals can be remapped directly to custom GPIOs with instant NVS persistence.</p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <span class="badge" style="background: rgba(255,255,255,0.06); font-family: var(--font-mono);">LED: IO1</span>
+            <span class="badge" style="background: rgba(255,255,255,0.06); font-family: var(--font-mono);">TRIG: IO2</span>
+            <span class="badge" style="background: rgba(255,255,255,0.06); font-family: var(--font-mono);">ECHO: IO3</span>
+            <span class="badge" style="background: rgba(255,255,255,0.06); font-family: var(--font-mono);">SDA: IO8</span>
+            <span class="badge" style="background: rgba(255,255,255,0.06); font-family: var(--font-mono);">SCL: IO6</span>
+            <span class="badge" style="background: rgba(255,255,255,0.06); font-family: var(--font-mono);">RGB: IO48</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Persistent Floating Action Bar (FAB) -->
+    <nav class="floating-action-bar" id="floatingActionBar">
+      <button class="fab-btn fab-btn-primary" id="fabOpenStudioBtn" title="Open Studio & Effects Drawer">
+        <span>🎨</span>
+        <span>Studio</span>
+      </button>
+
+      <button class="fab-btn" id="fabPowerBtn" title="Toggle Master LED Power">
+        <span>⏻</span>
+        <span id="fabPowerText">Power</span>
+      </button>
+
+      <button class="fab-btn" id="fabPlayPauseBtn" title="Toggle Media Playback">
+        <span id="fabPlayIcon">▶</span>
+        <span>Media</span>
+      </button>
+
+      <button class="fab-btn" id="fabOpenHardwareBtn" title="Open Hardware & IoT Drawer">
+        <span>⚙️</span>
+        <span>Hardware</span>
+      </button>
+    </nav>
+
     <!-- Global Toast / Notification Pill -->
     <div class="toast-notification hide" id="globalToast">
       <span class="toast-icon">✨</span>
@@ -7156,7 +9239,7 @@ var QRCode;!function(){function a(a){this.mode=c.MODE_8BIT_BYTE,this.data=a,this
    ==================================================================== */
 
 // Configuration & Default State
-const defaultTargetIp = '10.142.252.233';
+const defaultTargetIp = '10.187.80.233';
 
 function sanitizeIp(ip) {
   if (!ip || ip === '0.0.0.0' || ip === 'localhost' || ip === '127.0.0.1' || ip === '[::]' || ip === '10.109.101.60') {
@@ -7186,10 +9269,11 @@ try {
 let initialIp = defaultTargetIp;
 try {
   const stored = localStorage.getItem('wled_ip');
-  initialIp = sanitizeIp(queryIp || stored || detectedHost);
+  const isDirectHost = (detectedHost && detectedHost !== defaultTargetIp);
+  initialIp = sanitizeIp(queryIp || (isDirectHost ? detectedHost : (stored || detectedHost)));
   localStorage.setItem('wled_ip', initialIp);
 } catch (e) {
-  initialIp = queryIp || defaultTargetIp;
+  initialIp = queryIp || detectedHost || defaultTargetIp;
 }
 
 const APP_STATE = {
@@ -9672,6 +11756,30 @@ class MusicSyncEngine {
           return;
         }
 
+        const videoTracks = this.stream.getVideoTracks();
+        if (videoTracks.length > 0) {
+          const videoTrack = videoTracks[0];
+          if (videoTrack && videoTrack.label) {
+            let label = videoTrack.label.replace(/ - YouTube.*$/i, '').replace(/ - Spotify.*$/i, '');
+            let parts = label.split(' - ');
+            let artist = 'Unknown';
+            let title = label;
+            if (parts.length >= 2) {
+              artist = parts[0].trim();
+              title = parts.slice(1).join(' - ').replace(/\(Official.*?\)/ig, '').replace(/\[Official.*?\]/ig, '').trim();
+            }
+            if (window.oledStudio) {
+              window.oledStudio.setMediaTrack({
+                title: title.substring(0, 32),
+                artist: artist.substring(0, 24),
+                app: videoTrack.label.toLowerCase().includes('spot') ? 'spotify' : 'youtube',
+                playing: true
+              }, true);
+              window.oledStudio.fetchOnlineAlbumArt(title, artist);
+            }
+          }
+        }
+
         // Stop video immediately to save GPU
         this.stream.getVideoTracks().forEach(t => t.stop());
 
@@ -10303,6 +12411,16 @@ function updateActiveColor(r, g, b, sendToDevice = false) {
   document.getElementById('valB').textContent = b;
   document.getElementById('hexInput').value = rgbToHex(r, g, b);
 
+  // Adaptive dynamic accent variables for Glassmorphism 2.0
+  document.documentElement.style.setProperty('--dynamic-accent', `rgb(${r}, ${g}, ${b})`);
+  document.documentElement.style.setProperty('--dynamic-glow', `rgba(${r}, ${g}, ${b}, 0.45)`);
+
+  const islandRgbDot = document.getElementById('islandRgbDot');
+  if (islandRgbDot) {
+    islandRgbDot.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+    islandRgbDot.style.boxShadow = `0 0 10px rgba(${r}, ${g}, ${b}, 0.8)`;
+  }
+
   virtualStrip.setUniformColor(r, g, b);
 
   if (sendToDevice) {
@@ -10328,12 +12446,18 @@ function updateCenterPreview(r, g, b) {
 function updatePowerUI(isOn) {
   const btn = document.getElementById('masterPowerBtn');
   const txt = document.getElementById('powerText');
+  const fabBtn = document.getElementById('fabPowerBtn');
+  const fabTxt = document.getElementById('fabPowerText');
   if (isOn) {
-    btn.classList.remove('off');
-    txt.textContent = 'ON';
+    btn?.classList.remove('off');
+    if (txt) txt.textContent = 'ON';
+    fabBtn?.classList.add('fab-active');
+    if (fabTxt) fabTxt.textContent = 'ON';
   } else {
-    btn.classList.add('off');
-    txt.textContent = 'OFF';
+    btn?.classList.add('off');
+    if (txt) txt.textContent = 'OFF';
+    fabBtn?.classList.remove('fab-active');
+    if (fabTxt) fabTxt.textContent = 'OFF';
   }
 }
 
@@ -11574,6 +13698,257 @@ function initEventListeners() {
       closeRenamePresetModal();
     }
   });
+
+  // Dynamic Island & Drawer Systems
+  initDrawerSystem();
+  initDynamicIsland();
+}
+
+// ====================================================================
+// Glassmorphism 2.0 Dual Slide-Over Drawer System
+// ====================================================================
+function initDrawerSystem() {
+  const drawerStudio = document.getElementById('drawerStudio');
+  const drawerHardware = document.getElementById('drawerHardware');
+  const backdrop = document.getElementById('drawerBackdrop');
+
+  function openDrawer(drawer) {
+    if (!drawer) return;
+    if (drawer === drawerStudio) {
+      drawerHardware?.classList.remove('open');
+    } else {
+      drawerStudio?.classList.remove('open');
+    }
+    drawer.classList.add('open');
+    backdrop?.classList.add('open');
+  }
+
+  function closeAllDrawers() {
+    drawerStudio?.classList.remove('open');
+    drawerHardware?.classList.remove('open');
+    backdrop?.classList.remove('open');
+  }
+
+  document.getElementById('fabOpenStudioBtn')?.addEventListener('click', () => {
+    if (drawerStudio?.classList.contains('open')) {
+      closeAllDrawers();
+    } else {
+      openDrawer(drawerStudio);
+    }
+  });
+
+  document.getElementById('fabOpenHardwareBtn')?.addEventListener('click', () => {
+    if (drawerHardware?.classList.contains('open')) {
+      closeAllDrawers();
+    } else {
+      openDrawer(drawerHardware);
+    }
+  });
+
+  document.getElementById('btnCloseStudioDrawer')?.addEventListener('click', closeAllDrawers);
+  document.getElementById('btnCloseHardwareDrawer')?.addEventListener('click', closeAllDrawers);
+  backdrop?.addEventListener('click', closeAllDrawers);
+
+  // Keyboard shortcut: Escape closes drawers and collapses dynamic island
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllDrawers();
+      document.getElementById('dynamicIsland')?.classList.remove('expanded');
+    }
+  });
+
+  // Drawer Sub-Pill Quick Switcher
+  document.querySelectorAll('.drawer-subpill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetTabId = btn.dataset.targettab;
+      if (!targetTabId) return;
+
+      btn.closest('.drawer-pill-nav')?.querySelectorAll('.drawer-subpill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const mainTabBtn = document.querySelector(`.nav-tab-btn[data-tab="${targetTabId}"]`);
+      if (mainTabBtn) {
+        mainTabBtn.click();
+      } else {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(targetTabId)?.classList.add('active');
+      }
+    });
+  });
+
+  // Quick jump to GPIO Pin table
+  document.getElementById('drawerJumpPinsBtn')?.addEventListener('click', () => {
+    const settingsTabBtn = document.querySelector(`.nav-tab-btn[data-tab="tabSettings"]`);
+    if (settingsTabBtn) settingsTabBtn.click();
+    closeAllDrawers();
+    setTimeout(() => {
+      const pinMap = document.getElementById('customPinMapContainer') || document.querySelector('.modern-pin-container');
+      if (pinMap) pinMap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+  });
+
+  // Quick Effect Selector
+  document.querySelectorAll('.quick-fx-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fx = parseInt(btn.dataset.fx, 10);
+      if (isNaN(fx)) return;
+      document.querySelectorAll('.quick-fx-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      wled.send({ on: true, seg: { fx } }, true);
+      showToast(`Quick Effect: ${btn.textContent.trim()}`);
+    });
+  });
+
+  // White Balance shortcuts
+  document.getElementById('drawerWbAntiGreen')?.addEventListener('click', () => {
+    const col = [255, 185, 230];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Anti-Green Tint Filter');
+  });
+
+  document.getElementById('drawerWbWarm')?.addEventListener('click', () => {
+    const col = [255, 147, 41];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Warm 3000K Sunlight Calibration');
+  });
+
+  document.getElementById('drawerWbCool')?.addEventListener('click', () => {
+    const col = [200, 225, 255];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Cool 6500K Polar Calibration');
+  });
+
+  // FAB Core Controls
+  document.getElementById('fabPowerBtn')?.addEventListener('click', () => {
+    APP_STATE.power = !APP_STATE.power;
+    updatePowerUI(APP_STATE.power);
+    wled.send({ on: APP_STATE.power }, true);
+  });
+
+  document.getElementById('fabPlayPauseBtn')?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+}
+
+// ====================================================================
+// Compact Floating Dynamic Island & Smooth Expansion Media Suite
+// ====================================================================
+function initDynamicIsland() {
+  const island = document.getElementById('dynamicIsland');
+  const islandPill = document.getElementById('islandPill');
+  const collapseBtn = document.getElementById('islandCollapseBtn');
+  const playPausePillBtn = document.getElementById('islandPlayPauseBtn');
+  const suitePlayPauseBtn = document.getElementById('suitePlayPauseBtn');
+  const suitePrevBtn = document.getElementById('suitePrevBtn');
+  const suiteNextBtn = document.getElementById('suiteNextBtn');
+  const scrubber = document.getElementById('suiteTrackScrubber');
+  const waveCanvas = document.getElementById('islandWaveCanvas');
+
+  // Toggle expand / collapse
+  islandPill?.addEventListener('click', (e) => {
+    if (e.target.closest('#islandPlayPauseBtn')) return;
+    island?.classList.toggle('expanded');
+  });
+
+  collapseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    island?.classList.remove('expanded');
+  });
+
+  // Media Transport
+  playPausePillBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+
+  suitePlayPauseBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+
+  suitePrevBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.prevTrack();
+    }
+  });
+
+  suiteNextBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.nextTrack();
+    }
+  });
+
+  scrubber?.addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10);
+    if (window._oledStudio) {
+      window._oledStudio.isDraggingScrubber = true;
+      const timeEl = document.getElementById('suiteTrackTime');
+      if (timeEl) {
+        timeEl.textContent = `${window._oledStudio.formatTime(val)} / ${window._oledStudio.formatTime(window._oledStudio.media.dur)}`;
+      }
+    }
+  });
+
+  scrubber?.addEventListener('change', (e) => {
+    const val = parseInt(e.target.value, 10);
+    if (window._oledStudio) {
+      window._oledStudio.isDraggingScrubber = false;
+      window._oledStudio.seekPlayback(val);
+    }
+  });
+
+  // Mini live waveform animation on island canvas
+  if (waveCanvas) {
+    const ctx = waveCanvas.getContext('2d');
+    const barCount = 5;
+    const barWidth = 4;
+    const gap = 4;
+    let waveTick = 0;
+
+    function renderWaveform() {
+      waveTick += 0.08;
+      ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+
+      const isPlaying = window._oledStudio ? window._oledStudio.media.playing : true;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--dynamic-accent') || '#00f3ff';
+      ctx.fillStyle = accent.trim() || '#00f3ff';
+
+      for (let i = 0; i < barCount; i++) {
+        const x = i * (barWidth + gap) + 4;
+        let h = 3;
+        if (isPlaying) {
+          const sine = Math.sin(waveTick * 1.8 + i * 1.2);
+          const cosine = Math.cos(waveTick * 2.5 - i * 0.9);
+          h = Math.max(3, Math.min(14, Math.floor(8 + sine * 4 + cosine * 3)));
+        } else {
+          h = Math.max(2, Math.floor(3 + Math.sin(waveTick * 0.8 + i) * 1.5));
+        }
+        const y = waveCanvas.height - h;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, barWidth, h, 2);
+        } else {
+          ctx.rect(x, y, barWidth, h);
+        }
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderWaveform);
+    }
+
+    renderWaveform();
+  }
 }
 
 // ====================================================================
@@ -11621,6 +13996,41 @@ const PORTAL_THEMES = {
     icon: '❄️',
     desc: 'Crystalline polar slate, arctic blue & glacial glass highlights',
     palette: ['#080f1a', '#1a2e4c', '#38bdf8', '#818cf8']
+  },
+  zen: {
+    id: 'zen',
+    name: 'Zen Minimalist',
+    icon: '⚪',
+    desc: 'Dieter Rams & Bauhaus purity. Deep matte carbon with crisp porcelain white and whisper-quiet micro-contrasts',
+    palette: ['#0a0b0d', '#181a1f', '#e2e8f0', '#94a3b8']
+  },
+  champagne: {
+    id: 'champagne',
+    name: 'Champagne Atelier',
+    icon: '✨',
+    desc: 'Warm obsidian silk with satin champagne gold & warm ivory. Understated luxury boutique aesthetic',
+    palette: ['#0c0b09', '#241f18', '#d4af37', '#fef3c7']
+  },
+  titanium: {
+    id: 'titanium',
+    name: 'Titanium Minimal',
+    icon: '🏛️',
+    desc: 'Apple Space Black & architectural slate. Precision cool-grey tones with hairline platinum accents',
+    palette: ['#0b0d10', '#1c222c', '#cbd5e1', '#64748b']
+  },
+  sage: {
+    id: 'sage',
+    name: 'Alpine Botanical',
+    icon: '🌿',
+    desc: 'Organic eucalyptus sage & Japanese matcha slate. Serene, calming, and soothing to the eyes',
+    palette: ['#070c09', '#142219', '#6ee7b7', '#a7f3d0']
+  },
+  midnight: {
+    id: 'midnight',
+    name: 'Velvet Midnight',
+    icon: '🌙',
+    desc: 'Bespoke Savile Row midnight navy with soft royal sapphire & pearl white accents',
+    palette: ['#040711', '#0e1832', '#3b82f6', '#c7d2fe']
   }
 };
 
@@ -11787,8 +14197,19 @@ class OledStudioManager {
       pos: 84,
       dur: 230,
       playing: true,
-      hasArt: true
+      hasArt: false
     };
+
+    this.playbackTicker = null;
+    this.isDraggingScrubber = false;
+    this.popularPresets = [
+      { title: "Starboy", artist: "The Weeknd ft. Daft Punk", dur: 230, app: "spotify" },
+      { title: "Blinding Lights", artist: "The Weeknd", dur: 200, app: "spotify" },
+      { title: "Get Lucky", artist: "Daft Punk ft. Pharrell Williams", dur: 248, app: "spotify" },
+      { title: "Bohemian Rhapsody", artist: "Queen", dur: 354, app: "youtube" },
+      { title: "Interstellar Theme", artist: "Hans Zimmer", dur: 245, app: "apple" }
+    ];
+    this.currentPresetIdx = 0;
 
     // Telemetry Cache
     this.telemetry = {
@@ -11808,6 +14229,8 @@ class OledStudioManager {
     this.ctx.imageSmoothingEnabled = false;
 
     this.bindEvents();
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
     this.startRenderingLoop();
     this.startStatusPolling();
     this.fetchSettings();
@@ -11931,6 +14354,80 @@ class OledStudioManager {
     document.getElementById('oledResetArtBtn')?.addEventListener('click', () => {
       this.resetArtToDefault();
     });
+
+    // Now Playing Track & Playback Controller Event Bindings
+    const titleInput = document.getElementById('mediaInputTitle');
+    const artistInput = document.getElementById('mediaInputArtist');
+
+    const handleTrackInputChange = () => {
+      const title = titleInput?.value.trim() || 'Starboy';
+      const artist = artistInput?.value.trim() || 'The Weeknd';
+      this.setMediaTrack({ title, artist }, true);
+    };
+
+    titleInput?.addEventListener('change', handleTrackInputChange);
+    artistInput?.addEventListener('change', handleTrackInputChange);
+
+    // Auto-Fetch Online Album Art
+    document.getElementById('btnMediaFetchOnlineArt')?.addEventListener('click', () => {
+      const title = titleInput?.value.trim() || this.media.title;
+      const artist = artistInput?.value.trim() || this.media.artist;
+      this.fetchOnlineAlbumArt(title, artist);
+    });
+
+    // Quick Track Presets
+    document.querySelectorAll('#quickTrackChips .media-preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const title = chip.dataset.title;
+        const artist = chip.dataset.artist;
+        const dur = parseInt(chip.dataset.dur, 10) || 200;
+        const app = chip.dataset.app || 'spotify';
+        if (titleInput) titleInput.value = title;
+        if (artistInput) artistInput.value = artist;
+        this.setMediaTrack({ title, artist, dur, pos: 0, app, playing: true }, true);
+        this.fetchOnlineAlbumArt(title, artist);
+      });
+    });
+
+    // Media Source Chips
+    document.querySelectorAll('#mediaSourceChips .chip-sub-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mediaSourceChips .chip-sub-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const source = btn.dataset.source;
+        this.setMediaTrack({ app: source }, true);
+      });
+    });
+
+    // Playback Transport Buttons
+    document.getElementById('btnMediaPlayPause')?.addEventListener('click', () => {
+      this.togglePlayback();
+    });
+
+    document.getElementById('btnMediaPrev')?.addEventListener('click', () => {
+      this.prevTrack();
+    });
+
+    document.getElementById('btnMediaNext')?.addEventListener('click', () => {
+      this.nextTrack();
+    });
+
+    // Scrubber Slider
+    const scrubber = document.getElementById('mediaScrubberSlider');
+    if (scrubber) {
+      scrubber.addEventListener('mousedown', () => { this.isDraggingScrubber = true; });
+      scrubber.addEventListener('touchstart', () => { this.isDraggingScrubber = true; });
+      scrubber.addEventListener('input', (e) => {
+        const pos = parseInt(e.target.value, 10);
+        this.media.pos = pos;
+        const timeEl = document.getElementById('mediaTimeReadout');
+        if (timeEl) timeEl.textContent = `${this.formatTime(pos)} / ${this.formatTime(this.media.dur)}`;
+      });
+      scrubber.addEventListener('change', (e) => {
+        this.isDraggingScrubber = false;
+        this.seekPlayback(parseInt(e.target.value, 10));
+      });
+    }
   }
 
   setWatchFace(face) {
@@ -11944,7 +14441,8 @@ class OledStudioManager {
       "Cyber Orbit HUD",
       "Neo Horizon Diurnal",
       "Aviator Flieger Pilot",
-      "Neo-Tokyo Cyber Matrix"
+      "Neo-Tokyo Cyber Matrix",
+      "Zen Minimalist Horology"
     ];
     showToast(`Watch Face: ${faceNames[this.state.face] || face}`);
     this.sendUpdate({ mode: 1, face: this.state.face });
@@ -11959,77 +14457,301 @@ class OledStudioManager {
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = 64;
-        c.height = 64;
-        const ctx = c.getContext('2d');
-        const minDim = Math.min(img.width, img.height);
-        const sx = (img.width - minDim) / 2;
-        const sy = (img.height - minDim) / 2;
-        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, 64, 64);
-
-        const imgData = ctx.getImageData(0, 0, 64, 64);
-        const d = imgData.data;
-        const gray = new Float32Array(64 * 64);
-        for (let i = 0; i < 64 * 64; i++) {
-          const idx = i * 4;
-          gray[i] = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-        }
-
-        const bytes = new Uint8Array(512);
-        for (let y = 0; y < 64; y++) {
-          for (let x = 0; x < 64; x++) {
-            const idx = y * 64 + x;
-            const oldVal = gray[idx];
-            const newVal = oldVal < 128 ? 0 : 255;
-            const err = oldVal - newVal;
-
-            if (x + 1 < 64) gray[idx + 1] += err * (7 / 16);
-            if (y + 1 < 64) {
-              if (x > 0) gray[(y + 1) * 64 + (x - 1)] += err * (3 / 16);
-              gray[(y + 1) * 64 + x] += err * (5 / 16);
-              if (x + 1 < 64) gray[(y + 1) * 64 + (x + 1)] += err * (1 / 16);
-            }
-
-            if (newVal > 128) {
-              const byteIdx = y * 8 + Math.floor(x / 8);
-              bytes[byteIdx] |= (1 << (x % 8));
-            }
-          }
-        }
-
-        let hex = '';
-        for (let b = 0; b < 512; b++) {
-          hex += bytes[b].toString(16).padStart(2, '0');
-        }
-
-        this.uploadedArtCanvas = c;
-        this.media.hasArt = true;
-        this.syncUI();
-
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        showToast('Uploading 64×64 Album Art to ESP32...');
-        fetch(`http://${targetIp}/art`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: hex
-        }).then(res => {
-          if (res.ok) showToast('64×64 Album Art Uploaded Successfully!');
-          else showToast('Art applied to display preview');
-        }).catch(() => {
-          showToast('Art cached in Web Studio');
-        });
+        this.applyAlbumArtFromImage(img);
+        showToast('64×64 Album Art Uploaded Successfully!');
       };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
   }
 
+  applyAlbumArtFromImage(img) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const minDim = Math.min(img.width, img.height);
+    const sx = (img.width - minDim) / 2;
+    const sy = (img.height - minDim) / 2;
+    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, 64, 64);
+
+    const imgData = ctx.getImageData(0, 0, 64, 64);
+    const d = imgData.data;
+    const gray = new Float32Array(64 * 64);
+    for (let i = 0; i < 64 * 64; i++) {
+      const idx = i * 4;
+      gray[i] = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+    }
+
+    const bytes = new Uint8Array(512);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const idx = y * 64 + x;
+        const oldVal = gray[idx];
+        const newVal = oldVal < 128 ? 0 : 255;
+        const err = oldVal - newVal;
+
+        if (x + 1 < 64) gray[idx + 1] += err * (7 / 16);
+        if (y + 1 < 64) {
+          if (x > 0) gray[(y + 1) * 64 + (x - 1)] += err * (3 / 16);
+          gray[(y + 1) * 64 + x] += err * (5 / 16);
+          if (x + 1 < 64) gray[(y + 1) * 64 + (x + 1)] += err * (1 / 16);
+        }
+
+        if (newVal > 128) {
+          const byteIdx = y * 8 + Math.floor(x / 8);
+          bytes[byteIdx] |= (1 << (x % 8));
+        }
+      }
+    }
+
+    let hex = '';
+    for (let b = 0; b < 512; b++) {
+      hex += bytes[b].toString(16).padStart(2, '0');
+    }
+
+    this.uploadedArtCanvas = c;
+    this.media.hasArt = true;
+    this.syncUI();
+
+    const dataUrl = img.src || c.toDataURL();
+    const islandThumb = document.getElementById('islandThumb');
+    if (islandThumb) islandThumb.src = dataUrl;
+    const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
+    if (suiteAlbumArt) suiteAlbumArt.src = dataUrl;
+
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/art`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: hex
+    }).catch(() => {});
+  }
+
+  async fetchOnlineAlbumArt(title, artist) {
+    if (!title) return;
+    const query = `${title} ${artist || ''}`.trim();
+    showToast(`Searching online album art for: "${query}"...`);
+    try {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+      if (!res.ok) throw new Error('Search failed');
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const item = data.results[0];
+        let artUrl = item.artworkUrl100 || item.artworkUrl60;
+        if (artUrl) {
+          artUrl = artUrl.replace('100x100bb', '600x600bb').replace('60x60bb', '600x600bb');
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            this.applyAlbumArtFromImage(img);
+            showToast(`Loaded Official Album Art for "${item.trackName || title}"!`);
+          };
+          img.onerror = () => {
+            showToast('Unable to load artwork image stream');
+          };
+          img.src = artUrl;
+          return;
+        }
+      }
+      showToast('No online artwork match found. Using Default Album Cover.');
+    } catch (e) {
+      showToast('Online artwork search offline. Using Default Album Cover.');
+    }
+  }
+
   resetArtToDefault() {
     this.uploadedArtCanvas = null;
     this.media.hasArt = false;
     this.syncUI();
-    showToast('Album Artwork reset to Default Vinyl Record');
+    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' fill='%236366f1'><rect width='88' height='88' rx='14'/><circle cx='44' cy='44' r='20' fill='%23000'/></svg>";
+    const islandThumb = document.getElementById('islandThumb');
+    if (islandThumb) islandThumb.src = defaultArt;
+    const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
+    if (suiteAlbumArt) suiteAlbumArt.src = defaultArt;
+    showToast('Album Artwork reset to Default Album Cover');
+  }
+
+  setMediaTrack(meta, pushToEsp32 = true) {
+    if (meta.title !== undefined) this.media.title = meta.title;
+    if (meta.artist !== undefined) this.media.artist = meta.artist;
+    if (meta.app !== undefined) this.media.app = meta.app;
+    if (meta.pos !== undefined) this.media.pos = meta.pos;
+    if (meta.dur !== undefined) this.media.dur = meta.dur;
+    if (meta.playing !== undefined) this.media.playing = !!meta.playing;
+
+    APP_STATE.mediaTitle = this.media.title;
+    APP_STATE.mediaArtist = this.media.artist;
+    APP_STATE.mediaPlaying = this.media.playing;
+    APP_STATE.mediaDur = this.media.dur;
+    APP_STATE.mediaPos = this.media.pos;
+
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
+
+    if (pushToEsp32) {
+      this.pushMediaToEsp32();
+    }
+  }
+
+  pushMediaToEsp32() {
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    const params = new URLSearchParams({
+      title: this.media.title,
+      artist: this.media.artist,
+      app: this.media.app,
+      pos: this.media.pos,
+      dur: this.media.dur,
+      status: this.media.playing ? 'playing' : 'paused'
+    });
+    fetch(`http://${targetIp}/media?${params.toString()}`).catch(() => {});
+  }
+
+  togglePlayback(forcePlay) {
+    if (forcePlay !== undefined) {
+      this.media.playing = forcePlay;
+    } else {
+      this.media.playing = !this.media.playing;
+    }
+
+    if (this.media.playing && this.state.auto && this.state.mode !== 0) {
+      this.setMode(0);
+    }
+
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
+    this.pushMediaToEsp32();
+    showToast(this.media.playing ? '▶ Music Playing (Now Playing HUD)' : '⏸ Music Paused');
+  }
+
+  nextTrack() {
+    this.currentPresetIdx = (this.currentPresetIdx + 1) % this.popularPresets.length;
+    const next = this.popularPresets[this.currentPresetIdx];
+    this.setMediaTrack({ title: next.title, artist: next.artist, dur: next.dur, pos: 0, app: next.app, playing: true }, true);
+    this.fetchOnlineAlbumArt(next.title, next.artist);
+    showToast(`Next Track: ${next.title}`);
+  }
+
+  prevTrack() {
+    this.currentPresetIdx = (this.currentPresetIdx - 1 + this.popularPresets.length) % this.popularPresets.length;
+    const prev = this.popularPresets[this.currentPresetIdx];
+    this.setMediaTrack({ title: prev.title, artist: prev.artist, dur: prev.dur, pos: 0, app: prev.app, playing: true }, true);
+    this.fetchOnlineAlbumArt(prev.title, prev.artist);
+    showToast(`Previous Track: ${prev.title}`);
+  }
+
+  seekPlayback(pos) {
+    this.media.pos = Math.max(0, Math.min(pos, this.media.dur || 240));
+    this.syncMediaControlsUI();
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/media?pos=${this.media.pos}`).catch(() => {});
+  }
+
+  syncMediaControlsUI() {
+    const titleInput = document.getElementById('mediaInputTitle');
+    const artistInput = document.getElementById('mediaInputArtist');
+    if (titleInput && titleInput !== document.activeElement) titleInput.value = this.media.title;
+    if (artistInput && artistInput !== document.activeElement) artistInput.value = this.media.artist;
+
+    const playPauseBtn = document.getElementById('btnMediaPlayPause');
+    if (playPauseBtn) {
+      playPauseBtn.textContent = this.media.playing ? '⏸ Pause' : '▶ Play';
+      playPauseBtn.className = this.media.playing ? 'glass-btn btn-danger' : 'glass-btn btn-prominent';
+    }
+
+    const statusBadge = document.getElementById('nowPlayingStatusBadge');
+    if (statusBadge) {
+      statusBadge.textContent = this.media.playing ? 'PLAYING' : 'PAUSED';
+      statusBadge.className = 'badge ' + (this.media.playing ? 'badge-success' : 'badge-warning');
+    }
+
+    const appBadge = document.getElementById('nowPlayingAppBadge');
+    if (appBadge) {
+      appBadge.textContent = (this.media.app || 'SPOTIFY').toUpperCase();
+    }
+
+    const timeEl = document.getElementById('mediaTimeReadout');
+    if (timeEl) {
+      timeEl.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+    }
+
+    const scrub = document.getElementById('mediaScrubberSlider');
+    if (scrub && !this.isDraggingScrubber) {
+      scrub.max = this.media.dur || 240;
+      scrub.value = this.media.pos;
+    }
+
+    // Dynamic Island & Media Suite Sync
+    const islandTitle = document.getElementById('islandTitle');
+    if (islandTitle) islandTitle.textContent = this.media.title || 'Waiting for Media...';
+    const islandArtist = document.getElementById('islandArtist');
+    if (islandArtist) islandArtist.textContent = this.media.artist || 'LumiOS Ready';
+
+    const islandPlayBtn = document.getElementById('islandPlayPauseBtn');
+    if (islandPlayBtn) {
+      islandPlayBtn.innerHTML = this.media.playing
+        ? `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+    }
+
+    const fabPlayIcon = document.getElementById('fabPlayIcon');
+    if (fabPlayIcon) {
+      fabPlayIcon.textContent = this.media.playing ? '⏸' : '▶';
+    }
+
+    const suiteTitle = document.getElementById('suiteTrackTitle');
+    if (suiteTitle) suiteTitle.textContent = this.media.title || 'Waiting for Media...';
+    const suiteArtist = document.getElementById('suiteTrackArtist');
+    if (suiteArtist) suiteArtist.textContent = this.media.artist || 'LumiOS Ready';
+
+    const suiteBadge = document.getElementById('islandSourceBadge');
+    if (suiteBadge) suiteBadge.textContent = (this.media.app || 'SPOTIFY').toUpperCase();
+
+    const suitePlayBtn = document.getElementById('suitePlayPauseBtn');
+    if (suitePlayBtn) {
+      suitePlayBtn.textContent = this.media.playing ? '⏸ Pause' : '▶ Play';
+      suitePlayBtn.className = this.media.playing ? 'glass-btn btn-danger' : 'glass-btn btn-prominent';
+    }
+
+    const suiteTime = document.getElementById('suiteTrackTime');
+    if (suiteTime) {
+      suiteTime.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+    }
+
+    const suiteScrub = document.getElementById('suiteTrackScrubber');
+    if (suiteScrub && !this.isDraggingScrubber) {
+      suiteScrub.max = this.media.dur || 240;
+      suiteScrub.value = this.media.pos;
+    }
+  }
+
+  startPlaybackTicker() {
+    if (this.media.playing) {
+      if (!this.playbackTicker) {
+        this.playbackTicker = setInterval(() => {
+          if (this.media.playing) {
+            if (this.media.dur > 0 && this.media.pos < this.media.dur) {
+              this.media.pos++;
+              const scrub = document.getElementById('mediaScrubberSlider');
+              if (scrub && !this.isDraggingScrubber) scrub.value = this.media.pos;
+              const timeEl = document.getElementById('mediaTimeReadout');
+              if (timeEl) timeEl.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+
+              const suiteTime = document.getElementById('suiteTrackTime');
+              if (suiteTime) suiteTime.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+              const suiteScrub = document.getElementById('suiteTrackScrubber');
+              if (suiteScrub && !this.isDraggingScrubber) suiteScrub.value = this.media.pos;
+            }
+          }
+        }, 1000);
+      }
+    } else {
+      if (this.playbackTicker) {
+        clearInterval(this.playbackTicker);
+        this.playbackTicker = null;
+      }
+    }
   }
 
   setMode(mode) {
@@ -12255,13 +14977,20 @@ class OledStudioManager {
         const res = await fetch(`http://${targetIp}/status`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data.media_title) this.media.title = data.media_title;
-          if (data.media_artist) this.media.artist = data.media_artist;
+          if (data.media_title && data.media_title !== 'Waiting for Media...') {
+            const titleChanged = (this.media.title !== data.media_title);
+            this.media.title = data.media_title;
+            if (data.media_artist && data.media_artist !== 'LumiOS Ready') this.media.artist = data.media_artist;
+            if (titleChanged && !data.has_art) {
+              this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+            }
+          }
           if (data.media_app) this.media.app = data.media_app.toLowerCase();
-          if (data.media_pos !== undefined) this.media.pos = data.media_pos;
+          if (data.media_pos !== undefined && !this.isDraggingScrubber) this.media.pos = data.media_pos;
           if (data.media_dur !== undefined) this.media.dur = data.media_dur;
           if (data.media_playing !== undefined) this.media.playing = data.media_playing;
           if (data.has_art !== undefined) this.media.hasArt = data.has_art;
+          this.syncMediaControlsUI();
 
           if (data.oled_mode !== undefined && this.state.mode !== data.oled_mode) {
             this.state.mode = data.oled_mode;
@@ -12431,7 +15160,7 @@ class OledStudioManager {
       ctx.fillStyle = '#38bdf8';
       ctx.fillText("WPA2 AUTO", 64, 46);
     } else {
-      const ipStr = APP_STATE.ip || "10.142.252.233";
+      const ipStr = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || "10.187.80.233";
       ctx.fillStyle = '#94a3b8';
       ctx.fillText("IP ADDR:", 64, 25);
       ctx.fillStyle = '#38bdf8';
@@ -12455,19 +15184,17 @@ class OledStudioManager {
     const showProg = this.state.prog;
     const vis = this.state.vis;
 
-    // CASE A: Album Art Left (Maximized 64x64)
+    // CASE A: Album Art Left (Maximized 64x64 Album Cover - Borderless Flush)
     if (artPos === 0) {
       if (this.uploadedArtCanvas && this.media.hasArt) {
         ctx.drawImage(this.uploadedArtCanvas, 0, 0, 64, 64);
       } else {
-        this.drawVinylDisc(ctx, 32, 32, 28, this.vinylAngle);
+        this.drawDefaultAlbumCover(ctx, 0, 0, 64);
       }
-      if (showDiv) {
-        this.drawDottedVLine(ctx, 64, 0, 64);
-      }
-      this.drawTrackMetadata(ctx, 67, 59, showIcon, showProg, vis);
+      // Zero borders / flush to screen edges!
+      this.drawTrackMetadata(ctx, 66, 61, showIcon, showProg, vis);
     }
-    // CASE B: Album Art Right (64x64)
+    // CASE B: Album Art Right (64x64 Album Cover)
     else if (artPos === 1) {
       this.drawTrackMetadata(ctx, 2, 59, showIcon, showProg, vis);
       if (showDiv) {
@@ -12476,7 +15203,7 @@ class OledStudioManager {
       if (this.uploadedArtCanvas && this.media.hasArt) {
         ctx.drawImage(this.uploadedArtCanvas, 64, 0, 64, 64);
       } else {
-        this.drawVinylDisc(ctx, 96, 32, 28, this.vinylAngle);
+        this.drawDefaultAlbumCover(ctx, 64, 0, 64);
       }
     }
     // CASE C: Album Art Hidden (Full Width 128px)
@@ -12485,46 +15212,76 @@ class OledStudioManager {
     }
   }
 
-  drawVinylDisc(ctx, cx, cy, radius, rot) {
-    // Outer Vinyl Edge
+  drawDefaultAlbumCover(ctx, x, y, size = 64) {
+    ctx.save();
+    // Outer album jacket sleeve border
+    ctx.strokeStyle = '#00f2fe';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+    ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+
+    // Diagonal corner bevels
+    ctx.beginPath();
+    ctx.moveTo(x + 1, y + 6); ctx.lineTo(x + 6, y + 1);
+    ctx.moveTo(x + size - 6, y + 1); ctx.lineTo(x + size - 1, y + 6);
+    ctx.moveTo(x + 1, y + size - 6); ctx.lineTo(x + 6, y + size - 1);
+    ctx.moveTo(x + size - 6, y + size - 1); ctx.lineTo(x + size - 1, y + size - 6);
+    ctx.stroke();
+
+    // Top Header Banner
+    ctx.fillStyle = '#00f2fe';
+    ctx.fillRect(x + 6, y + 5, size - 12, 9);
+    ctx.fillStyle = '#010409';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText("ALBUM ART", x + size / 2, y + 12);
+
+    // Center Graphic: Sun with cutout blinds
+    ctx.strokeStyle = '#00f2fe';
+    ctx.beginPath();
+    ctx.arc(x + 32, y + 25, 8, 0, Math.PI * 2);
+    ctx.stroke();
+    // Cutout blinds
+    ctx.fillStyle = '#010409';
+    ctx.fillRect(x + 24, y + 23, 16, 1);
+    ctx.fillRect(x + 25, y + 26, 14, 1);
+    ctx.fillRect(x + 27, y + 29, 10, 1);
+
+    // Mountain soundwave peaks
     ctx.strokeStyle = '#00f2fe';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.moveTo(x + 7, y + 43);
+    ctx.lineTo(x + 23, y + 27);
+    ctx.lineTo(x + 35, y + 39);
+    ctx.lineTo(x + 49, y + 25);
+    ctx.lineTo(x + 57, y + 43);
     ctx.stroke();
 
-    // Concentric Grooves
-    const grooves = [25, 21, 18, 14];
-    ctx.strokeStyle = 'rgba(0, 242, 254, 0.45)';
-    grooves.forEach(r => {
+    // Horizon line
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 43);
+    ctx.lineTo(x + 58, y + 43);
+    ctx.stroke();
+
+    // Perspective floor lines
+    [12, 20, 28, 36, 44, 52].forEach(px => {
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.moveTo(x + px, y + 43);
+      ctx.lineTo(x + 32 + (px - 32) * 1.5, y + 52);
       ctx.stroke();
     });
+    ctx.strokeRect(x + 6, y + 47, size - 12, 1);
 
-    // Spinning Specular Sheen (Reflecting Desk Lamp)
-    ctx.fillStyle = 'rgba(0, 242, 254, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, radius, rot, rot + 0.38);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, radius, rot + Math.PI, rot + Math.PI + 0.38);
-    ctx.fill();
-
-    // Center Spindle Hub
+    // Bottom Hi-Fi Badge
     ctx.fillStyle = '#00f2fe';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Spindle Center Hole
+    ctx.fillRect(x + 7, y + 53, size - 14, 6);
     ctx.fillStyle = '#010409';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.font = 'bold 5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText("HI-FI STEREO", x + size / 2, y + 58);
+
+    ctx.restore();
   }
 
   drawDottedVLine(ctx, x, y1, y2) {
@@ -12750,6 +15507,9 @@ class OledStudioManager {
         break;
       case 6:
         this.renderWatchFaceNeoTokyo(ctx);
+        break;
+      case 7:
+        this.renderWatchFaceZenMinimal(ctx);
         break;
       case 0:
       default:
@@ -13205,6 +15965,44 @@ class OledStudioManager {
     ctx.fillText(t.fullDateStr, 122, 61);
   }
 
+  renderWatchFaceZenMinimal(ctx) {
+    const t = this.getClockTimeComponents();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+
+    // Top Minimal Header: Centered date with subtle bullets
+    ctx.font = '8px monospace';
+    ctx.fillText(`${t.dayStr}  ·  ${t.dateNum} ${t.monStr}`, 64, 11);
+
+    // Hairline subtle divider
+    ctx.fillRect(36, 14, 56, 1);
+
+    // Large Elegant Centered Time
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText(t.timeStr, 64, 42);
+
+    // Breathing second beacon
+    const tw = ctx.measureText(t.timeStr).width;
+    const dotX = 64 + (tw / 2) + 6;
+    if (t.second % 2 === 0) {
+      ctx.beginPath();
+      ctx.arc(dotX, 34, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(dotX, 34, 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Bottom Zen Telemetry
+    ctx.font = '6px monospace';
+    const temp = this.telemetry?.temp || 24;
+    const desk = APP_STATE.power ? `${Math.round(APP_STATE.brightness / 2.55)}%` : 'OFF';
+    ctx.fillText(`${temp}°C   ·   ${desk}   ·   ${t.secStr}s`, 64, 58);
+  }
+
   renderFullSpectrumHUD(ctx) {
     ctx.textAlign = 'left';
     ctx.fillStyle = '#00f2fe';
@@ -13500,24 +16298,734 @@ const colorCalibrationStudio = {
 };
 
 
+/* ====================================================================
+   LumiOS Sensor Hub & IoT Device Configurator (MVP-v2)
+   Hardware Profiling, Dynamic Self-Optimization, Ultrasonic Radar, Air-Fader & Servo
+   Dynamic GPIO Pin Customization & Remapping Engine
+   ==================================================================== */
+
+const PIN_MAP = [
+  { id: 'pinInputLed', key: 'led', name: 'WS2812B Data', default: 1 },
+  { id: 'pinInputTrig', key: 'trig', name: 'HC-SR04 Trig', default: 2 },
+  { id: 'pinInputEcho', key: 'echo', name: 'HC-SR04 Echo', default: 3 },
+  { id: 'pinInputBtnL', key: 'btn_l', name: 'Nav Left', default: 4 },
+  { id: 'pinInputBtnR', key: 'btn_r', name: 'Nav Right', default: 5 },
+  { id: 'pinInputBtnSel', key: 'btn_sel', name: 'Nav Select', default: 7 },
+  { id: 'pinInputBtnBle', key: 'btn_ble', name: 'BLE Mode Switch', default: 9 },
+  { id: 'pinInputTouch', key: 'touch', name: 'Touch Key', default: 13 },
+  { id: 'pinInputServo', key: 'servo', name: 'Servo PWM', default: 12 },
+  { id: 'pinInputSnd', key: 'snd', name: 'Piezo Speaker', default: 14 },
+  { id: 'pinInputSda', key: 'sda', name: 'OLED SDA', default: 8 },
+  { id: 'pinInputScl', key: 'scl', name: 'OLED SCL', default: 6 },
+  { id: 'pinInputRgb', key: 'rgb', name: 'Onboard RGB LED', default: 48 }
+];
+
+class SensorStudio {
+  constructor() {
+    this.pollTimer = null;
+    this.lastData = null;
+    this.isDraggingServo = false;
+    this.isDraggingPresDist = false;
+    this.isDraggingRgbBri = false;
+    this.selectedNavButtons = 3;
+    this.userEditingPins = false;
+  }
+
+  init() {
+    this.bindEvents();
+    this.startPolling();
+  }
+
+  startPolling() {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.fetchStatus();
+    this.pollTimer = setInterval(() => {
+      // Avoid competing HTTP requests during high-frequency Ambilight streaming
+      if (window._movieSync?.active || window._musicSync?.active) return;
+      this.fetchStatus();
+    }, 2000);
+  }
+
+  async fetchStatus() {
+    try {
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      const res = await fetch(`http://${targetIp}/status`, { signal: AbortSignal.timeout(2000) });
+      if (!res.ok) return;
+      const data = await res.json();
+      this.lastData = data;
+      this.updateUI(data);
+    } catch (e) {
+      // Quiet fail if device offline
+    }
+  }
+
+  updateUI(data) {
+    // 1. Sonar Distance & Target Tracking
+    const distEl = document.getElementById('sonarDistVal');
+    const distBar = document.getElementById('sonarDistBar');
+    const targetBadge = document.getElementById('sonarTargetBadge');
+
+    if (distEl) {
+      if (!data.dist_cm || data.dist_cm > 250) {
+        distEl.textContent = 'Out of Range (-- cm)';
+      } else {
+        distEl.textContent = `${data.dist_cm.toFixed(1)} cm`;
+      }
+    }
+    if (distBar) {
+      const pct = Math.max(0, Math.min(100, ((data.dist_cm || 0) / 100) * 100));
+      distBar.style.width = `${pct}%`;
+    }
+
+    if (targetBadge) {
+      if (data.dist_cm && data.dist_cm <= 25) {
+        targetBadge.textContent = '✋ HAND DETECTED (GESTURE)';
+        targetBadge.className = 'badge badge-success';
+      } else if (data.desk_presence) {
+        targetBadge.textContent = '👤 DESK OCCUPIED (ACTIVE)';
+        targetBadge.className = 'badge badge-info';
+      } else {
+        targetBadge.textContent = '💤 DESK EMPTY (ECO SLEEP)';
+        targetBadge.className = 'badge badge-warning';
+      }
+    }
+
+    // Gesture Toggle
+    const gestBtn = document.getElementById('btnToggleGestures');
+    if (gestBtn) {
+      gestBtn.classList.toggle('active', !!data.gesture_on);
+      gestBtn.textContent = data.gesture_on ? '👋 Gestures Active' : '👋 Gestures Muted';
+    }
+
+    // 2. Touchless Air-Fader & Smart Desk Presence Radar
+    document.querySelectorAll('.air-fader-btn').forEach(btn => {
+      const m = parseInt(btn.dataset.fader, 10);
+      btn.classList.toggle('active', m === data.air_fader);
+    });
+
+    const faderDesc = document.getElementById('airFaderDesc');
+    if (faderDesc) {
+      if (data.air_fader === 1) {
+        faderDesc.textContent = '💡 Air-Dimmer Active: Hover hand 5cm–35cm above sonar to smoothly fade LED brightness 5%–100%.';
+      } else if (data.air_fader === 2) {
+        faderDesc.textContent = '🔊 Air-Volume Active: Hover hand 5cm–35cm above sonar to adjust media volume smoothly via BLE HID.';
+      } else {
+        faderDesc.textContent = '✋ Gestures Only: Wave hand 3–18cm for Next Track; double-wave for Prev Track; hover >700ms for Play/Pause.';
+      }
+    }
+
+    const presWakeToggle = document.getElementById('togglePresenceWake');
+    if (presWakeToggle) presWakeToggle.checked = !!data.pres_wake;
+
+    const presDistSlider = document.getElementById('sliderPresDist');
+    const presDistVal = document.getElementById('presDistVal');
+    if (presDistSlider && !this.isDraggingPresDist && data.pres_dist !== undefined) {
+      presDistSlider.value = data.pres_dist;
+    }
+    if (presDistVal && !this.isDraggingPresDist && data.pres_dist !== undefined) {
+      presDistVal.textContent = `${data.pres_dist} cm`;
+    }
+
+    const presBadge = document.getElementById('presenceStatusBadge');
+    if (presBadge) {
+      if (data.desk_presence) {
+        presBadge.textContent = `PRESENT (<${data.pres_dist || 65}cm)`;
+        presBadge.className = 'badge badge-success';
+      } else {
+        presBadge.textContent = 'AWAY (ECO SLEEP)';
+        presBadge.className = 'badge badge-warning';
+      }
+    }
+
+    // 3. Servo Actuator
+    const servoVal = document.getElementById('servoAngleVal');
+    const servoSlider = document.getElementById('sliderServoAngle');
+    if (servoVal && !this.isDraggingServo) servoVal.textContent = `${data.servo_deg}°`;
+    if (servoSlider && !this.isDraggingServo) servoSlider.value = data.servo_deg;
+
+    document.querySelectorAll('.servo-mode-btn').forEach(btn => {
+      const m = parseInt(btn.dataset.mode, 10);
+      btn.classList.toggle('active', m === data.servo_mode);
+    });
+
+    // 4. Modular Services
+    this.updateServiceToggle('btnToggleSrvLed', data.srv_led);
+    this.updateServiceToggle('btnToggleSrvBle', data.srv_ble);
+    this.updateServiceToggle('btnToggleSrvSnd', data.srv_snd);
+    this.updateServiceToggle('btnToggleSrvSns', data.srv_sns);
+    this.updateServiceToggle('btnToggleSrvSrv', data.srv_srv);
+    this.updateServiceToggle('btnToggleSrvRgb', data.srv_rgb);
+
+    // 4b. Onboard Internal RGB LED Controller
+    if (data.srv_rgb !== undefined) {
+      document.querySelectorAll('.internal-rgb-mode-btn').forEach(btn => {
+        const m = parseInt(btn.dataset.mode, 10);
+        btn.classList.toggle('active', m === data.rgb_mode);
+      });
+      const rgbSlider = document.getElementById('sliderInternalRgbBri');
+      const rgbVal = document.getElementById('internalRgbBriVal');
+      if (rgbSlider && !this.isDraggingRgbBri && data.rgb_bri !== undefined) {
+        rgbSlider.value = data.rgb_bri;
+      }
+      if (rgbVal && data.rgb_bri !== undefined) {
+        rgbVal.textContent = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+      }
+      const rgbDot = document.getElementById('internalRgbLiveDot');
+      if (rgbDot && data.rgb_r !== undefined) {
+        rgbDot.style.backgroundColor = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+        rgbDot.style.boxShadow = `0 0 12px rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+      }
+    }
+
+    // 4c. Mini Games Arcade
+    if (data.hs_snake !== undefined) {
+      if (document.getElementById('hsValSnake')) document.getElementById('hsValSnake').textContent = data.hs_snake;
+      if (document.getElementById('hsValPong')) document.getElementById('hsValPong').textContent = data.hs_pong;
+      if (document.getElementById('hsValInv')) document.getElementById('hsValInv').textContent = data.hs_inv;
+      if (document.getElementById('hsValFlap')) document.getElementById('hsValFlap').textContent = data.hs_flap;
+      if (document.getElementById('arcadeActiveScore')) document.getElementById('arcadeActiveScore').textContent = data.game_score || 0;
+      document.querySelectorAll('.arcade-game-select-btn').forEach(btn => {
+        const gid = parseInt(btn.dataset.gameid, 10);
+        btn.classList.toggle('active', gid === data.active_game);
+      });
+    }
+
+    // 4d. BT-HID Diagnostics
+    const btConnBadge = document.getElementById('btConnectedBadge');
+    if (btConnBadge && data.bt_connected !== undefined) {
+      if (data.bt_connected) {
+        btConnBadge.textContent = 'CONNECTED';
+        btConnBadge.className = 'badge badge-success';
+      } else {
+        btConnBadge.textContent = 'WAITING FOR HOST';
+        btConnBadge.className = 'badge badge-warning';
+      }
+    }
+    const btModeText = document.getElementById('btActiveModeText');
+    if (btModeText && data.ble_mode !== undefined) {
+      const modes = ['Media Dial (Play/Pause, Vol, Track)', 'Wireless Mouse (Click, Scroll)', 'Keyboard Shortcuts (Ctrl+C, V)'];
+      btModeText.textContent = modes[data.ble_mode] || 'Media Dial';
+    }
+
+    // 5. Hardware Profile Checkboxes (Self-Optimization)
+    if (data.hw && !this.userEditingHw) {
+      this.syncCheckbox('hwCheckLeds', data.hw.led);
+      this.syncCheckbox('hwCheckSonar', data.hw.sonar);
+      this.syncCheckbox('hwCheckServo', data.hw.servo);
+      this.syncCheckbox('hwCheckSpeaker', data.hw.snd);
+      this.syncCheckbox('hwCheckAudioOut', data.hw.audio);
+      this.syncCheckbox('hwCheckTouch', data.hw.touch);
+      this.syncCheckbox('hwCheckBleBtn', data.hw.ble_btn);
+
+      if (data.hw.btns !== undefined) {
+        this.selectedNavButtons = data.hw.btns;
+        document.querySelectorAll('#navButtonsPills .order-pill-btn').forEach(btn => {
+          btn.classList.toggle('active', parseInt(btn.dataset.btns, 10) === data.hw.btns);
+        });
+      }
+      this.updateOptimizationSummary(data.hw);
+    }
+
+    // 6. Diagnostics
+    if (document.getElementById('diagTemp') && data.temp !== undefined) {
+      document.getElementById('diagTemp').textContent = `${data.temp.toFixed(1)} °C`;
+    }
+    if (document.getElementById('diagFreeHeap') && data.free_heap !== undefined) {
+      document.getElementById('diagFreeHeap').textContent = `${data.free_heap} KB`;
+    }
+    if (document.getElementById('diagFreePsram') && data.free_psram !== undefined) {
+      document.getElementById('diagFreePsram').textContent = `${data.free_psram} KB`;
+    }
+    if (document.getElementById('diagUptime') && data.uptime) {
+      document.getElementById('diagUptime').textContent = data.uptime;
+    }
+
+    // Drawer Hardware Telemetry Mirror
+    const drawerTemp = document.getElementById('drawerMcuTemp');
+    if (drawerTemp && data.temp !== undefined) {
+      drawerTemp.textContent = `${data.temp.toFixed(1)}°C`;
+    }
+    const drawerRadar = document.getElementById('drawerRadarDist');
+    if (drawerRadar) {
+      if (!data.dist_cm || data.dist_cm > 250) {
+        drawerRadar.textContent = '-- cm';
+      } else {
+        drawerRadar.textContent = `${data.dist_cm.toFixed(1)} cm`;
+      }
+    }
+    const drawerBle = document.getElementById('drawerBleStatus');
+    if (drawerBle) {
+      drawerBle.textContent = data.bt_connected ? 'CONNECTED' : (data.bt_active ? 'PAIRING...' : 'DISCONNECTED');
+      drawerBle.style.color = data.bt_connected ? '#34d399' : (data.bt_active ? '#fbbf24' : '#ef4444');
+    }
+
+    // 7. Dynamic GPIO Pinout
+    if (data.pins && !this.userEditingPins) {
+      PIN_MAP.forEach(p => {
+        const input = document.getElementById(p.id);
+        if (input && data.pins[p.key] !== undefined) {
+          input.value = data.pins[p.key];
+        }
+      });
+      this.validatePinout();
+    }
+  }
+
+  validatePinout() {
+    const alertBanner = document.getElementById('pinAlertBanner');
+    const alertText = document.getElementById('pinAlertText');
+    const statusText = document.getElementById('pinStatusText');
+
+    // Reset inline error styles
+    PIN_MAP.forEach(p => {
+      const el = document.getElementById(p.id);
+      if (el) {
+        el.style.borderColor = '';
+        el.style.background = '';
+      }
+    });
+
+    const pinUsage = {};
+    const conflicts = [];
+
+    PIN_MAP.forEach(p => {
+      const el = document.getElementById(p.id);
+      if (!el) return;
+      const val = parseInt(el.value, 10);
+      if (isNaN(val) || val < 0 || val > 48) {
+        conflicts.push(`Invalid GPIO ${el.value} for ${p.name}`);
+        el.style.borderColor = '#ef4444';
+        el.style.background = 'rgba(239, 68, 68, 0.15)';
+        return;
+      }
+      if (!pinUsage[val]) {
+        pinUsage[val] = [p];
+      } else {
+        pinUsage[val].push(p);
+      }
+    });
+
+    for (const [pin, list] of Object.entries(pinUsage)) {
+      if (list.length > 1) {
+        conflicts.push(`GPIO ${pin} assigned to multiple peripherals: ${list.map(x => x.name).join(' & ')}`);
+        list.forEach(p => {
+          const el = document.getElementById(p.id);
+          if (el) {
+            el.style.borderColor = '#ef4444';
+            el.style.background = 'rgba(239, 68, 68, 0.2)';
+          }
+        });
+      }
+    }
+
+    if (conflicts.length > 0) {
+      if (alertBanner && alertText) {
+        alertText.innerHTML = `⚠️ <strong>Configuration Alert:</strong><br/>• ${conflicts.join('<br/>• ')}`;
+        alertBanner.style.display = 'block';
+      }
+      if (statusText) {
+        statusText.textContent = `⚠️ Please resolve ${conflicts.length} conflict(s) before saving.`;
+        statusText.style.color = '#f87171';
+      }
+      return false;
+    } else {
+      if (alertBanner) alertBanner.style.display = 'none';
+      if (statusText) {
+        statusText.textContent = 'Current pinout is conflict-free and deployed.';
+        statusText.style.color = 'var(--text-secondary)';
+      }
+      return true;
+    }
+  }
+
+  showRebootModal(title, msg, seconds = 6) {
+    const modal = document.getElementById('rebootOverlayModal');
+    const titleEl = document.getElementById('rebootModalTitle');
+    const msgEl = document.getElementById('rebootModalMsg');
+    const countEl = document.getElementById('rebootCountdownNum');
+    if (!modal) return;
+
+    if (titleEl) titleEl.textContent = title;
+    if (msgEl) msgEl.textContent = msg;
+    if (countEl) countEl.textContent = seconds;
+    modal.classList.remove('hide');
+
+    let rem = seconds;
+    const iv = setInterval(() => {
+      rem--;
+      if (countEl) countEl.textContent = rem;
+      if (rem <= 0) {
+        clearInterval(iv);
+        window.location.reload();
+      }
+    }, 1000);
+  }
+
+  syncCheckbox(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.checked = !!val;
+  }
+
+  updateServiceToggle(btnId, isActive) {
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.classList.toggle('active', !!isActive);
+    const label = btn.querySelector('.srv-status');
+    if (label) label.textContent = isActive ? 'ONLINE' : 'MUTED';
+  }
+
+  updateOptimizationSummary(hw) {
+    const sumEl = document.getElementById('optSummaryText');
+    if (!sumEl) return;
+    const detached = [];
+    if (!hw.sonar) detached.push('Sonar radar detached');
+    if (!hw.servo) detached.push('Servo PWM released');
+    if (!hw.snd) detached.push('Sound engine muted');
+    if (!hw.touch) detached.push('Touch polling freed');
+    if (hw.btns === 0) detached.push('Nav buttons freed (Web-only)');
+
+    if (detached.length === 0) {
+      sumEl.textContent = 'All modules active. Sonar radar, Air-Fader, presence sleep, servo PWM, and audio online.';
+    } else {
+      sumEl.textContent = `Optimized: ${detached.join(', ')}. CPU & power clamped.`;
+    }
+  }
+
+  async sendSet(param) {
+    try {
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      await fetch(`http://${targetIp}/set?${param}`, { signal: AbortSignal.timeout(2000) });
+      setTimeout(() => this.fetchStatus(), 250);
+    } catch (e) {
+      console.warn('Failed to send /set:', param, e);
+    }
+  }
+
+  bindEvents() {
+    // IoT Sub-Navigation Pills (Smooth Scroll & Highlight Section)
+    document.querySelectorAll('.iot-subnav-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.iot-subnav-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const targetId = pill.dataset.scrollto;
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+          targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const origBorder = targetEl.style.borderColor;
+          const origShadow = targetEl.style.boxShadow;
+          targetEl.style.borderColor = 'rgba(99, 102, 241, 0.8)';
+          targetEl.style.boxShadow = '0 0 28px rgba(99, 102, 241, 0.4)';
+          setTimeout(() => {
+            targetEl.style.borderColor = origBorder;
+            targetEl.style.boxShadow = origShadow;
+          }, 1500);
+        }
+      });
+    });
+
+    // Servo Slider
+    const servoSlider = document.getElementById('sliderServoAngle');
+    if (servoSlider) {
+      servoSlider.addEventListener('mousedown', () => { this.isDraggingServo = true; });
+      servoSlider.addEventListener('touchstart', () => { this.isDraggingServo = true; });
+      servoSlider.addEventListener('input', (e) => {
+        const valEl = document.getElementById('servoAngleVal');
+        if (valEl) valEl.textContent = `${e.target.value}°`;
+      });
+      servoSlider.addEventListener('change', (e) => {
+        this.isDraggingServo = false;
+        this.sendSet(`servo_deg=${e.target.value}&servo_mode=3`);
+        showToast(`Servo set to ${e.target.value}°`);
+      });
+    }
+
+    // Servo Mode Buttons
+    document.querySelectorAll('.servo-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        this.sendSet(`servo_mode=${mode}`);
+        showToast(`Servo mode: ${btn.textContent.trim()}`);
+      });
+    });
+
+    // Gesture Toggle
+    document.getElementById('btnToggleGestures')?.addEventListener('click', () => {
+      const cur = this.lastData?.gesture_on ?? true;
+      this.sendSet(`gesture_on=${cur ? 0 : 1}`);
+      showToast(cur ? 'Ultrasonic gestures muted' : 'Ultrasonic gestures active');
+    });
+
+    // Air-Fader Mode Buttons (0: Gestures Only, 1: Air Brightness, 2: Air Volume)
+    document.querySelectorAll('.air-fader-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.fader;
+        this.sendSet(`air_fader=${mode}`);
+        showToast(`Air-Fader: ${btn.textContent.trim()}`);
+      });
+    });
+
+    // Presence Radar Wake Toggle
+    document.getElementById('togglePresenceWake')?.addEventListener('change', (e) => {
+      const en = e.target.checked ? 1 : 0;
+      this.sendSet(`presence_wake=${en}`);
+      showToast(en ? 'Desk Presence & Eco-Sleep enabled' : 'Desk Presence Wake disabled');
+    });
+
+    // Presence Distance Slider
+    const presDistSlider = document.getElementById('sliderPresDist');
+    if (presDistSlider) {
+      presDistSlider.addEventListener('mousedown', () => { this.isDraggingPresDist = true; });
+      presDistSlider.addEventListener('touchstart', () => { this.isDraggingPresDist = true; });
+      presDistSlider.addEventListener('input', (e) => {
+        const valEl = document.getElementById('presDistVal');
+        if (valEl) valEl.textContent = `${e.target.value} cm`;
+      });
+      presDistSlider.addEventListener('change', (e) => {
+        this.isDraggingPresDist = false;
+        this.sendSet(`presence_dist=${e.target.value}`);
+        showToast(`Presence detection radius: ${e.target.value} cm`);
+      });
+    }
+
+    // Modular Services Toggles
+    const srvMap = [
+      { id: 'btnToggleSrvLed', key: 'srv_led', name: 'LED Engine' },
+      { id: 'btnToggleSrvBle', key: 'srv_ble', name: 'BLE HID Service' },
+      { id: 'btnToggleSrvSnd', key: 'srv_snd', name: 'Sound FX Audio' },
+      { id: 'btnToggleSrvSns', key: 'srv_sns', name: 'Sensors Hub' },
+      { id: 'btnToggleSrvSrv', key: 'srv_srv', name: 'Servo Actuator' },
+      { id: 'btnToggleSrvRgb', key: 'srv_rgb', name: 'Onboard RGB LED' }
+    ];
+
+    srvMap.forEach(s => {
+      document.getElementById(s.id)?.addEventListener('click', () => {
+        const cur = this.lastData?.[s.key] ?? true;
+        this.sendSet(`${s.key}=${cur ? 0 : 1}`);
+        showToast(`${s.name}: ${cur ? 'Disabled' : 'Enabled'}`);
+      });
+    });
+
+    // Onboard RGB Mode Selection
+    document.querySelectorAll('.internal-rgb-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.mode;
+        this.sendSet(`rgb_mode=${m}&srv_rgb=1`);
+        showToast(`Internal RGB: ${btn.textContent.trim()}`);
+      });
+    });
+
+    // Onboard RGB Brightness Slider
+    const rgbBriSlider = document.getElementById('sliderInternalRgbBri');
+    if (rgbBriSlider) {
+      rgbBriSlider.addEventListener('mousedown', () => { this.isDraggingRgbBri = true; });
+      rgbBriSlider.addEventListener('touchstart', () => { this.isDraggingRgbBri = true; });
+      window.addEventListener('mouseup', () => { this.isDraggingRgbBri = false; });
+      window.addEventListener('touchend', () => { this.isDraggingRgbBri = false; });
+      rgbBriSlider.addEventListener('input', (e) => {
+        const valEl = document.getElementById('internalRgbBriVal');
+        if (valEl) valEl.textContent = `${Math.round((e.target.value / 255) * 100)}%`;
+      });
+      rgbBriSlider.addEventListener('change', (e) => {
+        this.isDraggingRgbBri = false;
+        this.sendSet(`rgb_bri=${e.target.value}`);
+      });
+    }
+
+    // Arcade Mini Games Selector
+    document.querySelectorAll('.arcade-game-select-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const gid = btn.dataset.gameid;
+        this.sendSet(`game_id=${gid}&carousel=6&os_state=1`);
+        showToast(`Launched ${btn.textContent.trim()} on OLED Display!`);
+      });
+    });
+
+    // Arcade Virtual Gamepad Remote Control (Hold any button to register multiple clicks repeatedly)
+    document.querySelectorAll('.arcade-pad-btn').forEach(btn => {
+      let holdTimer = null;
+      let repeatTimer = null;
+
+      const triggerAction = () => {
+        const act = btn.dataset.action;
+        if (act) this.sendSet(`game_action=${act}`);
+      };
+
+      const startHold = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        triggerAction();
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+        holdTimer = setTimeout(() => {
+          repeatTimer = setInterval(triggerAction, 85);
+        }, 280);
+      };
+
+      const stopHold = () => {
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+      };
+
+      btn.addEventListener('mousedown', startHold);
+      btn.addEventListener('mouseup', stopHold);
+      btn.addEventListener('mouseleave', stopHold);
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        startHold(e);
+      }, { passive: false });
+      btn.addEventListener('touchend', stopHold);
+      btn.addEventListener('touchcancel', stopHold);
+    });
+
+    // BLE HID Quick Test Buttons (Hold any button to register multiple clicks repeatedly)
+    document.querySelectorAll('.ble-test-key-btn').forEach(btn => {
+      let holdTimer = null;
+      let repeatTimer = null;
+
+      const triggerAction = () => {
+        const k = btn.dataset.key;
+        if (k) this.sendSet(`ble_test=${k}`);
+      };
+
+      const startHold = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        triggerAction();
+        showToast(`Sent BLE Media Key: ${btn.dataset.key.toUpperCase()}`);
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+        holdTimer = setTimeout(() => {
+          repeatTimer = setInterval(triggerAction, 120);
+        }, 280);
+      };
+
+      const stopHold = () => {
+        clearTimeout(holdTimer);
+        clearInterval(repeatTimer);
+      };
+
+      btn.addEventListener('mousedown', startHold);
+      btn.addEventListener('mouseup', stopHold);
+      btn.addEventListener('mouseleave', stopHold);
+      btn.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        startHold(e);
+      }, { passive: false });
+      btn.addEventListener('touchend', stopHold);
+      btn.addEventListener('touchcancel', stopHold);
+    });
+
+    // Nav Buttons Pills Selection
+    document.querySelectorAll('#navButtonsPills .order-pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#navButtonsPills .order-pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.selectedNavButtons = parseInt(btn.dataset.btns, 10);
+      });
+    });
+
+    // Save & Auto-Optimize Hardware Configuration
+    document.getElementById('btnSaveHwConfig')?.addEventListener('click', () => {
+      const led = document.getElementById('hwCheckLeds')?.checked ? 1 : 0;
+      const sonar = document.getElementById('hwCheckSonar')?.checked ? 1 : 0;
+      const servo = document.getElementById('hwCheckServo')?.checked ? 1 : 0;
+      const snd = document.getElementById('hwCheckSpeaker')?.checked ? 1 : 0;
+      const audio = document.getElementById('hwCheckAudioOut')?.checked ? 1 : 0;
+      const touch = document.getElementById('hwCheckTouch')?.checked ? 1 : 0;
+      const bleBtn = document.getElementById('hwCheckBleBtn')?.checked ? 1 : 0;
+      const btns = this.selectedNavButtons;
+      const ledCnt = APP_STATE.ledCount || 59;
+
+      const q = `hw_led=${led}&hw_sonar=${sonar}&hw_servo=${servo}&hw_snd=${snd}&hw_audio=${audio}&hw_touch=${touch}&hw_ble_btn=${bleBtn}&hw_nav_btns=${btns}&hw_led_count=${ledCnt}`;
+      this.sendSet(q);
+      showToast('Hardware profile saved! ESP32 auto-optimized.');
+    });
+
+    // -------------------------------------------------------------
+    // Dynamic GPIO Pin Remapping Event Bindings
+    // -------------------------------------------------------------
+    PIN_MAP.forEach(p => {
+      const el = document.getElementById(p.id);
+      if (el) {
+        el.addEventListener('focus', () => { this.userEditingPins = true; });
+        el.addEventListener('input', () => {
+          this.userEditingPins = true;
+          this.validatePinout();
+        });
+      }
+    });
+
+    // Save & Reboot Pinout Button
+    document.getElementById('btnSavePinout')?.addEventListener('click', async () => {
+      const isValid = this.validatePinout();
+      if (!isValid) {
+        if (!confirm('There are pin conflicts detected! Saving conflicting pins may disrupt hardware peripherals until reset. Proceed anyway?')) {
+          return;
+        }
+      }
+
+      const q = PIN_MAP.map(p => {
+        const val = document.getElementById(p.id)?.value ?? p.default;
+        return `pin_${p.key}=${val}`;
+      }).join('&');
+
+      this.showRebootModal('ESP32 Rebooting...', 'New GPIO pinout written to NVS. Initializing hardware drivers...', 6);
+      try {
+        const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+        await fetch(`http://${targetIp}/set?${q}`, { signal: AbortSignal.timeout(2000) });
+      } catch (e) {
+        // Reboot interrupts HTTP response normally
+      }
+    });
+
+    // Reset Factory Pinout Button
+    document.getElementById('btnResetPinsFactory')?.addEventListener('click', async () => {
+      if (!confirm('Reset all GPIO pin assignments to ESP32-S3 factory defaults (IO1, IO2, IO3, IO4, IO5, IO6, IO7, IO8, IO9, IO10, IO12, IO13, IO14)?')) {
+        return;
+      }
+
+      this.showRebootModal('Resetting Pinout...', 'Restoring factory default GPIO pinout in NVS and rebooting...', 6);
+      try {
+        const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+        await fetch(`http://${targetIp}/set?pin_reset=1`, { signal: AbortSignal.timeout(2000) });
+      } catch (e) {
+        // Reboot interrupts HTTP response normally
+      }
+    });
+  }
+}
+
+const sensorStudio = new SensorStudio();
+if (typeof window !== 'undefined') {
+  window.sensorStudio = sensorStudio;
+}
+
 // ====================================================================
 // QR Connect & Mobile Web Studio Controller
 // ====================================================================
 const qrStudio = {
   webQr: null,
   wifiQr: null,
+  modalQr: null,
 
   init() {
     this.renderQRCodes();
     this.bindEvents();
+    this.initMobileNavScroll();
   },
 
   renderQRCodes() {
-    const currentIp = APP_STATE.ip || (typeof window !== 'undefined' ? window.location.hostname : '10.142.252.233') || '10.142.252.233';
-    const webUrl = `http://${currentIp}/`;
+    let currentIp = APP_STATE.ip;
+    if (!currentIp && typeof window !== 'undefined') {
+      currentIp = window.location.hostname;
+    }
+    if (!currentIp || currentIp === '0.0.0.0' || currentIp === '[::]') {
+      currentIp = '10.187.80.233';
+    }
+
+    const port = (typeof window !== 'undefined' && window.location.port && window.location.port !== '80') ? `:${window.location.port}` : '';
+    const webUrl = `http://${currentIp}${port}/`;
     const wifiPayload = 'WIFI:T:WPA;S:v20p;P:honululu;;';
 
-    // Update UI Badges & Links
+    // Update UI Badges & Links in Tab
     const ipBadge = document.getElementById('qrWebIpBadge');
     if (ipBadge) ipBadge.textContent = currentIp;
 
@@ -13527,7 +17035,17 @@ const qrStudio = {
       directLink.textContent = webUrl;
     }
 
-    // Render Web Studio QR
+    // Update UI Badges & Links in Quick Modal
+    const modalIpBadge = document.getElementById('modalQrIpBadge');
+    if (modalIpBadge) modalIpBadge.textContent = currentIp;
+
+    const modalDirectLink = document.getElementById('modalQrDirectLink');
+    if (modalDirectLink) {
+      modalDirectLink.href = webUrl;
+      modalDirectLink.textContent = webUrl;
+    }
+
+    // Render Web Studio QR in Tab
     const webContainer = document.getElementById('qrWebCanvasContainer');
     if (webContainer && typeof QRCode !== 'undefined') {
       webContainer.innerHTML = '';
@@ -13545,7 +17063,25 @@ const qrStudio = {
       }
     }
 
-    // Render Wi-Fi Quick-Join QR
+    // Render Web Studio QR in Quick Modal
+    const modalContainer = document.getElementById('modalQrCanvasContainer');
+    if (modalContainer && typeof QRCode !== 'undefined') {
+      modalContainer.innerHTML = '';
+      try {
+        this.modalQr = new QRCode(modalContainer, {
+          text: webUrl,
+          width: 200,
+          height: 200,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        console.error('Failed to generate Modal Web QR:', e);
+      }
+    }
+
+    // Render Wi-Fi Quick-Join QR in Tab
     const wifiContainer = document.getElementById('qrWifiCanvasContainer');
     if (wifiContainer && typeof QRCode !== 'undefined') {
       wifiContainer.innerHTML = '';
@@ -13564,77 +17100,128 @@ const qrStudio = {
     }
   },
 
+  openQuickModal() {
+    this.renderQRCodes();
+    const modal = document.getElementById('qrQuickModal');
+    if (modal) {
+      modal.classList.remove('hide');
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(20);
+    }
+  },
+
+  closeQuickModal() {
+    const modal = document.getElementById('qrQuickModal');
+    if (modal) modal.classList.add('hide');
+  },
+
+  async copyUrl(url) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const input = document.createElement('input');
+        input.value = url;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        document.body.removeChild(input);
+      }
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(30);
+      showToast('📋 Copied URL to clipboard: ' + url);
+    } catch (e) {
+      showToast('URL: ' + url);
+    }
+  },
+
+  async pushOled(mode, msg) {
+    try {
+      const targetIp = APP_STATE.ip || (typeof defaultTargetIp !== 'undefined' ? defaultTargetIp : '10.187.80.233');
+      showToast('Pushing QR to Desk OLED...');
+      await fetch(`http://${targetIp}/set?oledmode=${mode}`);
+      if (typeof oledStudio !== 'undefined' && oledStudio.state) {
+        oledStudio.state.mode = mode;
+        oledStudio.syncUI();
+      }
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(40);
+      showToast(msg);
+    } catch (e) {
+      showToast(`Error: ${e.message}`);
+    }
+  },
+
   bindEvents() {
-    // Push Web QR to Physical OLED Display (Mode 5)
-    document.getElementById('btnPushWebQrToOled')?.addEventListener('click', async () => {
-      try {
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        showToast('Pushing Web Studio QR to OLED...');
-        await fetch(`http://${targetIp}/set?oledmode=5`);
-        if (typeof oledStudio !== 'undefined') {
-          oledStudio.state.mode = 5;
-          oledStudio.syncUI();
-        }
-        showToast('📱 Web Studio QR displayed on OLED screen!');
-      } catch (e) {
-        showToast(`Error: ${e.message}`);
+    // Header Scan QR Button -> Open Modal
+    document.getElementById('btnHeaderQrModal')?.addEventListener('click', () => {
+      this.openQuickModal();
+    });
+
+    // Close Modal Button
+    document.getElementById('btnCloseQrModal')?.addEventListener('click', () => {
+      this.closeQuickModal();
+    });
+
+    // Click on modal backdrop to close
+    document.getElementById('qrQuickModal')?.addEventListener('click', (e) => {
+      if (e.target && e.target.id === 'qrQuickModal') {
+        this.closeQuickModal();
       }
     });
 
-    // Push Wi-Fi Quick-Join QR to Physical OLED Display (Mode 6)
-    document.getElementById('btnPushWifiQrToOled')?.addEventListener('click', async () => {
-      try {
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        showToast('Pushing Wi-Fi Join QR to OLED...');
-        await fetch(`http://${targetIp}/set?oledmode=6`);
-        if (typeof oledStudio !== 'undefined') {
-          oledStudio.state.mode = 6;
-          oledStudio.syncUI();
-        }
-        showToast('📶 Wi-Fi Quick-Join QR displayed on OLED screen!');
-      } catch (e) {
-        showToast(`Error: ${e.message}`);
-      }
+    // Escape key closes modal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.closeQuickModal();
+    });
+
+    // Push Web QR to OLED (Mode 5) from Tab
+    document.getElementById('btnPushWebQrToOled')?.addEventListener('click', () => {
+      this.pushOled(5, '📱 Web Studio QR displayed on OLED screen!');
+    });
+
+    // Push Web QR to OLED (Mode 5) from Modal
+    document.getElementById('btnModalPushWebQrToOled')?.addEventListener('click', () => {
+      this.pushOled(5, '📱 Web Studio QR displayed on OLED screen!');
+      this.closeQuickModal();
+    });
+
+    // Push Wi-Fi Quick-Join QR to OLED (Mode 6) from Tab
+    document.getElementById('btnPushWifiQrToOled')?.addEventListener('click', () => {
+      this.pushOled(6, '📶 Wi-Fi Quick-Join QR displayed on OLED screen!');
     });
 
     // Return to Watch Face (Mode 1)
-    document.getElementById('btnReturnToWatchFace')?.addEventListener('click', async () => {
-      try {
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        await fetch(`http://${targetIp}/set?oledmode=1`);
-        if (typeof oledStudio !== 'undefined') {
-          oledStudio.state.mode = 1;
-          oledStudio.syncUI();
-        }
-        showToast('⌚ OLED returned to Watch Face');
-      } catch (e) {
-        showToast(`Error: ${e.message}`);
-      }
+    document.getElementById('btnReturnToWatchFace')?.addEventListener('click', () => {
+      this.pushOled(1, '⌚ OLED returned to Watch Face');
     });
 
-    // Copy Web Studio URL Button
-    document.getElementById('btnCopyWebUrl')?.addEventListener('click', async () => {
-      const currentIp = APP_STATE.ip || '10.142.252.233';
-      const url = `http://${currentIp}/`;
-      try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          await navigator.clipboard.writeText(url);
-        } else {
-          const input = document.createElement('input');
-          input.value = url;
-          document.body.appendChild(input);
-          input.select();
-          document.execCommand('copy');
-          document.body.removeChild(input);
+    // Copy Web URL Buttons
+    document.getElementById('btnCopyWebUrl')?.addEventListener('click', () => {
+      const currentIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      const port = (typeof window !== 'undefined' && window.location.port && window.location.port !== '80') ? `:${window.location.port}` : '';
+      this.copyUrl(`http://${currentIp}${port}/`);
+    });
+
+    document.getElementById('btnModalCopyWebUrl')?.addEventListener('click', () => {
+      const currentIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      const port = (typeof window !== 'undefined' && window.location.port && window.location.port !== '80') ? `:${window.location.port}` : '';
+      this.copyUrl(`http://${currentIp}${port}/`);
+    });
+  },
+
+  initMobileNavScroll() {
+    // When tab button is clicked, scroll into view smoothly in mobile bottom bar
+    const tabNav = document.querySelector('.glass-nav-tabs');
+    if (!tabNav) return;
+
+    tabNav.querySelectorAll('.nav-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (window.innerWidth <= 768) {
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(15);
         }
-        showToast('📋 Copied URL to clipboard: ' + url);
-      } catch (e) {
-        showToast('URL: ' + url);
-      }
+      });
     });
   }
 };
-
 
 // ====================================================================
 // Chaos ESP32 Light — Live Karaoke Synced Lyrics Studio
@@ -13910,6 +17497,11 @@ class LyricsStudioManager {
     this.wipeProgress = Math.max(0.0, Math.min(1.0, elapsed / duration));
 
     this.highlightActiveInList(idx);
+
+    const suiteLyricsLine = document.getElementById('suiteLyricsLine');
+    if (suiteLyricsLine) {
+      suiteLyricsLine.textContent = currentLine?.text || 'LumiOS Synced Karaoke Stage';
+    }
   }
 
   sendLyricsToEsp32() {
@@ -14501,6 +18093,7 @@ window._musicSync = musicSync;
 window._oledStudio = oledStudio;
 window._colorCalib = colorCalibrationStudio;
 window._qrStudio = qrStudio;
+window._sensorStudio = sensorStudio;
 window._lyricsStudio = lyricsStudio;
 window._videoStudio = videoStudio;
 window.setAmbilightMode = (m) => movieSync.setMode(m);
@@ -14521,6 +18114,7 @@ function bootApp() {
   try { oledStudio.init(); } catch (e) { console.error('oledStudio init error:', e); }
   try { colorCalibrationStudio.init(); } catch (e) { console.error('colorCalibrationStudio init error:', e); }
   try { qrStudio.init(); } catch (e) { console.error('qrStudio init error:', e); }
+  try { sensorStudio.init(); } catch (e) { console.error('sensorStudio init error:', e); }
   try { lyricsStudio.init(); } catch (e) { console.error('lyricsStudio init error:', e); }
   try { videoStudio.init(); } catch (e) { console.error('videoStudio init error:', e); }
   try { wled.connect(); } catch (e) { console.error('wled connect error:', e); }

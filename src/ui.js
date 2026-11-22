@@ -14,6 +14,16 @@ function updateActiveColor(r, g, b, sendToDevice = false) {
   document.getElementById('valB').textContent = b;
   document.getElementById('hexInput').value = rgbToHex(r, g, b);
 
+  // Adaptive dynamic accent variables for Glassmorphism 2.0
+  document.documentElement.style.setProperty('--dynamic-accent', `rgb(${r}, ${g}, ${b})`);
+  document.documentElement.style.setProperty('--dynamic-glow', `rgba(${r}, ${g}, ${b}, 0.45)`);
+
+  const islandRgbDot = document.getElementById('islandRgbDot');
+  if (islandRgbDot) {
+    islandRgbDot.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+    islandRgbDot.style.boxShadow = `0 0 10px rgba(${r}, ${g}, ${b}, 0.8)`;
+  }
+
   virtualStrip.setUniformColor(r, g, b);
 
   if (sendToDevice) {
@@ -39,12 +49,18 @@ function updateCenterPreview(r, g, b) {
 function updatePowerUI(isOn) {
   const btn = document.getElementById('masterPowerBtn');
   const txt = document.getElementById('powerText');
+  const fabBtn = document.getElementById('fabPowerBtn');
+  const fabTxt = document.getElementById('fabPowerText');
   if (isOn) {
-    btn.classList.remove('off');
-    txt.textContent = 'ON';
+    btn?.classList.remove('off');
+    if (txt) txt.textContent = 'ON';
+    fabBtn?.classList.add('fab-active');
+    if (fabTxt) fabTxt.textContent = 'ON';
   } else {
-    btn.classList.add('off');
-    txt.textContent = 'OFF';
+    btn?.classList.add('off');
+    if (txt) txt.textContent = 'OFF';
+    fabBtn?.classList.remove('fab-active');
+    if (fabTxt) fabTxt.textContent = 'OFF';
   }
 }
 
@@ -1285,6 +1301,257 @@ function initEventListeners() {
       closeRenamePresetModal();
     }
   });
+
+  // Dynamic Island & Drawer Systems
+  initDrawerSystem();
+  initDynamicIsland();
+}
+
+// ====================================================================
+// Glassmorphism 2.0 Dual Slide-Over Drawer System
+// ====================================================================
+function initDrawerSystem() {
+  const drawerStudio = document.getElementById('drawerStudio');
+  const drawerHardware = document.getElementById('drawerHardware');
+  const backdrop = document.getElementById('drawerBackdrop');
+
+  function openDrawer(drawer) {
+    if (!drawer) return;
+    if (drawer === drawerStudio) {
+      drawerHardware?.classList.remove('open');
+    } else {
+      drawerStudio?.classList.remove('open');
+    }
+    drawer.classList.add('open');
+    backdrop?.classList.add('open');
+  }
+
+  function closeAllDrawers() {
+    drawerStudio?.classList.remove('open');
+    drawerHardware?.classList.remove('open');
+    backdrop?.classList.remove('open');
+  }
+
+  document.getElementById('fabOpenStudioBtn')?.addEventListener('click', () => {
+    if (drawerStudio?.classList.contains('open')) {
+      closeAllDrawers();
+    } else {
+      openDrawer(drawerStudio);
+    }
+  });
+
+  document.getElementById('fabOpenHardwareBtn')?.addEventListener('click', () => {
+    if (drawerHardware?.classList.contains('open')) {
+      closeAllDrawers();
+    } else {
+      openDrawer(drawerHardware);
+    }
+  });
+
+  document.getElementById('btnCloseStudioDrawer')?.addEventListener('click', closeAllDrawers);
+  document.getElementById('btnCloseHardwareDrawer')?.addEventListener('click', closeAllDrawers);
+  backdrop?.addEventListener('click', closeAllDrawers);
+
+  // Keyboard shortcut: Escape closes drawers and collapses dynamic island
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAllDrawers();
+      document.getElementById('dynamicIsland')?.classList.remove('expanded');
+    }
+  });
+
+  // Drawer Sub-Pill Quick Switcher
+  document.querySelectorAll('.drawer-subpill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetTabId = btn.dataset.targettab;
+      if (!targetTabId) return;
+
+      btn.closest('.drawer-pill-nav')?.querySelectorAll('.drawer-subpill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const mainTabBtn = document.querySelector(`.nav-tab-btn[data-tab="${targetTabId}"]`);
+      if (mainTabBtn) {
+        mainTabBtn.click();
+      } else {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(targetTabId)?.classList.add('active');
+      }
+    });
+  });
+
+  // Quick jump to GPIO Pin table
+  document.getElementById('drawerJumpPinsBtn')?.addEventListener('click', () => {
+    const settingsTabBtn = document.querySelector(`.nav-tab-btn[data-tab="tabSettings"]`);
+    if (settingsTabBtn) settingsTabBtn.click();
+    closeAllDrawers();
+    setTimeout(() => {
+      const pinMap = document.getElementById('customPinMapContainer') || document.querySelector('.modern-pin-container');
+      if (pinMap) pinMap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+  });
+
+  // Quick Effect Selector
+  document.querySelectorAll('.quick-fx-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const fx = parseInt(btn.dataset.fx, 10);
+      if (isNaN(fx)) return;
+      document.querySelectorAll('.quick-fx-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      wled.send({ on: true, seg: { fx } }, true);
+      showToast(`Quick Effect: ${btn.textContent.trim()}`);
+    });
+  });
+
+  // White Balance shortcuts
+  document.getElementById('drawerWbAntiGreen')?.addEventListener('click', () => {
+    const col = [255, 185, 230];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Anti-Green Tint Filter');
+  });
+
+  document.getElementById('drawerWbWarm')?.addEventListener('click', () => {
+    const col = [255, 147, 41];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Warm 3000K Sunlight Calibration');
+  });
+
+  document.getElementById('drawerWbCool')?.addEventListener('click', () => {
+    const col = [200, 225, 255];
+    APP_STATE.colors[0] = col;
+    updateActiveColor(...col, false);
+    wled.send({ seg: { col: [col, [0,0,0], [0,0,0]], fx: 0 } }, true);
+    showToast('Applied Cool 6500K Polar Calibration');
+  });
+
+  // FAB Core Controls
+  document.getElementById('fabPowerBtn')?.addEventListener('click', () => {
+    APP_STATE.power = !APP_STATE.power;
+    updatePowerUI(APP_STATE.power);
+    wled.send({ on: APP_STATE.power }, true);
+  });
+
+  document.getElementById('fabPlayPauseBtn')?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+}
+
+// ====================================================================
+// Compact Floating Dynamic Island & Smooth Expansion Media Suite
+// ====================================================================
+function initDynamicIsland() {
+  const island = document.getElementById('dynamicIsland');
+  const islandPill = document.getElementById('islandPill');
+  const collapseBtn = document.getElementById('islandCollapseBtn');
+  const playPausePillBtn = document.getElementById('islandPlayPauseBtn');
+  const suitePlayPauseBtn = document.getElementById('suitePlayPauseBtn');
+  const suitePrevBtn = document.getElementById('suitePrevBtn');
+  const suiteNextBtn = document.getElementById('suiteNextBtn');
+  const scrubber = document.getElementById('suiteTrackScrubber');
+  const waveCanvas = document.getElementById('islandWaveCanvas');
+
+  // Toggle expand / collapse
+  islandPill?.addEventListener('click', (e) => {
+    if (e.target.closest('#islandPlayPauseBtn')) return;
+    island?.classList.toggle('expanded');
+  });
+
+  collapseBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    island?.classList.remove('expanded');
+  });
+
+  // Media Transport
+  playPausePillBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+
+  suitePlayPauseBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.togglePlayback();
+    }
+  });
+
+  suitePrevBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.prevTrack();
+    }
+  });
+
+  suiteNextBtn?.addEventListener('click', () => {
+    if (window._oledStudio) {
+      window._oledStudio.nextTrack();
+    }
+  });
+
+  scrubber?.addEventListener('input', (e) => {
+    const val = parseInt(e.target.value, 10);
+    if (window._oledStudio) {
+      window._oledStudio.isDraggingScrubber = true;
+      const timeEl = document.getElementById('suiteTrackTime');
+      if (timeEl) {
+        timeEl.textContent = `${window._oledStudio.formatTime(val)} / ${window._oledStudio.formatTime(window._oledStudio.media.dur)}`;
+      }
+    }
+  });
+
+  scrubber?.addEventListener('change', (e) => {
+    const val = parseInt(e.target.value, 10);
+    if (window._oledStudio) {
+      window._oledStudio.isDraggingScrubber = false;
+      window._oledStudio.seekPlayback(val);
+    }
+  });
+
+  // Mini live waveform animation on island canvas
+  if (waveCanvas) {
+    const ctx = waveCanvas.getContext('2d');
+    const barCount = 5;
+    const barWidth = 4;
+    const gap = 4;
+    let waveTick = 0;
+
+    function renderWaveform() {
+      waveTick += 0.08;
+      ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
+
+      const isPlaying = window._oledStudio ? window._oledStudio.media.playing : true;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue('--dynamic-accent') || '#00f3ff';
+      ctx.fillStyle = accent.trim() || '#00f3ff';
+
+      for (let i = 0; i < barCount; i++) {
+        const x = i * (barWidth + gap) + 4;
+        let h = 3;
+        if (isPlaying) {
+          const sine = Math.sin(waveTick * 1.8 + i * 1.2);
+          const cosine = Math.cos(waveTick * 2.5 - i * 0.9);
+          h = Math.max(3, Math.min(14, Math.floor(8 + sine * 4 + cosine * 3)));
+        } else {
+          h = Math.max(2, Math.floor(3 + Math.sin(waveTick * 0.8 + i) * 1.5));
+        }
+        const y = waveCanvas.height - h;
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(x, y, barWidth, h, 2);
+        } else {
+          ctx.rect(x, y, barWidth, h);
+        }
+        ctx.fill();
+      }
+
+      requestAnimationFrame(renderWaveform);
+    }
+
+    renderWaveform();
+  }
 }
 
 // ====================================================================
@@ -1332,6 +1599,41 @@ const PORTAL_THEMES = {
     icon: '❄️',
     desc: 'Crystalline polar slate, arctic blue & glacial glass highlights',
     palette: ['#080f1a', '#1a2e4c', '#38bdf8', '#818cf8']
+  },
+  zen: {
+    id: 'zen',
+    name: 'Zen Minimalist',
+    icon: '⚪',
+    desc: 'Dieter Rams & Bauhaus purity. Deep matte carbon with crisp porcelain white and whisper-quiet micro-contrasts',
+    palette: ['#0a0b0d', '#181a1f', '#e2e8f0', '#94a3b8']
+  },
+  champagne: {
+    id: 'champagne',
+    name: 'Champagne Atelier',
+    icon: '✨',
+    desc: 'Warm obsidian silk with satin champagne gold & warm ivory. Understated luxury boutique aesthetic',
+    palette: ['#0c0b09', '#241f18', '#d4af37', '#fef3c7']
+  },
+  titanium: {
+    id: 'titanium',
+    name: 'Titanium Minimal',
+    icon: '🏛️',
+    desc: 'Apple Space Black & architectural slate. Precision cool-grey tones with hairline platinum accents',
+    palette: ['#0b0d10', '#1c222c', '#cbd5e1', '#64748b']
+  },
+  sage: {
+    id: 'sage',
+    name: 'Alpine Botanical',
+    icon: '🌿',
+    desc: 'Organic eucalyptus sage & Japanese matcha slate. Serene, calming, and soothing to the eyes',
+    palette: ['#070c09', '#142219', '#6ee7b7', '#a7f3d0']
+  },
+  midnight: {
+    id: 'midnight',
+    name: 'Velvet Midnight',
+    icon: '🌙',
+    desc: 'Bespoke Savile Row midnight navy with soft royal sapphire & pearl white accents',
+    palette: ['#040711', '#0e1832', '#3b82f6', '#c7d2fe']
   }
 };
 

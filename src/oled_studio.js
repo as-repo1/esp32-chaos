@@ -46,8 +46,19 @@ class OledStudioManager {
       pos: 84,
       dur: 230,
       playing: true,
-      hasArt: true
+      hasArt: false
     };
+
+    this.playbackTicker = null;
+    this.isDraggingScrubber = false;
+    this.popularPresets = [
+      { title: "Starboy", artist: "The Weeknd ft. Daft Punk", dur: 230, app: "spotify" },
+      { title: "Blinding Lights", artist: "The Weeknd", dur: 200, app: "spotify" },
+      { title: "Get Lucky", artist: "Daft Punk ft. Pharrell Williams", dur: 248, app: "spotify" },
+      { title: "Bohemian Rhapsody", artist: "Queen", dur: 354, app: "youtube" },
+      { title: "Interstellar Theme", artist: "Hans Zimmer", dur: 245, app: "apple" }
+    ];
+    this.currentPresetIdx = 0;
 
     // Telemetry Cache
     this.telemetry = {
@@ -67,6 +78,8 @@ class OledStudioManager {
     this.ctx.imageSmoothingEnabled = false;
 
     this.bindEvents();
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
     this.startRenderingLoop();
     this.startStatusPolling();
     this.fetchSettings();
@@ -190,6 +203,80 @@ class OledStudioManager {
     document.getElementById('oledResetArtBtn')?.addEventListener('click', () => {
       this.resetArtToDefault();
     });
+
+    // Now Playing Track & Playback Controller Event Bindings
+    const titleInput = document.getElementById('mediaInputTitle');
+    const artistInput = document.getElementById('mediaInputArtist');
+
+    const handleTrackInputChange = () => {
+      const title = titleInput?.value.trim() || 'Starboy';
+      const artist = artistInput?.value.trim() || 'The Weeknd';
+      this.setMediaTrack({ title, artist }, true);
+    };
+
+    titleInput?.addEventListener('change', handleTrackInputChange);
+    artistInput?.addEventListener('change', handleTrackInputChange);
+
+    // Auto-Fetch Online Album Art
+    document.getElementById('btnMediaFetchOnlineArt')?.addEventListener('click', () => {
+      const title = titleInput?.value.trim() || this.media.title;
+      const artist = artistInput?.value.trim() || this.media.artist;
+      this.fetchOnlineAlbumArt(title, artist);
+    });
+
+    // Quick Track Presets
+    document.querySelectorAll('#quickTrackChips .media-preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const title = chip.dataset.title;
+        const artist = chip.dataset.artist;
+        const dur = parseInt(chip.dataset.dur, 10) || 200;
+        const app = chip.dataset.app || 'spotify';
+        if (titleInput) titleInput.value = title;
+        if (artistInput) artistInput.value = artist;
+        this.setMediaTrack({ title, artist, dur, pos: 0, app, playing: true }, true);
+        this.fetchOnlineAlbumArt(title, artist);
+      });
+    });
+
+    // Media Source Chips
+    document.querySelectorAll('#mediaSourceChips .chip-sub-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#mediaSourceChips .chip-sub-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const source = btn.dataset.source;
+        this.setMediaTrack({ app: source }, true);
+      });
+    });
+
+    // Playback Transport Buttons
+    document.getElementById('btnMediaPlayPause')?.addEventListener('click', () => {
+      this.togglePlayback();
+    });
+
+    document.getElementById('btnMediaPrev')?.addEventListener('click', () => {
+      this.prevTrack();
+    });
+
+    document.getElementById('btnMediaNext')?.addEventListener('click', () => {
+      this.nextTrack();
+    });
+
+    // Scrubber Slider
+    const scrubber = document.getElementById('mediaScrubberSlider');
+    if (scrubber) {
+      scrubber.addEventListener('mousedown', () => { this.isDraggingScrubber = true; });
+      scrubber.addEventListener('touchstart', () => { this.isDraggingScrubber = true; });
+      scrubber.addEventListener('input', (e) => {
+        const pos = parseInt(e.target.value, 10);
+        this.media.pos = pos;
+        const timeEl = document.getElementById('mediaTimeReadout');
+        if (timeEl) timeEl.textContent = `${this.formatTime(pos)} / ${this.formatTime(this.media.dur)}`;
+      });
+      scrubber.addEventListener('change', (e) => {
+        this.isDraggingScrubber = false;
+        this.seekPlayback(parseInt(e.target.value, 10));
+      });
+    }
   }
 
   setWatchFace(face) {
@@ -203,7 +290,8 @@ class OledStudioManager {
       "Cyber Orbit HUD",
       "Neo Horizon Diurnal",
       "Aviator Flieger Pilot",
-      "Neo-Tokyo Cyber Matrix"
+      "Neo-Tokyo Cyber Matrix",
+      "Zen Minimalist Horology"
     ];
     showToast(`Watch Face: ${faceNames[this.state.face] || face}`);
     this.sendUpdate({ mode: 1, face: this.state.face });
@@ -218,77 +306,301 @@ class OledStudioManager {
     reader.onload = (e) => {
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = 64;
-        c.height = 64;
-        const ctx = c.getContext('2d');
-        const minDim = Math.min(img.width, img.height);
-        const sx = (img.width - minDim) / 2;
-        const sy = (img.height - minDim) / 2;
-        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, 64, 64);
-
-        const imgData = ctx.getImageData(0, 0, 64, 64);
-        const d = imgData.data;
-        const gray = new Float32Array(64 * 64);
-        for (let i = 0; i < 64 * 64; i++) {
-          const idx = i * 4;
-          gray[i] = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
-        }
-
-        const bytes = new Uint8Array(512);
-        for (let y = 0; y < 64; y++) {
-          for (let x = 0; x < 64; x++) {
-            const idx = y * 64 + x;
-            const oldVal = gray[idx];
-            const newVal = oldVal < 128 ? 0 : 255;
-            const err = oldVal - newVal;
-
-            if (x + 1 < 64) gray[idx + 1] += err * (7 / 16);
-            if (y + 1 < 64) {
-              if (x > 0) gray[(y + 1) * 64 + (x - 1)] += err * (3 / 16);
-              gray[(y + 1) * 64 + x] += err * (5 / 16);
-              if (x + 1 < 64) gray[(y + 1) * 64 + (x + 1)] += err * (1 / 16);
-            }
-
-            if (newVal > 128) {
-              const byteIdx = y * 8 + Math.floor(x / 8);
-              bytes[byteIdx] |= (1 << (x % 8));
-            }
-          }
-        }
-
-        let hex = '';
-        for (let b = 0; b < 512; b++) {
-          hex += bytes[b].toString(16).padStart(2, '0');
-        }
-
-        this.uploadedArtCanvas = c;
-        this.media.hasArt = true;
-        this.syncUI();
-
-        const targetIp = APP_STATE.ip || defaultTargetIp;
-        showToast('Uploading 64×64 Album Art to ESP32...');
-        fetch(`http://${targetIp}/art`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain' },
-          body: hex
-        }).then(res => {
-          if (res.ok) showToast('64×64 Album Art Uploaded Successfully!');
-          else showToast('Art applied to display preview');
-        }).catch(() => {
-          showToast('Art cached in Web Studio');
-        });
+        this.applyAlbumArtFromImage(img);
+        showToast('64×64 Album Art Uploaded Successfully!');
       };
       img.src = e.target.result;
     };
     reader.readAsDataURL(file);
   }
 
+  applyAlbumArtFromImage(img) {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    const minDim = Math.min(img.width, img.height);
+    const sx = (img.width - minDim) / 2;
+    const sy = (img.height - minDim) / 2;
+    ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, 64, 64);
+
+    const imgData = ctx.getImageData(0, 0, 64, 64);
+    const d = imgData.data;
+    const gray = new Float32Array(64 * 64);
+    for (let i = 0; i < 64 * 64; i++) {
+      const idx = i * 4;
+      gray[i] = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+    }
+
+    const bytes = new Uint8Array(512);
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const idx = y * 64 + x;
+        const oldVal = gray[idx];
+        const newVal = oldVal < 128 ? 0 : 255;
+        const err = oldVal - newVal;
+
+        if (x + 1 < 64) gray[idx + 1] += err * (7 / 16);
+        if (y + 1 < 64) {
+          if (x > 0) gray[(y + 1) * 64 + (x - 1)] += err * (3 / 16);
+          gray[(y + 1) * 64 + x] += err * (5 / 16);
+          if (x + 1 < 64) gray[(y + 1) * 64 + (x + 1)] += err * (1 / 16);
+        }
+
+        if (newVal > 128) {
+          const byteIdx = y * 8 + Math.floor(x / 8);
+          bytes[byteIdx] |= (1 << (x % 8));
+        }
+      }
+    }
+
+    let hex = '';
+    for (let b = 0; b < 512; b++) {
+      hex += bytes[b].toString(16).padStart(2, '0');
+    }
+
+    this.uploadedArtCanvas = c;
+    this.media.hasArt = true;
+    this.syncUI();
+
+    const dataUrl = img.src || c.toDataURL();
+    const islandThumb = document.getElementById('islandThumb');
+    if (islandThumb) islandThumb.src = dataUrl;
+    const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
+    if (suiteAlbumArt) suiteAlbumArt.src = dataUrl;
+
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/art`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: hex
+    }).catch(() => {});
+  }
+
+  async fetchOnlineAlbumArt(title, artist) {
+    if (!title) return;
+    const query = `${title} ${artist || ''}`.trim();
+    showToast(`Searching online album art for: "${query}"...`);
+    try {
+      const url = `https://itunes.apple.com/search?term=${encodeURIComponent(query)}&entity=song&limit=1`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+      if (!res.ok) throw new Error('Search failed');
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const item = data.results[0];
+        let artUrl = item.artworkUrl100 || item.artworkUrl60;
+        if (artUrl) {
+          artUrl = artUrl.replace('100x100bb', '600x600bb').replace('60x60bb', '600x600bb');
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            this.applyAlbumArtFromImage(img);
+            showToast(`Loaded Official Album Art for "${item.trackName || title}"!`);
+          };
+          img.onerror = () => {
+            showToast('Unable to load artwork image stream');
+          };
+          img.src = artUrl;
+          return;
+        }
+      }
+      showToast('No online artwork match found. Using Default Album Cover.');
+    } catch (e) {
+      showToast('Online artwork search offline. Using Default Album Cover.');
+    }
+  }
+
   resetArtToDefault() {
     this.uploadedArtCanvas = null;
     this.media.hasArt = false;
     this.syncUI();
-    showToast('Album Artwork reset to Default Vinyl Record');
+    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' fill='%236366f1'><rect width='88' height='88' rx='14'/><circle cx='44' cy='44' r='20' fill='%23000'/></svg>";
+    const islandThumb = document.getElementById('islandThumb');
+    if (islandThumb) islandThumb.src = defaultArt;
+    const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
+    if (suiteAlbumArt) suiteAlbumArt.src = defaultArt;
+    showToast('Album Artwork reset to Default Album Cover');
+  }
+
+  setMediaTrack(meta, pushToEsp32 = true) {
+    if (meta.title !== undefined) this.media.title = meta.title;
+    if (meta.artist !== undefined) this.media.artist = meta.artist;
+    if (meta.app !== undefined) this.media.app = meta.app;
+    if (meta.pos !== undefined) this.media.pos = meta.pos;
+    if (meta.dur !== undefined) this.media.dur = meta.dur;
+    if (meta.playing !== undefined) this.media.playing = !!meta.playing;
+
+    APP_STATE.mediaTitle = this.media.title;
+    APP_STATE.mediaArtist = this.media.artist;
+    APP_STATE.mediaPlaying = this.media.playing;
+    APP_STATE.mediaDur = this.media.dur;
+    APP_STATE.mediaPos = this.media.pos;
+
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
+
+    if (pushToEsp32) {
+      this.pushMediaToEsp32();
+    }
+  }
+
+  pushMediaToEsp32() {
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    const params = new URLSearchParams({
+      title: this.media.title,
+      artist: this.media.artist,
+      app: this.media.app,
+      pos: this.media.pos,
+      dur: this.media.dur,
+      status: this.media.playing ? 'playing' : 'paused'
+    });
+    fetch(`http://${targetIp}/media?${params.toString()}`).catch(() => {});
+  }
+
+  togglePlayback(forcePlay) {
+    if (forcePlay !== undefined) {
+      this.media.playing = forcePlay;
+    } else {
+      this.media.playing = !this.media.playing;
+    }
+
+    if (this.media.playing && this.state.auto && this.state.mode !== 0) {
+      this.setMode(0);
+    }
+
+    this.syncMediaControlsUI();
+    this.startPlaybackTicker();
+    this.pushMediaToEsp32();
+    showToast(this.media.playing ? '▶ Music Playing (Now Playing HUD)' : '⏸ Music Paused');
+  }
+
+  nextTrack() {
+    this.currentPresetIdx = (this.currentPresetIdx + 1) % this.popularPresets.length;
+    const next = this.popularPresets[this.currentPresetIdx];
+    this.setMediaTrack({ title: next.title, artist: next.artist, dur: next.dur, pos: 0, app: next.app, playing: true }, true);
+    this.fetchOnlineAlbumArt(next.title, next.artist);
+    showToast(`Next Track: ${next.title}`);
+  }
+
+  prevTrack() {
+    this.currentPresetIdx = (this.currentPresetIdx - 1 + this.popularPresets.length) % this.popularPresets.length;
+    const prev = this.popularPresets[this.currentPresetIdx];
+    this.setMediaTrack({ title: prev.title, artist: prev.artist, dur: prev.dur, pos: 0, app: prev.app, playing: true }, true);
+    this.fetchOnlineAlbumArt(prev.title, prev.artist);
+    showToast(`Previous Track: ${prev.title}`);
+  }
+
+  seekPlayback(pos) {
+    this.media.pos = Math.max(0, Math.min(pos, this.media.dur || 240));
+    this.syncMediaControlsUI();
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/media?pos=${this.media.pos}`).catch(() => {});
+  }
+
+  syncMediaControlsUI() {
+    const titleInput = document.getElementById('mediaInputTitle');
+    const artistInput = document.getElementById('mediaInputArtist');
+    if (titleInput && titleInput !== document.activeElement) titleInput.value = this.media.title;
+    if (artistInput && artistInput !== document.activeElement) artistInput.value = this.media.artist;
+
+    const playPauseBtn = document.getElementById('btnMediaPlayPause');
+    if (playPauseBtn) {
+      playPauseBtn.textContent = this.media.playing ? '⏸ Pause' : '▶ Play';
+      playPauseBtn.className = this.media.playing ? 'glass-btn btn-danger' : 'glass-btn btn-prominent';
+    }
+
+    const statusBadge = document.getElementById('nowPlayingStatusBadge');
+    if (statusBadge) {
+      statusBadge.textContent = this.media.playing ? 'PLAYING' : 'PAUSED';
+      statusBadge.className = 'badge ' + (this.media.playing ? 'badge-success' : 'badge-warning');
+    }
+
+    const appBadge = document.getElementById('nowPlayingAppBadge');
+    if (appBadge) {
+      appBadge.textContent = (this.media.app || 'SPOTIFY').toUpperCase();
+    }
+
+    const timeEl = document.getElementById('mediaTimeReadout');
+    if (timeEl) {
+      timeEl.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+    }
+
+    const scrub = document.getElementById('mediaScrubberSlider');
+    if (scrub && !this.isDraggingScrubber) {
+      scrub.max = this.media.dur || 240;
+      scrub.value = this.media.pos;
+    }
+
+    // Dynamic Island & Media Suite Sync
+    const islandTitle = document.getElementById('islandTitle');
+    if (islandTitle) islandTitle.textContent = this.media.title || 'Waiting for Media...';
+    const islandArtist = document.getElementById('islandArtist');
+    if (islandArtist) islandArtist.textContent = this.media.artist || 'LumiOS Ready';
+
+    const islandPlayBtn = document.getElementById('islandPlayPauseBtn');
+    if (islandPlayBtn) {
+      islandPlayBtn.innerHTML = this.media.playing
+        ? `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>`;
+    }
+
+    const fabPlayIcon = document.getElementById('fabPlayIcon');
+    if (fabPlayIcon) {
+      fabPlayIcon.textContent = this.media.playing ? '⏸' : '▶';
+    }
+
+    const suiteTitle = document.getElementById('suiteTrackTitle');
+    if (suiteTitle) suiteTitle.textContent = this.media.title || 'Waiting for Media...';
+    const suiteArtist = document.getElementById('suiteTrackArtist');
+    if (suiteArtist) suiteArtist.textContent = this.media.artist || 'LumiOS Ready';
+
+    const suiteBadge = document.getElementById('islandSourceBadge');
+    if (suiteBadge) suiteBadge.textContent = (this.media.app || 'SPOTIFY').toUpperCase();
+
+    const suitePlayBtn = document.getElementById('suitePlayPauseBtn');
+    if (suitePlayBtn) {
+      suitePlayBtn.textContent = this.media.playing ? '⏸ Pause' : '▶ Play';
+      suitePlayBtn.className = this.media.playing ? 'glass-btn btn-danger' : 'glass-btn btn-prominent';
+    }
+
+    const suiteTime = document.getElementById('suiteTrackTime');
+    if (suiteTime) {
+      suiteTime.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+    }
+
+    const suiteScrub = document.getElementById('suiteTrackScrubber');
+    if (suiteScrub && !this.isDraggingScrubber) {
+      suiteScrub.max = this.media.dur || 240;
+      suiteScrub.value = this.media.pos;
+    }
+  }
+
+  startPlaybackTicker() {
+    if (this.media.playing) {
+      if (!this.playbackTicker) {
+        this.playbackTicker = setInterval(() => {
+          if (this.media.playing) {
+            if (this.media.dur > 0 && this.media.pos < this.media.dur) {
+              this.media.pos++;
+              const scrub = document.getElementById('mediaScrubberSlider');
+              if (scrub && !this.isDraggingScrubber) scrub.value = this.media.pos;
+              const timeEl = document.getElementById('mediaTimeReadout');
+              if (timeEl) timeEl.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+
+              const suiteTime = document.getElementById('suiteTrackTime');
+              if (suiteTime) suiteTime.textContent = `${this.formatTime(this.media.pos)} / ${this.formatTime(this.media.dur)}`;
+              const suiteScrub = document.getElementById('suiteTrackScrubber');
+              if (suiteScrub && !this.isDraggingScrubber) suiteScrub.value = this.media.pos;
+            }
+          }
+        }, 1000);
+      }
+    } else {
+      if (this.playbackTicker) {
+        clearInterval(this.playbackTicker);
+        this.playbackTicker = null;
+      }
+    }
   }
 
   setMode(mode) {
@@ -514,13 +826,20 @@ class OledStudioManager {
         const res = await fetch(`http://${targetIp}/status`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data.media_title) this.media.title = data.media_title;
-          if (data.media_artist) this.media.artist = data.media_artist;
+          if (data.media_title && data.media_title !== 'Waiting for Media...') {
+            const titleChanged = (this.media.title !== data.media_title);
+            this.media.title = data.media_title;
+            if (data.media_artist && data.media_artist !== 'LumiOS Ready') this.media.artist = data.media_artist;
+            if (titleChanged && !data.has_art) {
+              this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+            }
+          }
           if (data.media_app) this.media.app = data.media_app.toLowerCase();
-          if (data.media_pos !== undefined) this.media.pos = data.media_pos;
+          if (data.media_pos !== undefined && !this.isDraggingScrubber) this.media.pos = data.media_pos;
           if (data.media_dur !== undefined) this.media.dur = data.media_dur;
           if (data.media_playing !== undefined) this.media.playing = data.media_playing;
           if (data.has_art !== undefined) this.media.hasArt = data.has_art;
+          this.syncMediaControlsUI();
 
           if (data.oled_mode !== undefined && this.state.mode !== data.oled_mode) {
             this.state.mode = data.oled_mode;
@@ -690,7 +1009,7 @@ class OledStudioManager {
       ctx.fillStyle = '#38bdf8';
       ctx.fillText("WPA2 AUTO", 64, 46);
     } else {
-      const ipStr = APP_STATE.ip || "10.142.252.233";
+      const ipStr = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || "10.187.80.233";
       ctx.fillStyle = '#94a3b8';
       ctx.fillText("IP ADDR:", 64, 25);
       ctx.fillStyle = '#38bdf8';
@@ -714,19 +1033,17 @@ class OledStudioManager {
     const showProg = this.state.prog;
     const vis = this.state.vis;
 
-    // CASE A: Album Art Left (Maximized 64x64)
+    // CASE A: Album Art Left (Maximized 64x64 Album Cover - Borderless Flush)
     if (artPos === 0) {
       if (this.uploadedArtCanvas && this.media.hasArt) {
         ctx.drawImage(this.uploadedArtCanvas, 0, 0, 64, 64);
       } else {
-        this.drawVinylDisc(ctx, 32, 32, 28, this.vinylAngle);
+        this.drawDefaultAlbumCover(ctx, 0, 0, 64);
       }
-      if (showDiv) {
-        this.drawDottedVLine(ctx, 64, 0, 64);
-      }
-      this.drawTrackMetadata(ctx, 67, 59, showIcon, showProg, vis);
+      // Zero borders / flush to screen edges!
+      this.drawTrackMetadata(ctx, 66, 61, showIcon, showProg, vis);
     }
-    // CASE B: Album Art Right (64x64)
+    // CASE B: Album Art Right (64x64 Album Cover)
     else if (artPos === 1) {
       this.drawTrackMetadata(ctx, 2, 59, showIcon, showProg, vis);
       if (showDiv) {
@@ -735,7 +1052,7 @@ class OledStudioManager {
       if (this.uploadedArtCanvas && this.media.hasArt) {
         ctx.drawImage(this.uploadedArtCanvas, 64, 0, 64, 64);
       } else {
-        this.drawVinylDisc(ctx, 96, 32, 28, this.vinylAngle);
+        this.drawDefaultAlbumCover(ctx, 64, 0, 64);
       }
     }
     // CASE C: Album Art Hidden (Full Width 128px)
@@ -744,46 +1061,76 @@ class OledStudioManager {
     }
   }
 
-  drawVinylDisc(ctx, cx, cy, radius, rot) {
-    // Outer Vinyl Edge
+  drawDefaultAlbumCover(ctx, x, y, size = 64) {
+    ctx.save();
+    // Outer album jacket sleeve border
+    ctx.strokeStyle = '#00f2fe';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 1, y + 1, size - 2, size - 2);
+    ctx.strokeRect(x + 3, y + 3, size - 6, size - 6);
+
+    // Diagonal corner bevels
+    ctx.beginPath();
+    ctx.moveTo(x + 1, y + 6); ctx.lineTo(x + 6, y + 1);
+    ctx.moveTo(x + size - 6, y + 1); ctx.lineTo(x + size - 1, y + 6);
+    ctx.moveTo(x + 1, y + size - 6); ctx.lineTo(x + 6, y + size - 1);
+    ctx.moveTo(x + size - 6, y + size - 1); ctx.lineTo(x + size - 1, y + size - 6);
+    ctx.stroke();
+
+    // Top Header Banner
+    ctx.fillStyle = '#00f2fe';
+    ctx.fillRect(x + 6, y + 5, size - 12, 9);
+    ctx.fillStyle = '#010409';
+    ctx.font = 'bold 6px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText("ALBUM ART", x + size / 2, y + 12);
+
+    // Center Graphic: Sun with cutout blinds
+    ctx.strokeStyle = '#00f2fe';
+    ctx.beginPath();
+    ctx.arc(x + 32, y + 25, 8, 0, Math.PI * 2);
+    ctx.stroke();
+    // Cutout blinds
+    ctx.fillStyle = '#010409';
+    ctx.fillRect(x + 24, y + 23, 16, 1);
+    ctx.fillRect(x + 25, y + 26, 14, 1);
+    ctx.fillRect(x + 27, y + 29, 10, 1);
+
+    // Mountain soundwave peaks
     ctx.strokeStyle = '#00f2fe';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.moveTo(x + 7, y + 43);
+    ctx.lineTo(x + 23, y + 27);
+    ctx.lineTo(x + 35, y + 39);
+    ctx.lineTo(x + 49, y + 25);
+    ctx.lineTo(x + 57, y + 43);
     ctx.stroke();
 
-    // Concentric Grooves
-    const grooves = [25, 21, 18, 14];
-    ctx.strokeStyle = 'rgba(0, 242, 254, 0.45)';
-    grooves.forEach(r => {
+    // Horizon line
+    ctx.beginPath();
+    ctx.moveTo(x + 6, y + 43);
+    ctx.lineTo(x + 58, y + 43);
+    ctx.stroke();
+
+    // Perspective floor lines
+    [12, 20, 28, 36, 44, 52].forEach(px => {
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.moveTo(x + px, y + 43);
+      ctx.lineTo(x + 32 + (px - 32) * 1.5, y + 52);
       ctx.stroke();
     });
+    ctx.strokeRect(x + 6, y + 47, size - 12, 1);
 
-    // Spinning Specular Sheen (Reflecting Desk Lamp)
-    ctx.fillStyle = 'rgba(0, 242, 254, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, radius, rot, rot + 0.38);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, radius, rot + Math.PI, rot + Math.PI + 0.38);
-    ctx.fill();
-
-    // Center Spindle Hub
+    // Bottom Hi-Fi Badge
     ctx.fillStyle = '#00f2fe';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Spindle Center Hole
+    ctx.fillRect(x + 7, y + 53, size - 14, 6);
     ctx.fillStyle = '#010409';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.font = 'bold 5px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText("HI-FI STEREO", x + size / 2, y + 58);
+
+    ctx.restore();
   }
 
   drawDottedVLine(ctx, x, y1, y2) {
@@ -1009,6 +1356,9 @@ class OledStudioManager {
         break;
       case 6:
         this.renderWatchFaceNeoTokyo(ctx);
+        break;
+      case 7:
+        this.renderWatchFaceZenMinimal(ctx);
         break;
       case 0:
       default:
@@ -1462,6 +1812,44 @@ class OledStudioManager {
     ctx.fillText(`DESK: ${APP_STATE.power ? Math.round(APP_STATE.brightness / 2.55) + '%' : 'OFF'}`, 6, 61);
     ctx.textAlign = 'right';
     ctx.fillText(t.fullDateStr, 122, 61);
+  }
+
+  renderWatchFaceZenMinimal(ctx) {
+    const t = this.getClockTimeComponents();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+
+    // Top Minimal Header: Centered date with subtle bullets
+    ctx.font = '8px monospace';
+    ctx.fillText(`${t.dayStr}  ·  ${t.dateNum} ${t.monStr}`, 64, 11);
+
+    // Hairline subtle divider
+    ctx.fillRect(36, 14, 56, 1);
+
+    // Large Elegant Centered Time
+    ctx.font = 'bold 24px monospace';
+    ctx.fillText(t.timeStr, 64, 42);
+
+    // Breathing second beacon
+    const tw = ctx.measureText(t.timeStr).width;
+    const dotX = 64 + (tw / 2) + 6;
+    if (t.second % 2 === 0) {
+      ctx.beginPath();
+      ctx.arc(dotX, 34, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(dotX, 34, 2.5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Bottom Zen Telemetry
+    ctx.font = '6px monospace';
+    const temp = this.telemetry?.temp || 24;
+    const desk = APP_STATE.power ? `${Math.round(APP_STATE.brightness / 2.55)}%` : 'OFF';
+    ctx.fillText(`${temp}°C   ·   ${desk}   ·   ${t.secStr}s`, 64, 58);
   }
 
   renderFullSpectrumHUD(ctx) {

@@ -133,6 +133,30 @@ class MusicSyncEngine {
           return;
         }
 
+        const videoTracks = this.stream.getVideoTracks();
+        if (videoTracks.length > 0) {
+          const videoTrack = videoTracks[0];
+          if (videoTrack && videoTrack.label) {
+            let label = videoTrack.label.replace(/ - YouTube.*$/i, '').replace(/ - Spotify.*$/i, '');
+            let parts = label.split(' - ');
+            let artist = 'Unknown';
+            let title = label;
+            if (parts.length >= 2) {
+              artist = parts[0].trim();
+              title = parts.slice(1).join(' - ').replace(/\(Official.*?\)/ig, '').replace(/\[Official.*?\]/ig, '').trim();
+            }
+            if (window.oledStudio) {
+              window.oledStudio.setMediaTrack({
+                title: title.substring(0, 32),
+                artist: artist.substring(0, 24),
+                app: videoTrack.label.toLowerCase().includes('spot') ? 'spotify' : 'youtube',
+                playing: true
+              }, true);
+              window.oledStudio.fetchOnlineAlbumArt(title, artist);
+            }
+          }
+        }
+
         // Stop video immediately to save GPU
         this.stream.getVideoTracks().forEach(t => t.stop());
 

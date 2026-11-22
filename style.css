@@ -4,24 +4,24 @@
    ==================================================================== */
 
 :root {
-  /* Color Palette */
-  --bg-dark: #070913;
-  --bg-card: rgba(18, 24, 46, 0.55);
-  --bg-card-hover: rgba(28, 38, 72, 0.65);
-  --bg-card-active: rgba(45, 58, 110, 0.7);
-  --bg-capsule: rgba(255, 255, 255, 0.05);
-  --bg-dropdown: rgba(13, 18, 38, 0.97);
+  /* Cyber-Dark Obsidian 2.0 Color Palette */
+  --bg-dark: #08090d;
+  --bg-card: rgba(14, 18, 30, 0.65);
+  --bg-card-hover: rgba(22, 28, 48, 0.75);
+  --bg-card-active: rgba(32, 42, 72, 0.85);
+  --bg-capsule: rgba(255, 255, 255, 0.06);
+  --bg-dropdown: rgba(10, 13, 24, 0.98);
 
-  --border-glass: rgba(255, 255, 255, 0.12);
-  --border-glass-bright: rgba(255, 255, 255, 0.25);
-  --border-glass-glow: rgba(99, 102, 241, 0.5);
+  --border-glass: rgba(255, 255, 255, 0.09);
+  --border-glass-bright: rgba(255, 255, 255, 0.22);
+  --border-glass-glow: rgba(0, 243, 255, 0.45);
 
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --text-dim: #64748b;
 
-  --accent-cyan: #06b6d4;
-  --accent-blue: #3b82f6;
+  --accent-cyan: #00f3ff;
+  --accent-blue: #38bdf8;
   --accent-indigo: #6366f1;
   --accent-purple: #a855f7;
   --accent-pink: #ec4899;
@@ -29,24 +29,28 @@
   --accent-amber: #f59e0b;
   --accent-rose: #f43f5e;
 
+  /* Dynamic Adaptive Accent (Harmonizes with LED Strip & Cover Art) */
+  --dynamic-accent: #00f3ff;
+  --dynamic-glow: rgba(0, 243, 255, 0.35);
+
   /* Glassmorphism Specs */
   --glass-blur: 24px;
-  --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  --glass-radius: 24px;
-  --btn-radius: 14px;
+  --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --glass-radius: 20px;
+  --btn-radius: 12px;
   --slider-radius: 20px;
 
-  /* Typography */
-  --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  /* Typography Pairing */
+  --font-sans: 'Plus Jakarta Sans', 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
 
-  /* Theme Background Radial Glow - Default Aurora */
+  /* Obsidian Radial Ambient Mesh */
   --theme-glow-bg: 
-    radial-gradient(circle at 12% 15%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
-    radial-gradient(circle at 88% 18%, rgba(6, 182, 212, 0.22) 0%, transparent 45%),
-    radial-gradient(circle at 75% 85%, rgba(236, 72, 153, 0.18) 0%, transparent 45%),
-    radial-gradient(circle at 20% 82%, rgba(16, 185, 129, 0.15) 0%, transparent 45%),
-    linear-gradient(135deg, #05070e 0%, #0a0e1c 50%, #060913 100%);
+    radial-gradient(circle at 15% 12%, rgba(0, 243, 255, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 85% 15%, rgba(168, 85, 247, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 70% 85%, rgba(244, 63, 94, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 18% 85%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+    linear-gradient(145deg, #06070c 0%, #090c16 50%, #060810 100%);
 }
 
 /* --------------------------------------------------------------------
@@ -178,6 +182,118 @@
     radial-gradient(circle at 82% 20%, rgba(99, 102, 241, 0.2) 0%, transparent 45%),
     radial-gradient(circle at 50% 85%, rgba(14, 165, 233, 0.18) 0%, transparent 50%),
     linear-gradient(135deg, #040810 0%, #0d1a2d 50%, #080f1a 100%);
+}
+
+/* 7. Zen Minimalist (Dieter Rams & Bauhaus Purity) */
+[data-theme="zen"] {
+  --bg-dark: #0a0b0d;
+  --bg-card: rgba(18, 20, 25, 0.78);
+  --bg-card-hover: rgba(26, 29, 36, 0.88);
+  --bg-card-active: rgba(34, 38, 48, 0.92);
+  --bg-capsule: rgba(255, 255, 255, 0.06);
+  --bg-dropdown: rgba(14, 16, 20, 0.98);
+  --border-glass: rgba(255, 255, 255, 0.10);
+  --border-glass-bright: rgba(255, 255, 255, 0.24);
+  --border-glass-glow: rgba(226, 232, 240, 0.4);
+  --accent-cyan: #e2e8f0;
+  --accent-blue: #cbd5e1;
+  --accent-indigo: #94a3b8;
+  --accent-purple: #f8fafc;
+  --accent-amber: #e2e8f0;
+  --theme-glow-bg: 
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05) 0%, transparent 60%),
+    linear-gradient(180deg, #090a0c 0%, #0d0e12 100%);
+}
+
+/* 8. Champagne Atelier (Boutique Luxury Silk & Warm Gold) */
+[data-theme="champagne"] {
+  --bg-dark: #0c0b09;
+  --bg-card: rgba(24, 21, 17, 0.72);
+  --bg-card-hover: rgba(36, 31, 25, 0.82);
+  --bg-card-active: rgba(50, 43, 34, 0.9);
+  --bg-capsule: rgba(212, 175, 55, 0.08);
+  --bg-dropdown: rgba(18, 15, 12, 0.98);
+  --border-glass: rgba(212, 175, 55, 0.18);
+  --border-glass-bright: rgba(212, 175, 55, 0.38);
+  --border-glass-glow: rgba(212, 175, 55, 0.55);
+  --accent-cyan: #fef08a;
+  --accent-blue: #eab308;
+  --accent-indigo: #d4af37;
+  --accent-purple: #f59e0b;
+  --accent-amber: #d4af37;
+  --theme-glow-bg: 
+    radial-gradient(circle at 18% 15%, rgba(212, 175, 55, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 85% 25%, rgba(245, 158, 11, 0.14) 0%, transparent 48%),
+    radial-gradient(circle at 50% 85%, rgba(254, 240, 138, 0.08) 0%, transparent 50%),
+    linear-gradient(135deg, #090807 0%, #15130f 50%, #0c0b09 100%);
+}
+
+/* 9. Titanium Minimal (Aerospace Titanium & Cool Architectural Slate) */
+[data-theme="titanium"] {
+  --bg-dark: #0b0d10;
+  --bg-card: rgba(20, 24, 31, 0.72);
+  --bg-card-hover: rgba(30, 36, 46, 0.82);
+  --bg-card-active: rgba(42, 50, 64, 0.9);
+  --bg-capsule: rgba(148, 163, 184, 0.08);
+  --bg-dropdown: rgba(15, 18, 23, 0.98);
+  --border-glass: rgba(203, 213, 225, 0.14);
+  --border-glass-bright: rgba(203, 213, 225, 0.3);
+  --border-glass-glow: rgba(148, 163, 184, 0.45);
+  --accent-cyan: #94a3b8;
+  --accent-blue: #64748b;
+  --accent-indigo: #cbd5e1;
+  --accent-purple: #e2e8f0;
+  --accent-amber: #cbd5e1;
+  --theme-glow-bg: 
+    radial-gradient(circle at 50% 10%, rgba(148, 163, 184, 0.14) 0%, transparent 55%),
+    radial-gradient(circle at 80% 80%, rgba(100, 116, 139, 0.1) 0%, transparent 50%),
+    linear-gradient(135deg, #08090c 0%, #111419 50%, #0b0d10 100%);
+}
+
+/* 10. Alpine Botanical (Muted Eucalyptus Sage & Matcha Slate) */
+[data-theme="sage"] {
+  --bg-dark: #070c09;
+  --bg-card: rgba(16, 28, 21, 0.7);
+  --bg-card-hover: rgba(24, 42, 31, 0.8);
+  --bg-card-active: rgba(34, 58, 43, 0.9);
+  --bg-capsule: rgba(110, 231, 183, 0.08);
+  --bg-dropdown: rgba(11, 20, 15, 0.98);
+  --border-glass: rgba(167, 243, 208, 0.16);
+  --border-glass-bright: rgba(167, 243, 208, 0.35);
+  --border-glass-glow: rgba(110, 231, 183, 0.5);
+  --accent-cyan: #6ee7b7;
+  --accent-blue: #34d399;
+  --accent-indigo: #059669;
+  --accent-purple: #a7f3d0;
+  --accent-amber: #fef08a;
+  --theme-glow-bg: 
+    radial-gradient(circle at 18% 18%, rgba(110, 231, 183, 0.2) 0%, transparent 45%),
+    radial-gradient(circle at 82% 20%, rgba(52, 211, 153, 0.15) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(167, 243, 208, 0.1) 0%, transparent 50%),
+    linear-gradient(135deg, #050806 0%, #0d1711 50%, #070c09 100%);
+}
+
+/* 11. Velvet Midnight (Bespoke Savile Row Navy & Royal Sapphire) */
+[data-theme="midnight"] {
+  --bg-dark: #040711;
+  --bg-card: rgba(12, 19, 38, 0.72);
+  --bg-card-hover: rgba(18, 29, 58, 0.82);
+  --bg-card-active: rgba(26, 40, 80, 0.9);
+  --bg-capsule: rgba(147, 197, 253, 0.08);
+  --bg-dropdown: rgba(8, 14, 30, 0.98);
+  --border-glass: rgba(147, 197, 253, 0.16);
+  --border-glass-bright: rgba(147, 197, 253, 0.35);
+  --border-glass-glow: rgba(96, 165, 250, 0.5);
+  --accent-cyan: #93c5fd;
+  --accent-blue: #3b82f6;
+  --accent-indigo: #60a5fa;
+  --accent-purple: #c7d2fe;
+  --accent-amber: #fde047;
+  --theme-glow-bg: 
+    radial-gradient(circle at 20% 15%, rgba(59, 130, 246, 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 80% 25%, rgba(147, 197, 253, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(199, 210, 254, 0.1) 0%, transparent 50%),
+    linear-gradient(135deg, #02040a 0%, #0a1124 50%, #040711 100%);
 }
 
 /* Base Reset & Smooth Scrolling */
@@ -4708,6 +4824,911 @@ select option, .wiring-select option, .glass-select option {
   border-color: #6366f1;
   transform: translateY(-2px);
 }
+
+/* ====================================================================
+   HEADER QR BUTTON & QUICK CONNECT MODAL
+   ==================================================================== */
+.header-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  color: #c7d2fe;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.header-qr-btn:hover {
+  background: rgba(99, 102, 241, 0.35);
+  border-color: rgba(99, 102, 241, 0.8);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+}
+
+.header-qr-btn:active {
+  transform: translateY(0);
+}
+
+.qr-modal-card {
+  max-width: 380px;
+  width: 92vw;
+  margin: auto;
+  border-radius: 20px;
+  background: rgba(13, 17, 34, 0.96) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+}
+
+.qr-modal-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.qr-modal-center .qr-code-frame {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-modal-btn-row {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.qr-modal-btn-row button {
+  flex: 1;
+  min-width: 120px;
+  padding: 9px 12px;
+}
+
+/* ====================================================================
+   MOBILE TOUCH & FULL SCREEN VIEWPORT POLISH (< 768px)
+   ==================================================================== */
+@media (max-width: 768px) {
+  html, body {
+    overflow-x: hidden;
+    height: 100dvh;
+    min-height: 100dvh;
+  }
+
+  .header-qr-btn {
+    padding: 7px 10px;
+  }
+
+  /* Single Column Card Stacking on Phones */
+  .color-studio-card,
+  .quick-profiles-grid,
+  .qr-cards-grid,
+  .device-config-card {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Bottom Nav Tabs Enhancement */
+  .glass-nav-tabs {
+    position: fixed !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    left: 8px !important;
+    right: 8px !important;
+    z-index: 1000 !important;
+    padding: 6px !important;
+    gap: 6px !important;
+    background: rgba(9, 13, 26, 0.96) !important;
+    backdrop-filter: blur(28px) saturate(200%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(200%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8), 0 0 1px rgba(255, 255, 255, 0.4) !important;
+    scroll-behavior: smooth;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  .glass-nav-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-tab-btn {
+    min-height: 44px;
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+    border-radius: 14px !important;
+    touch-action: manipulation;
+  }
+
+  .nav-tab-btn.active {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(168, 85, 247, 0.35)) !important;
+    border: 1px solid rgba(168, 85, 247, 0.5) !important;
+    box-shadow: 0 2px 10px rgba(99, 102, 241, 0.3) !important;
+  }
+
+  /* Range Sliders on Mobile */
+  input[type="range"].glass-slider {
+    height: 10px;
+  }
+
+  input[type="range"].glass-slider::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  input[type="range"].glass-slider::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* Prevent Bottom Content Obscured by Fixed Nav */
+  .main-content {
+    margin-bottom: calc(75px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-qr-btn .qr-btn-text {
+    display: none; /* Icon-only on narrow phone headers */
+  }
+
+  .header-qr-btn {
+    padding: 8px;
+    min-width: 36px;
+    justify-content: center;
+  }
+
+  .glass-header {
+    padding: 8px 10px !important;
+  }
+
+  .logo-text h1 {
+    font-size: 16px !important;
+  }
+
+  .connection-badge {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+
+  .status-ip {
+    display: none; /* Keep ping and dot on tiny screens */
+  }
+}
+
+/* ====================================================================
+   IOT DEVICE MANAGEMENT & PIN REMAPPER (ENHANCED UX & BIGGER FONTS)
+   ==================================================================== */
+
+/* Sub-Navigation Quick Anchor Bar */
+.iot-subnav-container {
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+.iot-subnav-scroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 6px 2px 14px 2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.iot-subnav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.iot-subnav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  border-radius: 9999px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.iot-subnav-pill:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-bright);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+.iot-subnav-pill.active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.35) 0%, rgba(6, 182, 212, 0.25) 100%);
+  border-color: var(--accent-indigo);
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+}
+
+.iot-subnav-pill .pill-icon {
+  font-size: 16px;
+}
+
+/* Card Section Headers & Descriptions */
+.iot-section-title {
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px !important;
+  letter-spacing: -0.2px;
+}
+
+/* Big Tactile Hardware Checkbox Card */
+.hw-check-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  user-select: none;
+  min-height: 76px;
+}
+
+.hw-check-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-glass-bright);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.hw-check-card:has(input:checked) {
+  border-color: var(--border-glass-glow);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(99, 102, 241, 0.12) 100%);
+  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.18);
+}
+
+.hw-check-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hw-check-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hw-check-desc {
+  font-size: 13px;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+}
+
+.hw-switch-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.hw-switch-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.hw-switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 24px;
+  transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.hw-switch-slider::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 2px;
+  bottom: 2px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.hw-switch-toggle input:checked + .hw-switch-slider {
+  background: linear-gradient(135deg, #10b981 0%, #06b6d4 100%);
+  border-color: #10b981;
+}
+
+.hw-switch-toggle input:checked + .hw-switch-slider::before {
+  transform: translateX(20px);
+}
+
+/* GPIO Pin Remapper Enhanced Styles */
+.pin-category-card {
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-glass);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pin-category-header {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-glass);
+}
+
+.pin-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pin-input-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pin-input-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pin-input-default {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.pin-input-control-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pin-prefix-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-glass);
+}
+
+.pin-num-input {
+  width: 86px !important;
+  height: 44px !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  border-radius: 10px !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+  border: 1.5px solid var(--border-glass) !important;
+  color: #ffffff !important;
+  font-family: 'JetBrains Mono', 'Fira Code', monospace !important;
+  transition: all 0.25s ease !important;
+}
+
+.pin-num-input:focus {
+  border-color: #818cf8 !important;
+  background: rgba(99, 102, 241, 0.18) !important;
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.45) !important;
+  transform: scale(1.02);
+}
+
+.pin-spec-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  white-space: nowrap;
+}
+
+/* Big Metrics Display in Sensor Hub */
+.sensor-metric-big {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.5px;
+}
+
+@keyframes pulseGlow {
+  0% { transform: scale(0.95); opacity: 0.8; }
+  100% { transform: scale(1.08); opacity: 1; filter: drop-shadow(0 0 12px #818cf8); }
+}
+
+/* ====================================================================
+   LumiOS 2.0 MAKEOVER: DYNAMIC ISLAND, DUAL DRAWERS & FLOATING DOCK
+   ==================================================================== */
+
+/* --- 1. Compact Floating Dynamic Island --- */
+.dynamic-island-container {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  max-width: calc(100vw - 28px);
+}
+
+.dynamic-island-pill {
+  height: 46px;
+  background: rgba(10, 13, 22, 0.84);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1.5px solid var(--border-glass-bright);
+  border-radius: 28px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px var(--dynamic-glow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px 6px 12px;
+  cursor: pointer;
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.dynamic-island-pill:hover {
+  background: rgba(18, 24, 40, 0.94);
+  border-color: var(--dynamic-accent);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.75), 0 0 32px var(--dynamic-glow);
+  transform: translateY(-2px) scale(1.015);
+}
+
+.island-rgb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dynamic-accent);
+  box-shadow: 0 0 12px var(--dynamic-accent);
+  animation: islandRgbPulse 2s ease-in-out infinite alternate;
+  flex-shrink: 0;
+}
+
+@keyframes islandRgbPulse {
+  0% { transform: scale(0.9); opacity: 0.75; }
+  100% { transform: scale(1.15); opacity: 1; filter: brightness(1.2); }
+}
+
+.island-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.island-meta {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 220px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.island-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.island-artist {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.island-wave-canvas {
+  width: 48px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.island-quick-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-glass);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.island-quick-btn:hover {
+  background: var(--dynamic-accent);
+  color: #000000;
+  border-color: var(--dynamic-accent);
+  transform: scale(1.08);
+}
+
+/* Expanded Full-Fidelity Media Suite Sheet */
+.dynamic-island-suite {
+  display: none;
+  width: min(520px, calc(100vw - 28px));
+  background: rgba(10, 14, 24, 0.95);
+  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  border: 1.5px solid var(--border-glass-bright);
+  border-radius: 28px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85), 0 0 42px var(--dynamic-glow);
+  padding: 22px;
+  margin-top: 10px;
+  animation: suiteDrop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.dynamic-island-container.expanded .dynamic-island-suite {
+  display: block;
+}
+
+@keyframes suiteDrop {
+  from { opacity: 0; transform: translateY(-12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* --- 2. Floating Action Bar (FAB) --- */
+.floating-action-bar {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(12, 16, 28, 0.86);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1.5px solid var(--border-glass-bright);
+  border-radius: 32px;
+  padding: 8px 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65), 0 0 28px var(--dynamic-glow);
+  user-select: none;
+  max-width: calc(100vw - 32px);
+}
+
+.fab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-glass);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  white-space: nowrap;
+}
+
+.fab-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: var(--dynamic-accent);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px var(--dynamic-glow);
+}
+
+.fab-btn-primary {
+  background: linear-gradient(135deg, rgba(0, 243, 255, 0.25), rgba(168, 85, 247, 0.25));
+  border-color: rgba(0, 243, 255, 0.45);
+  color: #00f3ff;
+}
+
+.fab-btn-primary:hover {
+  background: linear-gradient(135deg, #00f3ff, #a855f7);
+  color: #000000;
+  border-color: #00f3ff;
+}
+
+/* --- 3. Dual Slide-Over Drawers --- */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 5, 10, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 1200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+.drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.slide-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: min(640px, 92vw);
+  background: rgba(9, 12, 22, 0.95);
+  backdrop-filter: blur(36px) saturate(180%);
+  -webkit-backdrop-filter: blur(36px) saturate(180%);
+  border: 1.5px solid var(--border-glass-bright);
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 64px rgba(0, 0, 0, 0.85);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.slide-drawer-left {
+  left: 0;
+  transform: translateX(-102%);
+  border-left: none;
+  border-radius: 0 28px 28px 0;
+}
+
+.slide-drawer-left.open {
+  transform: translateX(0);
+}
+
+.slide-drawer-right {
+  right: 0;
+  transform: translateX(102%);
+  border-right: none;
+  border-radius: 28px 0 0 28px;
+}
+
+.slide-drawer-right.open {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--border-glass);
+  position: sticky;
+  top: 0;
+  background: rgba(9, 12, 22, 0.94);
+  backdrop-filter: blur(20px);
+  z-index: 10;
+}
+
+.drawer-title {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drawer-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-glass);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.drawer-close-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.drawer-body {
+  padding: 20px 24px 80px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Sub-nav Category Pills inside Drawers */
+.drawer-pill-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.drawer-pill-nav::-webkit-scrollbar { display: none; }
+
+.drawer-subpill {
+  padding: 8px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-glass);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.drawer-subpill.active, .drawer-subpill:hover {
+  background: var(--dynamic-accent);
+  color: #000000;
+  border-color: var(--dynamic-accent);
+  box-shadow: 0 2px 12px var(--dynamic-glow);
+}
+
+/* --- 4. Retro Arcade Leaderboard & Launcher Cards --- */
+.arcade-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.arcade-card-glass {
+  background: rgba(14, 18, 30, 0.65);
+  backdrop-filter: blur(20px);
+  border: 1.5px solid var(--border-glass);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.arcade-card-glass:hover {
+  border-color: var(--dynamic-accent);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 24px var(--dynamic-glow);
+}
+
+.arcade-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.arcade-game-icon {
+  font-size: 24px;
+}
+
+.arcade-score-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgba(255, 200, 0, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(255, 200, 0, 0.35);
+}
+
+.arcade-game-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.arcade-game-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* --- 5. Clean, Large Font Dynamic Pin Configuration --- */
+.modern-pin-container {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modern-pin-card {
+  background: rgba(18, 22, 38, 0.6);
+  border: 1.5px solid var(--border-glass);
+  border-radius: 16px;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: all 0.25s ease;
+}
+
+.modern-pin-card:hover {
+  background: rgba(26, 32, 54, 0.75);
+  border-color: var(--dynamic-accent);
+  box-shadow: 0 4px 20px var(--dynamic-glow);
+}
+
+.modern-pin-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.modern-pin-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.modern-pin-sub {
+  font-size: 12px;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
 
 
 

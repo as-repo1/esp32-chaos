@@ -272,6 +272,11 @@ class LyricsStudioManager {
     this.wipeProgress = Math.max(0.0, Math.min(1.0, elapsed / duration));
 
     this.highlightActiveInList(idx);
+
+    const suiteLyricsLine = document.getElementById('suiteLyricsLine');
+    if (suiteLyricsLine) {
+      suiteLyricsLine.textContent = currentLine?.text || 'LumiOS Synced Karaoke Stage';
+    }
   }
 
   sendLyricsToEsp32() {

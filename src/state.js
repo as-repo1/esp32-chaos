@@ -4,7 +4,7 @@
    ==================================================================== */
 
 // Configuration & Default State
-const defaultTargetIp = '10.142.252.233';
+const defaultTargetIp = '10.187.80.233';
 
 function sanitizeIp(ip) {
   if (!ip || ip === '0.0.0.0' || ip === 'localhost' || ip === '127.0.0.1' || ip === '[::]' || ip === '10.109.101.60') {
@@ -34,10 +34,11 @@ try {
 let initialIp = defaultTargetIp;
 try {
   const stored = localStorage.getItem('wled_ip');
-  initialIp = sanitizeIp(queryIp || stored || detectedHost);
+  const isDirectHost = (detectedHost && detectedHost !== defaultTargetIp);
+  initialIp = sanitizeIp(queryIp || (isDirectHost ? detectedHost : (stored || detectedHost)));
   localStorage.setItem('wled_ip', initialIp);
 } catch (e) {
-  initialIp = queryIp || defaultTargetIp;
+  initialIp = queryIp || detectedHost || defaultTargetIp;
 }
 
 const APP_STATE = {
