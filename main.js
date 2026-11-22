@@ -44,6 +44,7 @@ try {
 const APP_STATE = {
   ip: initialIp,
   ledCount: parseInt(localStorage.getItem('wled_led_count') || '59', 10),
+  activeLedTarget: 'internal', // 'internal' (GPIO 48) or 'external' (WS2812B desk strip)
   activeSlot: 0,
   colors: [
     [255, 0, 85],   // Primary
@@ -3189,9 +3190,29 @@ function updateActiveColor(r, g, b, sendToDevice = false) {
   virtualStrip.setUniformColor(r, g, b);
 
   if (sendToDevice) {
-    wled.send({
-      seg: { col: APP_STATE.colors, fx: 0 }
-    });
+    if (APP_STATE.activeLedTarget === 'internal') {
+      const hex = rgbToHex(r, g, b).replace('#', '');
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      fetch(`http://${targetIp}/set?rgb_mode=4&rgb_hex=${hex}`).catch(() => {});
+      const internalDot = document.getElementById('targetInternalSwatch');
+      if (internalDot) {
+        internalDot.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        internalDot.style.boxShadow = `0 0 12px rgb(${r}, ${g}, ${b})`;
+      }
+      const picker = document.getElementById('pickerInternalRgb');
+      if (picker) picker.value = '#' + hex;
+      const hexIn = document.getElementById('hexInternalRgb');
+      if (hexIn) hexIn.value = hex.toUpperCase();
+      const dotCard = document.getElementById('dotInternalRgb');
+      if (dotCard) {
+        dotCard.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        dotCard.style.boxShadow = `0 0 14px rgb(${r}, ${g}, ${b})`;
+      }
+    } else {
+      wled.send({
+        seg: { col: APP_STATE.colors, fx: 0 }
+      });
+    }
   }
 }
 
@@ -3254,7 +3275,16 @@ function setGlobalBrightness(val, sourceId = '') {
   const bri = Math.max(0, Math.min(255, parseInt(val, 10)));
   APP_STATE.brightness = bri;
   updateBrightnessUI(bri);
-  wled.send({ bri: bri });
+  if (APP_STATE.activeLedTarget === 'internal') {
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/set?rgb_bri=${bri}`).catch(() => {});
+    const rgbBri = document.getElementById('sliderInternalBri');
+    if (rgbBri) rgbBri.value = bri;
+    const rgbVal = document.getElementById('valInternalBri');
+    if (rgbVal) rgbVal.textContent = Math.round((bri / 255) * 100) + '%';
+  } else {
+    wled.send({ bri: bri });
+  }
 }
 
 function updateSyncUI(send, recv) {
@@ -3850,11 +3880,44 @@ function initEventListeners() {
     });
   });
 
+  // Docs & Manual Header Shortcut & Live Search
+  document.getElementById('btnHeaderDocs')?.addEventListener('click', () => {
+    document.querySelector('.nav-tab-btn[data-tab="tabDocs"]')?.click();
+  });
+
+  initLedTargetSelector();
+
+  const docsSearch = document.getElementById('docsSearchInput');
+  docsSearch?.addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    document.querySelectorAll('.docs-section-card').forEach(card => {
+      const text = card.textContent.toLowerCase();
+      card.style.display = (!q || text.includes(q)) ? 'block' : 'none';
+    });
+  });
+
+  document.querySelectorAll('.docs-chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.docs-chip-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cat = btn.dataset.cat;
+      document.querySelectorAll('.docs-section-card').forEach(card => {
+        card.style.display = (cat === 'all' || card.dataset.cat === cat) ? 'block' : 'none';
+      });
+    });
+  });
+
   // Master Power
   document.getElementById('masterPowerBtn')?.addEventListener('click', () => {
     APP_STATE.power = !APP_STATE.power;
     updatePowerUI(APP_STATE.power);
-    wled.send({ on: APP_STATE.power }, true);
+    if (APP_STATE.activeLedTarget === 'internal') {
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      fetch(`http://${targetIp}/set?rgb_mode=${APP_STATE.power ? 4 : 7}`).catch(() => {});
+      showToast(APP_STATE.power ? 'Onboard RGB Powered ON' : 'Onboard RGB Powered OFF');
+    } else {
+      wled.send({ on: APP_STATE.power }, true);
+    }
   });
 
   // Universal Brightness Synchronization (Master, Header, Movie, Music)
@@ -4685,19 +4748,19 @@ function initDynamicIsland() {
       waveTick += 0.08;
       ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
 
-      const isPlaying = window._oledStudio ? window._oledStudio.media.playing : true;
+      const isPlaying = !!(window._oledStudio && window._oledStudio.media && window._oledStudio.media.playing);
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--dynamic-accent') || '#00f3ff';
-      ctx.fillStyle = accent.trim() || '#00f3ff';
+      ctx.fillStyle = isPlaying ? (accent.trim() || '#00f3ff') : 'rgba(255, 255, 255, 0.2)';
 
       for (let i = 0; i < barCount; i++) {
         const x = i * (barWidth + gap) + 4;
-        let h = 3;
+        let h = 2;
         if (isPlaying) {
           const sine = Math.sin(waveTick * 1.8 + i * 1.2);
           const cosine = Math.cos(waveTick * 2.5 - i * 0.9);
           h = Math.max(3, Math.min(14, Math.floor(8 + sine * 4 + cosine * 3)));
         } else {
-          h = Math.max(2, Math.floor(3 + Math.sin(waveTick * 0.8 + i) * 1.5));
+          h = 2;
         }
         const y = waveCanvas.height - h;
         ctx.beginPath();
@@ -4913,6 +4976,68 @@ function initPortalTheme() {
   });
 }
 
+function initLedTargetSelector() {
+  const btnInternal = document.getElementById('btnSelectInternalRgb');
+  const btnExternal = document.getElementById('btnSelectExternalStrip');
+  const pill = document.getElementById('activeLedTargetPill');
+  const modesPanel = document.getElementById('internalRgbModesPanel');
+
+  const setTarget = (target, save = true) => {
+    APP_STATE.activeLedTarget = target;
+    if (save) {
+      try { localStorage.setItem('lumios_led_target', target); } catch(e) {}
+    }
+    if (target === 'internal') {
+      btnInternal?.classList.add('active');
+      btnExternal?.classList.remove('active');
+      if (pill) {
+        pill.textContent = '💡 INTERNAL RGB ACTIVE (SINGLE LED)';
+        pill.style.background = 'rgba(16, 185, 129, 0.25)';
+        pill.style.color = '#34d399';
+        pill.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+      }
+      if (modesPanel) modesPanel.style.display = 'block';
+      if (save) showToast('🎯 Target: Onboard RGB LED (GPIO 48)');
+    } else {
+      btnExternal?.classList.add('active');
+      btnInternal?.classList.remove('active');
+      if (pill) {
+        pill.textContent = '🌈 EXTERNAL STRIP ACTIVE (WS2812B)';
+        pill.style.background = 'rgba(59, 130, 246, 0.25)';
+        pill.style.color = '#60a5fa';
+        pill.style.borderColor = 'rgba(96, 165, 250, 0.4)';
+      }
+      if (modesPanel) modesPanel.style.display = 'none';
+      if (save) showToast('🎯 Target: External Desk LED Strip');
+    }
+  };
+
+  btnInternal?.addEventListener('click', () => setTarget('internal'));
+  btnExternal?.addEventListener('click', () => setTarget('external'));
+
+  // Load saved preference (defaults to 'internal' as requested by user)
+  let saved = 'internal';
+  try {
+    const s = localStorage.getItem('lumios_led_target');
+    if (s === 'external' || s === 'internal') saved = s;
+  } catch(e) {}
+  setTarget(saved, false);
+
+  // Wire internal RGB mode buttons inside Lighting Studio
+  document.querySelectorAll('#internalRgbModeBtnsGroup button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#internalRgbModeBtnsGroup button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = parseInt(btn.dataset.rgbmode, 10);
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      fetch(`http://${targetIp}/set?rgb_mode=${mode}`).catch(() => {});
+      const badge = document.getElementById('currentRgbModeText');
+      if (badge) badge.textContent = btn.textContent.toUpperCase();
+      showToast(`Onboard RGB Mode: ${btn.textContent}`);
+    });
+  });
+}
+
 
 // ====================================================================
 // TAB: OLED HARDWARE HUD & DISPLAY STUDIO CONTROLLER
@@ -4956,12 +5081,12 @@ class OledStudioManager {
 
     // Live Media Cache from ESP32 /status or media sync daemon
     this.media = {
-      title: "Starboy",
-      artist: "The Weeknd ft. Daft Punk",
+      title: "Waiting for Media...",
+      artist: "LumiOS Ready",
       app: "spotify",
-      pos: 84,
-      dur: 230,
-      playing: true,
+      pos: 0,
+      dur: 0,
+      playing: false,
       hasArt: false
     };
 
@@ -5125,9 +5250,15 @@ class OledStudioManager {
     const artistInput = document.getElementById('mediaInputArtist');
 
     const handleTrackInputChange = () => {
-      const title = titleInput?.value.trim() || 'Starboy';
-      const artist = artistInput?.value.trim() || 'The Weeknd';
-      this.setMediaTrack({ title, artist }, true);
+      const title = titleInput?.value.trim() || 'Waiting for Media...';
+      const artist = artistInput?.value.trim() || 'LumiOS Ready';
+      const isIdle = (title === 'Waiting for Media...');
+      this.setMediaTrack({ title, artist, playing: !isIdle }, true);
+      if (!isIdle) {
+        this.fetchOnlineAlbumArt(title, artist);
+      } else {
+        this.resetArtToDefault();
+      }
     };
 
     titleInput?.addEventListener('change', handleTrackInputChange);
@@ -5326,16 +5457,16 @@ class OledStudioManager {
     }
   }
 
-  resetArtToDefault() {
+  resetArtToDefault(notify = true) {
     this.uploadedArtCanvas = null;
     this.media.hasArt = false;
     this.syncUI();
-    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' fill='%236366f1'><rect width='88' height='88' rx='14'/><circle cx='44' cy='44' r='20' fill='%23000'/></svg>";
+    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 24 24' fill='none' stroke='%2300f3ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect width='24' height='24' rx='6' fill='%23111827'/><path d='M9 18V5l12-2v13'/><circle cx='6' cy='18' r='3'/><circle cx='18' cy='16' r='3'/></svg>";
     const islandThumb = document.getElementById('islandThumb');
     if (islandThumb) islandThumb.src = defaultArt;
     const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
     if (suiteAlbumArt) suiteAlbumArt.src = defaultArt;
-    showToast('Album Artwork reset to Default Album Cover');
+    if (notify) showToast('Album Artwork reset to Default Album Cover');
   }
 
   setMediaTrack(meta, pushToEsp32 = true) {
@@ -5742,12 +5873,16 @@ class OledStudioManager {
         const res = await fetch(`http://${targetIp}/status`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data.media_title && data.media_title !== 'Waiting for Media...') {
+          if (data.media_title !== undefined) {
             const titleChanged = (this.media.title !== data.media_title);
             this.media.title = data.media_title;
-            if (data.media_artist && data.media_artist !== 'LumiOS Ready') this.media.artist = data.media_artist;
-            if (titleChanged && !data.has_art) {
-              this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+            this.media.artist = data.media_artist || (data.media_title === 'Waiting for Media...' ? 'LumiOS Ready' : 'Unknown Artist');
+            if (titleChanged) {
+              if (data.media_title === 'Waiting for Media...') {
+                this.resetArtToDefault(false);
+              } else {
+                this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+              }
             }
           }
           if (data.media_app) this.media.app = data.media_app.toLowerCase();
@@ -7229,16 +7364,53 @@ class SensorStudio {
       });
       const rgbSlider = document.getElementById('sliderInternalRgbBri');
       const rgbVal = document.getElementById('internalRgbBriVal');
+      const drawerBriBadge = document.getElementById('drawerRgbBriBadge');
       if (rgbSlider && !this.isDraggingRgbBri && data.rgb_bri !== undefined) {
         rgbSlider.value = data.rgb_bri;
       }
-      if (rgbVal && data.rgb_bri !== undefined) {
-        rgbVal.textContent = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+      if (data.rgb_bri !== undefined) {
+        const pct = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+        if (rgbVal) rgbVal.textContent = pct;
+        if (drawerBriBadge) drawerBriBadge.textContent = pct;
       }
       const rgbDot = document.getElementById('internalRgbLiveDot');
-      if (rgbDot && data.rgb_r !== undefined) {
-        rgbDot.style.backgroundColor = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
-        rgbDot.style.boxShadow = `0 0 12px rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+      const drawerDot = document.getElementById('drawerRgbLiveDot');
+      const islandDot = document.getElementById('islandRgbDot');
+      if (data.rgb_r !== undefined) {
+        const colStr = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+        const glowStr = `0 0 12px rgba(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b}, 0.8)`;
+        if (rgbDot) {
+          rgbDot.style.backgroundColor = colStr;
+          rgbDot.style.boxShadow = glowStr;
+        }
+        if (drawerDot) {
+          drawerDot.style.backgroundColor = colStr;
+          drawerDot.style.boxShadow = glowStr;
+        }
+        if (islandDot) {
+          islandDot.style.backgroundColor = colStr;
+          islandDot.style.boxShadow = glowStr;
+        }
+      }
+
+      // Sync custom color picker & swatches
+      if (data.rgb_custom_r !== undefined) {
+        const r = data.rgb_custom_r.toString(16).padStart(2, '0');
+        const g = data.rgb_custom_g.toString(16).padStart(2, '0');
+        const b = data.rgb_custom_b.toString(16).padStart(2, '0');
+        const hex = `#${r}${g}${b}`.toUpperCase();
+
+        const picker = document.getElementById('pickerInternalRgb');
+        const hexInput = document.getElementById('hexInternalRgb');
+        const hexLabel = document.getElementById('internalRgbCurrentHex');
+
+        if (picker && picker !== document.activeElement) picker.value = hex;
+        if (hexInput && hexInput !== document.activeElement) hexInput.value = hex;
+        if (hexLabel) hexLabel.textContent = hex;
+
+        document.querySelectorAll('.internal-rgb-swatch-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.col.toUpperCase() === hex);
+        });
       }
     }
 
@@ -7595,6 +7767,51 @@ class SensorStudio {
         this.sendSet(`rgb_bri=${e.target.value}`);
       });
     }
+
+    // Onboard RGB Custom Color Picker & Hex Inputs
+    const rgbPicker = document.getElementById('pickerInternalRgb');
+    const rgbHexInput = document.getElementById('hexInternalRgb');
+    const rgbHexLabel = document.getElementById('internalRgbCurrentHex');
+
+    if (rgbPicker) {
+      rgbPicker.addEventListener('input', (e) => {
+        const hex = e.target.value.toUpperCase();
+        if (rgbHexInput) rgbHexInput.value = hex;
+        if (rgbHexLabel) rgbHexLabel.textContent = hex;
+      });
+      rgbPicker.addEventListener('change', (e) => {
+        const hex = e.target.value.replace('#', '');
+        this.sendSet(`rgb_hex=${hex}&rgb_mode=4&srv_rgb=1`);
+        showToast(`Onboard LED Color: #${hex.toUpperCase()}`);
+      });
+    }
+
+    if (rgbHexInput) {
+      rgbHexInput.addEventListener('change', (e) => {
+        let hex = e.target.value.trim().toUpperCase();
+        if (!hex.startsWith('#')) hex = '#' + hex;
+        if (/^#[0-9A-F]{6}$/i.test(hex)) {
+          if (rgbPicker) rgbPicker.value = hex;
+          if (rgbHexLabel) rgbHexLabel.textContent = hex;
+          this.sendSet(`rgb_hex=${hex.replace('#','')}&rgb_mode=4&srv_rgb=1`);
+          showToast(`Onboard LED Color: ${hex}`);
+        }
+      });
+    }
+
+    // Onboard RGB Preset Swatches (Studio & Drawer)
+    document.querySelectorAll('.internal-rgb-swatch-btn, .drawer-rgb-quick-col').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const hex = btn.dataset.col;
+        if (hex) {
+          if (rgbPicker) rgbPicker.value = hex;
+          if (rgbHexInput) rgbHexInput.value = hex;
+          if (rgbHexLabel) rgbHexLabel.textContent = hex;
+          this.sendSet(`rgb_hex=${hex.replace('#','')}&rgb_mode=4&srv_rgb=1`);
+          showToast(`Onboard LED Color: ${btn.textContent.trim()} (${hex})`);
+        }
+      });
+    });
 
     // Arcade Mini Games Selector
     document.querySelectorAll('.arcade-game-select-btn').forEach(btn => {

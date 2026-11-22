@@ -164,16 +164,53 @@ class SensorStudio {
       });
       const rgbSlider = document.getElementById('sliderInternalRgbBri');
       const rgbVal = document.getElementById('internalRgbBriVal');
+      const drawerBriBadge = document.getElementById('drawerRgbBriBadge');
       if (rgbSlider && !this.isDraggingRgbBri && data.rgb_bri !== undefined) {
         rgbSlider.value = data.rgb_bri;
       }
-      if (rgbVal && data.rgb_bri !== undefined) {
-        rgbVal.textContent = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+      if (data.rgb_bri !== undefined) {
+        const pct = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+        if (rgbVal) rgbVal.textContent = pct;
+        if (drawerBriBadge) drawerBriBadge.textContent = pct;
       }
       const rgbDot = document.getElementById('internalRgbLiveDot');
-      if (rgbDot && data.rgb_r !== undefined) {
-        rgbDot.style.backgroundColor = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
-        rgbDot.style.boxShadow = `0 0 12px rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+      const drawerDot = document.getElementById('drawerRgbLiveDot');
+      const islandDot = document.getElementById('islandRgbDot');
+      if (data.rgb_r !== undefined) {
+        const colStr = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+        const glowStr = `0 0 12px rgba(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b}, 0.8)`;
+        if (rgbDot) {
+          rgbDot.style.backgroundColor = colStr;
+          rgbDot.style.boxShadow = glowStr;
+        }
+        if (drawerDot) {
+          drawerDot.style.backgroundColor = colStr;
+          drawerDot.style.boxShadow = glowStr;
+        }
+        if (islandDot) {
+          islandDot.style.backgroundColor = colStr;
+          islandDot.style.boxShadow = glowStr;
+        }
+      }
+
+      // Sync custom color picker & swatches
+      if (data.rgb_custom_r !== undefined) {
+        const r = data.rgb_custom_r.toString(16).padStart(2, '0');
+        const g = data.rgb_custom_g.toString(16).padStart(2, '0');
+        const b = data.rgb_custom_b.toString(16).padStart(2, '0');
+        const hex = `#${r}${g}${b}`.toUpperCase();
+
+        const picker = document.getElementById('pickerInternalRgb');
+        const hexInput = document.getElementById('hexInternalRgb');
+        const hexLabel = document.getElementById('internalRgbCurrentHex');
+
+        if (picker && picker !== document.activeElement) picker.value = hex;
+        if (hexInput && hexInput !== document.activeElement) hexInput.value = hex;
+        if (hexLabel) hexLabel.textContent = hex;
+
+        document.querySelectorAll('.internal-rgb-swatch-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.col.toUpperCase() === hex);
+        });
       }
     }
 
@@ -530,6 +567,51 @@ class SensorStudio {
         this.sendSet(`rgb_bri=${e.target.value}`);
       });
     }
+
+    // Onboard RGB Custom Color Picker & Hex Inputs
+    const rgbPicker = document.getElementById('pickerInternalRgb');
+    const rgbHexInput = document.getElementById('hexInternalRgb');
+    const rgbHexLabel = document.getElementById('internalRgbCurrentHex');
+
+    if (rgbPicker) {
+      rgbPicker.addEventListener('input', (e) => {
+        const hex = e.target.value.toUpperCase();
+        if (rgbHexInput) rgbHexInput.value = hex;
+        if (rgbHexLabel) rgbHexLabel.textContent = hex;
+      });
+      rgbPicker.addEventListener('change', (e) => {
+        const hex = e.target.value.replace('#', '');
+        this.sendSet(`rgb_hex=${hex}&rgb_mode=4&srv_rgb=1`);
+        showToast(`Onboard LED Color: #${hex.toUpperCase()}`);
+      });
+    }
+
+    if (rgbHexInput) {
+      rgbHexInput.addEventListener('change', (e) => {
+        let hex = e.target.value.trim().toUpperCase();
+        if (!hex.startsWith('#')) hex = '#' + hex;
+        if (/^#[0-9A-F]{6}$/i.test(hex)) {
+          if (rgbPicker) rgbPicker.value = hex;
+          if (rgbHexLabel) rgbHexLabel.textContent = hex;
+          this.sendSet(`rgb_hex=${hex.replace('#','')}&rgb_mode=4&srv_rgb=1`);
+          showToast(`Onboard LED Color: ${hex}`);
+        }
+      });
+    }
+
+    // Onboard RGB Preset Swatches (Studio & Drawer)
+    document.querySelectorAll('.internal-rgb-swatch-btn, .drawer-rgb-quick-col').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const hex = btn.dataset.col;
+        if (hex) {
+          if (rgbPicker) rgbPicker.value = hex;
+          if (rgbHexInput) rgbHexInput.value = hex;
+          if (rgbHexLabel) rgbHexLabel.textContent = hex;
+          this.sendSet(`rgb_hex=${hex.replace('#','')}&rgb_mode=4&srv_rgb=1`);
+          showToast(`Onboard LED Color: ${btn.textContent.trim()} (${hex})`);
+        }
+      });
+    });
 
     // Arcade Mini Games Selector
     document.querySelectorAll('.arcade-game-select-btn').forEach(btn => {

@@ -44,6 +44,7 @@ try {
 const APP_STATE = {
   ip: initialIp,
   ledCount: parseInt(localStorage.getItem('wled_led_count') || '59', 10),
+  activeLedTarget: 'internal', // 'internal' (GPIO 48) or 'external' (WS2812B desk strip)
   activeSlot: 0,
   colors: [
     [255, 0, 85],   // Primary

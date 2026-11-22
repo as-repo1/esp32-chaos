@@ -5770,7 +5770,7 @@ select option, .wiring-select option, .glass-select option {
     <!-- Compact Pill State -->
     <div class="dynamic-island-pill" id="islandPill">
       <div class="island-rgb-dot" id="islandRgbDot" title="Mirrored ESP32 Onboard RGB LED State"></div>
-      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' fill='%236366f1'><rect width='28' height='28' rx='7'/><circle cx='14' cy='14' r='6' fill='%23000'/></svg>" class="island-thumb" id="islandThumb" alt="Album Art" />
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='%2300f3ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect width='24' height='24' rx='6' fill='%23111827'/><path d='M9 18V5l12-2v13'/><circle cx='6' cy='18' r='3'/><circle cx='18' cy='16' r='3'/></svg>" class="island-thumb" id="islandThumb" alt="Album Art" />
       <div class="island-meta">
         <span class="island-title" id="islandTitle">Waiting for Media...</span>
         <span class="island-artist" id="islandArtist">LumiOS Ready</span>
@@ -5793,7 +5793,7 @@ select option, .wiring-select option, .glass-select option {
       </div>
 
       <div style="display: grid; grid-template-columns: 88px 1fr; gap: 16px; align-items: center; margin-bottom: 16px;">
-        <img id="suiteAlbumArtImg" src="" style="width: 88px; height: 88px; border-radius: 14px; object-fit: cover; background: #000; border: 1.5px solid var(--border-glass-bright); box-shadow: 0 8px 24px rgba(0,0,0,0.6);" alt="Cover" />
+        <img id="suiteAlbumArtImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 24 24' fill='none' stroke='%2300f3ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect width='24' height='24' rx='6' fill='%23111827'/><path d='M9 18V5l12-2v13'/><circle cx='6' cy='18' r='3'/><circle cx='18' cy='16' r='3'/></svg>" style="width: 88px; height: 88px; border-radius: 14px; object-fit: cover; background: #000; border: 1.5px solid var(--border-glass-bright); box-shadow: 0 8px 24px rgba(0,0,0,0.6);" alt="Cover" />
         <div style="display: flex; flex-direction: column; gap: 4px; overflow: hidden;">
           <div id="suiteTrackTitle" style="font-size: 16px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Waiting for Media...</div>
           <div id="suiteTrackArtist" style="font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">LumiOS Ready</div>
@@ -6002,6 +6002,11 @@ select option, .wiring-select option, .glass-select option {
           <span class="qr-btn-text">📱 Scan QR</span>
         </button>
 
+        <button class="glass-btn btn-small" id="btnHeaderDocs" title="Open Complete Manual & Hardware Documentation" style="font-weight: 700; color: #34d399; border-color: rgba(52, 211, 153, 0.4); display: flex; align-items: center; gap: 5px;">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="16" y2="11"/></svg>
+          <span>📖 Manual</span>
+        </button>
+
         <button class="glass-btn power-toggle-btn" id="masterPowerBtn" title="Toggle WLED Power">
           <svg class="power-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.2" fill="none">
             <path d="M18.36 6.64a9 9 0 1 1-12.73 0M12 2v10"></path>
@@ -6068,6 +6073,12 @@ select option, .wiring-select option, .glass-select option {
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Settings & Device</span>
       </button>
+
+      <button class="nav-tab-btn" id="tabBtnDocs" data-tab="tabDocs" style="border-left: 1px solid var(--border-glass-bright); margin-left: 4px;">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="16" y2="11"/></svg>
+        <span>Docs & Manual</span>
+        <span class="live-pill" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700;">MANUAL</span>
+      </button>
     </nav>
 
     <!-- Main Content Panels -->
@@ -6077,6 +6088,37 @@ select option, .wiring-select option, .glass-select option {
            TAB 1: LIGHTING STUDIO
            ======================================================== -->
       <section class="tab-panel active" id="tabLighting">
+
+        <!-- HARDWARE LIGHTING TARGET SELECTOR (Internal RGB vs External Strip) -->
+        <div class="glass-card" style="margin-bottom: 20px; padding: 16px 20px; border: 1.5px solid var(--border-glass-bright); background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(0,0,0,0.5));">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 24px;">🎯</span>
+              <div>
+                <h3 style="margin: 0; font-size: 16px; font-weight: 800; color: #fff;">Lighting Target Selection</h3>
+                <span style="font-size: 12px; color: var(--text-muted);">Choose which hardware to control — Color wheel, sliders, presets, and brightness route directly to your active target</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span class="badge" id="activeLedTargetPill" style="background: rgba(16, 185, 129, 0.25); color: #34d399; font-weight: 800; font-size: 11px; padding: 6px 14px; border: 1px solid rgba(52, 211, 153, 0.4);">
+                💡 INTERNAL RGB ACTIVE (SINGLE LED)
+              </span>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button class="glass-btn active" id="btnSelectInternalRgb" style="padding: 14px 18px; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 12px; transition: all 0.2s ease; border-color: rgba(52, 211, 153, 0.5);">
+              <span class="slot-swatch" id="targetInternalSwatch" style="width: 14px; height: 14px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 10px #00ff88;"></span>
+              <span>💡 Onboard RGB LED (GPIO 48)</span>
+            </button>
+            <button class="glass-btn" id="btnSelectExternalStrip" style="padding: 14px 18px; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 12px; transition: all 0.2s ease;">
+              <span style="font-size: 16px;">🌈</span>
+              <span>External Desk Strip (WS2812B)</span>
+              <span class="badge" id="stripLedCountBadge" style="font-size: 10px; background: rgba(59, 130, 246, 0.25); color: #60a5fa; margin-left: 4px;">60 LEDs</span>
+            </button>
+          </div>
+        </div>
+
         <div class="grid-layout-studio">
 
           <!-- Left Column: Master Brightness & Color Wheel Card -->
@@ -6096,6 +6138,24 @@ select option, .wiring-select option, .glass-select option {
                 <span class="capsule-value" id="briValueText">100% (255)</span>
               </div>
               <input type="range" min="0" max="255" value="128" id="sliderMasterBri" class="glass-slider" />
+            </div>
+
+            <!-- Onboard RGB Operating Mode Selector (Controlled when Internal RGB is Active) -->
+            <div id="internalRgbModesPanel" style="background: rgba(0,0,0,0.35); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--border-glass);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 11px; font-weight: 800; color: #34d399; text-transform: uppercase; letter-spacing: 0.5px;">Internal RGB Mode</span>
+                <span class="badge" id="currentRgbModeText" style="font-size: 10px; background: rgba(52, 211, 153, 0.15); color: #34d399; font-weight: 700;">SOLID COLOR</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;" id="internalRgbModeBtnsGroup">
+                <button class="chip-sub-btn active" data-rgbmode="4">Solid</button>
+                <button class="chip-sub-btn" data-rgbmode="6">Breathe</button>
+                <button class="chip-sub-btn" data-rgbmode="5">Rainbow</button>
+                <button class="chip-sub-btn" data-rgbmode="2">Audio Beat</button>
+                <button class="chip-sub-btn" data-rgbmode="0">Smart Status</button>
+                <button class="chip-sub-btn" data-rgbmode="1">Strip Mirror</button>
+                <button class="chip-sub-btn" data-rgbmode="3">Game FX</button>
+                <button class="chip-sub-btn" data-rgbmode="7" style="color: #ef4444;">Off</button>
+              </div>
             </div>
 
             <!-- Quick Atmosphere Scene & Sleep Timer Bar -->
@@ -7141,7 +7201,7 @@ select option, .wiring-select option, .glass-select option {
                       <span>🎵 Active Track & Playback</span>
                     </label>
                     <div style="display: flex; align-items: center; gap: 8px;">
-                      <span id="nowPlayingStatusBadge" class="badge badge-success">PLAYING</span>
+                      <span id="nowPlayingStatusBadge" class="badge badge-warning">IDLE</span>
                       <span id="nowPlayingAppBadge" class="badge" style="background: rgba(34, 197, 94, 0.2); color: #4ade80;">SPOTIFY</span>
                     </div>
                   </div>
@@ -7150,11 +7210,11 @@ select option, .wiring-select option, .glass-select option {
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
                     <div>
                       <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Track Title:</span>
-                      <input type="text" id="mediaInputTitle" class="glass-input" placeholder="Song Title" value="Starboy" style="width: 100%; font-size: 13px; font-weight: 600;" />
+                      <input type="text" id="mediaInputTitle" class="glass-input" placeholder="Song Title" value="" style="width: 100%; font-size: 13px; font-weight: 600;" />
                     </div>
                     <div>
                       <span style="font-size: 11px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Artist / Channel:</span>
-                      <input type="text" id="mediaInputArtist" class="glass-input" placeholder="Artist" value="The Weeknd ft. Daft Punk" style="width: 100%; font-size: 13px;" />
+                      <input type="text" id="mediaInputArtist" class="glass-input" placeholder="Artist" value="" style="width: 100%; font-size: 13px;" />
                     </div>
                   </div>
 
@@ -8966,6 +9026,321 @@ select option, .wiring-select option, .glass-select option {
         </div>
       </section>
 
+      <!-- ========================================================
+           TAB 11: COMPLETE MANUAL & HARDWARE DOCUMENTATION
+           ======================================================== -->
+      <section class="tab-panel" id="tabDocs">
+        <div style="max-width: 1200px; margin: 0 auto;">
+
+          <!-- Documentation Header & Live Search Bar -->
+          <div class="glass-card" style="margin-bottom: 24px; background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(6, 182, 212, 0.05)); border: 1.5px solid rgba(52, 211, 153, 0.3);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 16px;">
+              <div>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 28px;">📖</span>
+                  <div>
+                    <h2 style="font-size: 24px; font-weight: 800; color: #fff; margin: 0;">LumiOS Operations Manual & Documentation</h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 4px 0 0 0;">Comprehensive guide to physical controls, Bluetooth media dial, album art sync, RGB modes, and developer APIs</p>
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399; font-weight: 700; padding: 6px 12px; font-size: 12px;">Firmware v2.4</span>
+                <span class="badge" style="background: rgba(6, 182, 212, 0.2); color: #22d3ee; font-weight: 700; padding: 6px 12px; font-size: 12px;">ESP32-S3</span>
+              </div>
+            </div>
+
+            <!-- Live Search Bar -->
+            <div style="position: relative; margin-bottom: 14px;">
+              <input type="text" id="docsSearchInput" class="glass-input" placeholder="🔍 Search manual (e.g. bluetooth, touch, album art, buttons, qr code, rgb, api)..." style="width: 100%; padding: 12px 18px 12px 42px; font-size: 14px; border-radius: 12px; background: rgba(0,0,0,0.4); border: 1px solid var(--border-glass-bright);" />
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="position: absolute; left: 14px; top: 14px; color: var(--text-dim); pointer-events: none;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </div>
+
+            <!-- Quick Filter Chips -->
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="docsCategoryChips">
+              <button class="glass-btn btn-small docs-chip-btn active" data-cat="all">All Topics</button>
+              <button class="glass-btn btn-small docs-chip-btn" data-cat="controls">🎮 Controls & Gestures</button>
+              <button class="glass-btn btn-small docs-chip-btn" data-cat="music">🎵 Music & Album Art</button>
+              <button class="glass-btn btn-small docs-chip-btn" data-cat="rgb">💡 Internal RGB LED</button>
+              <button class="glass-btn btn-small docs-chip-btn" data-cat="games">🕹️ Mini-Games</button>
+              <button class="glass-btn btn-small docs-chip-btn" data-cat="sensors">📡 Radar & Air-Fader</button>
+              <button class="glass-btn btn-small docs-chip-btn" data-cat="api">⚡ REST API & CLI</button>
+            </div>
+          </div>
+
+          <!-- Documentation Grid -->
+          <div style="display: grid; grid-template-columns: 1fr; gap: 20px;">
+
+            <!-- SECTION 1: PHYSICAL HARDWARE CONTROLS & GESTURES -->
+            <div class="glass-card docs-section-card" data-cat="controls">
+              <div class="card-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 12px; margin-bottom: 16px;">
+                <h3 style="font-size: 18px; font-weight: 800; color: #38bdf8; display: flex; align-items: center; gap: 8px;">
+                  <span>🎮</span> Physical Hardware Controls & Navigation Cheat Sheet
+                </h3>
+                <span class="card-subtitle">4 Navigation Buttons, Boot Button, and Capacitive Touch Pad</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 16px;">
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <div style="font-weight: 800; color: #fff; font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span class="badge" style="background: #3b82f6; color: #fff;">IO 4</span> <span>LEFT BUTTON</span>
+                  </div>
+                  <ul style="font-size: 13px; color: var(--text-muted); line-height: 1.6; margin: 0; padding-left: 18px;">
+                    <li><strong>Tap:</strong> Previous app in Carousel / Previous option in Menus.</li>
+                    <li><strong>Mini-Games:</strong> Steer left (Snake/Space Invaders) or move paddle up (Pong).</li>
+                    <li><strong>Hold (Auto-Repeat):</strong> Smooth fast scrolling (120ms) or arcade rapid steering (80ms).</li>
+                  </ul>
+                </div>
+
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <div style="font-weight: 800; color: #fff; font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span class="badge" style="background: #3b82f6; color: #fff;">IO 5</span> <span>RIGHT BUTTON</span>
+                  </div>
+                  <ul style="font-size: 13px; color: var(--text-muted); line-height: 1.6; margin: 0; padding-left: 18px;">
+                    <li><strong>Tap:</strong> Next app in Carousel / Next option in Menus.</li>
+                    <li><strong>Mini-Games:</strong> Steer right or move paddle down.</li>
+                    <li><strong>Hold (Auto-Repeat):</strong> Rapid forward navigation across all screens.</li>
+                  </ul>
+                </div>
+
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <div style="font-weight: 800; color: #fff; font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span class="badge" style="background: #10b981; color: #fff;">IO 7</span> <span>SELECT BUTTON</span>
+                  </div>
+                  <ul style="font-size: 13px; color: var(--text-muted); line-height: 1.6; margin: 0; padding-left: 18px;">
+                    <li><strong>Tap:</strong> Open focused application from Carousel; Confirm settings item.</li>
+                    <li><strong>Mini-Games:</strong> Fire laser (Space Invaders) or flap wings (Flappy Bird).</li>
+                    <li><strong>Hold (>500ms):</strong> In clock mode, cycles through alternative watch faces.</li>
+                  </ul>
+                </div>
+
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <div style="font-weight: 800; color: #fff; font-size: 15px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span class="badge" style="background: #8b5cf6; color: #fff;">IO 9</span> <span>BLE MODE SWITCHER</span>
+                  </div>
+                  <ul style="font-size: 13px; color: var(--text-muted); line-height: 1.6; margin: 0; padding-left: 18px;">
+                    <li><strong>Tap:</strong> Instantly cycles the Bluetooth operating mode:</li>
+                    <li><code>0: MEDIA DIAL</code> (Play, Pause, Next, Volume)</li>
+                    <li><code>1: MOUSE MODE</code> (Wireless cursor controls)</li>
+                    <li><code>2: KEYBOARD / MACRO DECK</code> (Productivity shortcuts)</li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Dedicated Touch Button Highlight Box -->
+              <div style="background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(168, 85, 247, 0.1)); border: 1.5px solid rgba(236, 72, 153, 0.35); border-radius: 12px; padding: 16px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+                  <div style="font-weight: 800; color: #f472b6; font-size: 16px; display: flex; align-items: center; gap: 8px;">
+                    <span class="badge" style="background: #ec4899; color: #fff;">IO 13</span> <span>CAPACITIVE TOUCH BUTTON GESTURES</span>
+                  </div>
+                  <span class="badge badge-success" style="font-size: 11px;">NEW GESTURE</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; font-size: 13px;">
+                  <div style="background: rgba(0,0,0,0.4); padding: 12px; border-radius: 8px;">
+                    <strong style="color: #67e8f9; display: block; margin-bottom: 4px;">👆 Quick Tap (< 550ms):</strong>
+                    <span style="color: var(--text-secondary); line-height: 1.5;">Acts as universal <strong>BACK / EXIT</strong> in all applications (returns to parent category in Settings, exits mini-games, and returns to Carousel). In the Carousel, a quick tap toggles Play/Pause.</span>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.4); padding: 12px; border-radius: 8px;">
+                    <strong style="color: #34d399; display: block; margin-bottom: 4px;">⏱️ Long Press (Hold &ge; 550ms):</strong>
+                    <span style="color: var(--text-secondary); line-height: 1.5;">Instantly triggers the <strong>Web Portal QR Code & Local IP Screen</strong> on the physical OLED! Any smartphone camera can scan the screen directly to open this Web Portal instantly. Pressing any button or touching again exits.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 2: LIVE MUSIC & ALBUM ART STREAMING GUIDE -->
+            <div class="glass-card docs-section-card" data-cat="music">
+              <div class="card-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 12px; margin-bottom: 16px;">
+                <h3 style="font-size: 18px; font-weight: 800; color: #a855f7; display: flex; align-items: center; gap: 8px;">
+                  <span>🎵</span> Music Playback & 64&times;64 Live Album Art Guide
+                </h3>
+                <span class="card-subtitle">How track metadata and high-fidelity dithered cover art reach your ESP32</span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                <div style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px;">
+                  <strong style="color: #fbbf24;">Why Bluetooth alone cannot stream Album Art on ESP32-S3:</strong>
+                  <p style="margin: 4px 0 0 0; color: var(--text-muted);">The ESP32-S3 communicates with your phone/PC as a <strong>Bluetooth Low Energy (BLE HID)</strong> keyboard/media dial. BLE HID is strictly one-way for sending keystrokes. Bluetooth Classic (AVRCP + BIP) which car stereos use is <em>not present in the ESP32-S3 chip</em>. Therefore, album art and song titles are streamed via Wi-Fi or USB Serial.</p>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px;">
+                  <!-- PC Automatic Sync -->
+                  <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 16px; border: 1px solid var(--border-glass);">
+                    <h4 style="font-size: 15px; font-weight: 800; color: #fff; margin: 0 0 8px 0;">Method A: Automated PC Background Daemon</h4>
+                    <p style="margin-bottom: 10px;">Run the included Python daemon on your Linux or PC workstation:</p>
+                    <pre style="background: rgba(0,0,0,0.6); padding: 10px 14px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; color: #34d399; overflow-x: auto; margin-bottom: 10px;">python3 media_sync.py</pre>
+                    <ul style="margin: 0; padding-left: 18px; line-height: 1.6;">
+                      <li>Reads active Spotify, YouTube (Chrome/Brave), or VLC playback via MPRIS.</li>
+                      <li>Downloads real album cover, dithers to 64&times;64, and POSTs to <code>http://10.187.80.233/art</code>.</li>
+                      <li>Updates song titles, artists, and elapsed position in real-time.</li>
+                    </ul>
+                  </div>
+
+                  <!-- Web Portal Companion -->
+                  <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 16px; border: 1px solid var(--border-glass);">
+                    <h4 style="font-size: 15px; font-weight: 800; color: #fff; margin: 0 0 8px 0;">Method B: Smartphone / Web Portal Companion</h4>
+                    <p style="margin-bottom: 10px;">Right inside this Web Portal under the <strong>OLED Display Studio</strong> tab:</p>
+                    <ul style="margin: 0; padding-left: 18px; line-height: 1.6;">
+                      <li><strong>🔍 Auto-Fetch Album Cover:</strong> Type any song title/artist, click Auto-Fetch, and the studio automatically queries official Apple/iTunes high-res covers and uploads them.</li>
+                      <li><strong>📁 Upload Custom Album Art / Photo:</strong> Select any photo from your phone gallery or computer; it automatically crops and applies Floyd-Steinberg 1-bit dithering.</li>
+                      <li><strong>Popular Track Chips:</strong> 1-click popular track presets with official album art.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 3: ONBOARD RGB LED STUDIO -->
+            <div class="glass-card docs-section-card" data-cat="rgb">
+              <div class="card-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 12px; margin-bottom: 16px;">
+                <h3 style="font-size: 18px; font-weight: 800; color: #10b981; display: flex; align-items: center; gap: 8px;">
+                  <span>💡</span> Onboard Addressable RGB LED (GPIO 48)
+                </h3>
+                <span class="card-subtitle">8 Multi-State Operating Modes with physical OLED & Web Studio control</span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #10b981;">
+                    <strong style="color: #34d399;">0: SMART STATUS (Default)</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Real-time health monitor: Red radar ping (<10cm proximity), Wi-Fi connect pulse, Media violet, BLE heartbeat, Standby emerald.</p>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #06b6d4;">
+                    <strong style="color: #22d3ee;">1: STRIP MIRROR</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Dynamically mirrors the exact current color and active lighting effect of the main WS2812B desk strip.</p>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #ec4899;">
+                    <strong style="color: #f472b6;">2: AUDIO VU BEAT</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Pulses and strobes with rhythmic music beat visualization during playback.</p>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #f59e0b;">
+                    <strong style="color: #fbbf24;">3: GAME FX ONLY</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Stays completely dark during idle; flashes on game events (jump, laser fire, score increment, collision).</p>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #8b5cf6;">
+                    <strong style="color: #a78bfa;">4: SOLID COLOR</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Shines continuously in your custom RGB/Hex color. Pickable via web color picker or 8 OLED presets.</p>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #3b82f6;">
+                    <strong style="color: #60a5fa;">5: RAINBOW FLOW</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Continuous, smooth HSV spectral color cycling across the full color spectrum.</p>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #14b8a6;">
+                    <strong style="color: #2dd4bf;">6: BREATHE GLOW</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Gentle sinusoidal respiration in your custom chosen color.</p>
+                  </div>
+                  <div style="background: rgba(0,0,0,0.3); padding: 12px; border-radius: 8px; border-left: 3px solid #6b7280;">
+                    <strong style="color: #9ca3af;">7: MUTED / OFF</strong>
+                    <p style="margin: 4px 0 0 0; font-size: 12px;">Completely powered down for zero glare or distraction.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 4: RETRO ARCADE MINI-GAMES -->
+            <div class="glass-card docs-section-card" data-cat="games">
+              <div class="card-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 12px; margin-bottom: 16px;">
+                <h3 style="font-size: 18px; font-weight: 800; color: #f59e0b; display: flex; align-items: center; gap: 8px;">
+                  <span>🕹️</span> Retro Arcade Mini-Games Engine
+                </h3>
+                <span class="card-subtitle">4 Built-in Arcade Games with Sound Effects & Turbo Auto-Repeat</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; font-size: 13px; color: var(--text-secondary);">
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <strong style="color: #fff; font-size: 14px; display: block; margin-bottom: 4px;">🐍 Classic Snake:</strong>
+                  <span>Eat food pellets to grow without running into boundary walls or your own tail. Left/Right turns, Select speeds up. High score saved to NVS.</span>
+                </div>
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <strong style="color: #fff; font-size: 14px; display: block; margin-bottom: 4px;">🏓 1D/2D Retro Pong:</strong>
+                  <span>Single-player paddle challenge with physics bounce calculations and speed escalation. Hold Left/Right for continuous smooth paddle movement.</span>
+                </div>
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <strong style="color: #fff; font-size: 14px; display: block; margin-bottom: 4px;">👾 Space Invaders:</strong>
+                  <span>Defend your sector from descending alien waves. Left/Right moves your starfighter; Select or Boot fires rapid blaster cannons.</span>
+                </div>
+                <div style="background: rgba(0,0,0,0.3); border-radius: 10px; padding: 14px; border: 1px solid var(--border-glass);">
+                  <strong style="color: #fff; font-size: 14px; display: block; margin-bottom: 4px;">🐦 Flappy Bird:</strong>
+                  <span>Navigate pipes with gravitational momentum. Tap Select or Touch to flap upwards and dodge pipe gaps.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 5: ULTRASONIC PROXIMITY & AIR-FADER -->
+            <div class="glass-card docs-section-card" data-cat="sensors">
+              <div class="card-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 12px; margin-bottom: 16px;">
+                <h3 style="font-size: 18px; font-weight: 800; color: #06b6d4; display: flex; align-items: center; gap: 8px;">
+                  <span>📡</span> Ultrasonic Proximity Radar & Air-Fader Gestures
+                </h3>
+                <span class="card-subtitle">HC-SR04 Non-Contact Distance Sensor (Trig: IO 2, Echo: IO 3)</span>
+              </div>
+              <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                <ul style="margin: 0; padding-left: 20px;">
+                  <li><strong>Desk Presence Auto-Wake:</strong> The OLED display automatically wakes up when you sit down or approach your desk (distance &le; 65 cm). Automatically enters calm sleep when you step away.</li>
+                  <li><strong>Close Proximity Alert:</strong> When an object or hand comes closer than 10 cm, the onboard RGB LED produces a bright red radar pulse.</li>
+                  <li><strong>Air-Fader Gesture Control:</strong> Hover your hand above the sensor to smoothly adjust Master Brightness or PC Volume without touching anything.</li>
+                  <li><strong>Live Radar Scope:</strong> Dedicated screen in the OLED Carousel displays a sweeping circular radar sweep with distance readouts in centimeters.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- SECTION 6: DEVELOPER REST API & SERIAL CLI REFERENCE -->
+            <div class="glass-card docs-section-card" data-cat="api">
+              <div class="card-header" style="border-bottom: 1px solid var(--border-glass); padding-bottom: 12px; margin-bottom: 16px;">
+                <h3 style="font-size: 18px; font-weight: 800; color: #ec4899; display: flex; align-items: center; gap: 8px;">
+                  <span>⚡</span> Developer REST API & Serial CLI Reference
+                </h3>
+                <span class="card-subtitle">Direct HTTP Endpoints and USB Serial /dev/ttyACM0 Commands</span>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; font-size: 13px;">
+                <!-- HTTP REST Endpoints -->
+                <div>
+                  <h4 style="font-size: 14px; font-weight: 800; color: #fff; margin: 0 0 8px 0;">🌐 HTTP REST Endpoints (Port 80)</h4>
+                  <div style="display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 12px;">
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #34d399; font-weight: 700;">GET /status</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Returns complete device telemetry in JSON.</div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #34d399; font-weight: 700;">GET /set?power=1&bri=128&rgb_mode=4&rgb_hex=00FF78</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Controls strip power, brightness, and onboard RGB LED.</div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #34d399; font-weight: 700;">GET /media?title=...&artist=...&status=playing</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Updates active track information on OLED & web.</div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #34d399; font-weight: 700;">POST /art</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Uploads 1024 hex chars (64&times;64 1-bit dithered album cover).</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Serial CLI Commands -->
+                <div>
+                  <h4 style="font-size: 14px; font-weight: 800; color: #fff; margin: 0 0 8px 0;">🔌 USB Serial CLI (115200 Baud)</h4>
+                  <div style="display: flex; flex-direction: column; gap: 8px; font-family: var(--font-mono); font-size: 12px;">
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #38bdf8; font-weight: 700;">STATUS</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Outputs distance, servo angle, temp, heap, and power.</div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #38bdf8; font-weight: 700;">SERVO:&lt;0..180&gt;</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Rotates the physical servo motor to target angle.</div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #38bdf8; font-weight: 700;">LED:&lt;1/0&gt; | MODE:&lt;0..2&gt;</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Toggles strip power or switches BLE mode.</div>
+                    </div>
+                    <div style="background: rgba(0,0,0,0.4); padding: 8px 12px; border-radius: 6px;">
+                      <span style="color: #38bdf8; font-weight: 700;">REBOOT</span>
+                      <div style="color: var(--text-dim); font-size: 11px; margin-top: 2px;">Restarts the ESP32-S3 microcontroller immediately.</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <!-- Modal: Sleep Countdown Timer -->
@@ -9279,6 +9654,7 @@ try {
 const APP_STATE = {
   ip: initialIp,
   ledCount: parseInt(localStorage.getItem('wled_led_count') || '59', 10),
+  activeLedTarget: 'internal', // 'internal' (GPIO 48) or 'external' (WS2812B desk strip)
   activeSlot: 0,
   colors: [
     [255, 0, 85],   // Primary
@@ -12424,9 +12800,29 @@ function updateActiveColor(r, g, b, sendToDevice = false) {
   virtualStrip.setUniformColor(r, g, b);
 
   if (sendToDevice) {
-    wled.send({
-      seg: { col: APP_STATE.colors, fx: 0 }
-    });
+    if (APP_STATE.activeLedTarget === 'internal') {
+      const hex = rgbToHex(r, g, b).replace('#', '');
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      fetch(`http://${targetIp}/set?rgb_mode=4&rgb_hex=${hex}`).catch(() => {});
+      const internalDot = document.getElementById('targetInternalSwatch');
+      if (internalDot) {
+        internalDot.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        internalDot.style.boxShadow = `0 0 12px rgb(${r}, ${g}, ${b})`;
+      }
+      const picker = document.getElementById('pickerInternalRgb');
+      if (picker) picker.value = '#' + hex;
+      const hexIn = document.getElementById('hexInternalRgb');
+      if (hexIn) hexIn.value = hex.toUpperCase();
+      const dotCard = document.getElementById('dotInternalRgb');
+      if (dotCard) {
+        dotCard.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+        dotCard.style.boxShadow = `0 0 14px rgb(${r}, ${g}, ${b})`;
+      }
+    } else {
+      wled.send({
+        seg: { col: APP_STATE.colors, fx: 0 }
+      });
+    }
   }
 }
 
@@ -12489,7 +12885,16 @@ function setGlobalBrightness(val, sourceId = '') {
   const bri = Math.max(0, Math.min(255, parseInt(val, 10)));
   APP_STATE.brightness = bri;
   updateBrightnessUI(bri);
-  wled.send({ bri: bri });
+  if (APP_STATE.activeLedTarget === 'internal') {
+    const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+    fetch(`http://${targetIp}/set?rgb_bri=${bri}`).catch(() => {});
+    const rgbBri = document.getElementById('sliderInternalBri');
+    if (rgbBri) rgbBri.value = bri;
+    const rgbVal = document.getElementById('valInternalBri');
+    if (rgbVal) rgbVal.textContent = Math.round((bri / 255) * 100) + '%';
+  } else {
+    wled.send({ bri: bri });
+  }
 }
 
 function updateSyncUI(send, recv) {
@@ -13085,11 +13490,44 @@ function initEventListeners() {
     });
   });
 
+  // Docs & Manual Header Shortcut & Live Search
+  document.getElementById('btnHeaderDocs')?.addEventListener('click', () => {
+    document.querySelector('.nav-tab-btn[data-tab="tabDocs"]')?.click();
+  });
+
+  initLedTargetSelector();
+
+  const docsSearch = document.getElementById('docsSearchInput');
+  docsSearch?.addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase().trim();
+    document.querySelectorAll('.docs-section-card').forEach(card => {
+      const text = card.textContent.toLowerCase();
+      card.style.display = (!q || text.includes(q)) ? 'block' : 'none';
+    });
+  });
+
+  document.querySelectorAll('.docs-chip-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.docs-chip-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cat = btn.dataset.cat;
+      document.querySelectorAll('.docs-section-card').forEach(card => {
+        card.style.display = (cat === 'all' || card.dataset.cat === cat) ? 'block' : 'none';
+      });
+    });
+  });
+
   // Master Power
   document.getElementById('masterPowerBtn')?.addEventListener('click', () => {
     APP_STATE.power = !APP_STATE.power;
     updatePowerUI(APP_STATE.power);
-    wled.send({ on: APP_STATE.power }, true);
+    if (APP_STATE.activeLedTarget === 'internal') {
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      fetch(`http://${targetIp}/set?rgb_mode=${APP_STATE.power ? 4 : 7}`).catch(() => {});
+      showToast(APP_STATE.power ? 'Onboard RGB Powered ON' : 'Onboard RGB Powered OFF');
+    } else {
+      wled.send({ on: APP_STATE.power }, true);
+    }
   });
 
   // Universal Brightness Synchronization (Master, Header, Movie, Music)
@@ -13920,19 +14358,19 @@ function initDynamicIsland() {
       waveTick += 0.08;
       ctx.clearRect(0, 0, waveCanvas.width, waveCanvas.height);
 
-      const isPlaying = window._oledStudio ? window._oledStudio.media.playing : true;
+      const isPlaying = !!(window._oledStudio && window._oledStudio.media && window._oledStudio.media.playing);
       const accent = getComputedStyle(document.documentElement).getPropertyValue('--dynamic-accent') || '#00f3ff';
-      ctx.fillStyle = accent.trim() || '#00f3ff';
+      ctx.fillStyle = isPlaying ? (accent.trim() || '#00f3ff') : 'rgba(255, 255, 255, 0.2)';
 
       for (let i = 0; i < barCount; i++) {
         const x = i * (barWidth + gap) + 4;
-        let h = 3;
+        let h = 2;
         if (isPlaying) {
           const sine = Math.sin(waveTick * 1.8 + i * 1.2);
           const cosine = Math.cos(waveTick * 2.5 - i * 0.9);
           h = Math.max(3, Math.min(14, Math.floor(8 + sine * 4 + cosine * 3)));
         } else {
-          h = Math.max(2, Math.floor(3 + Math.sin(waveTick * 0.8 + i) * 1.5));
+          h = 2;
         }
         const y = waveCanvas.height - h;
         ctx.beginPath();
@@ -14148,6 +14586,68 @@ function initPortalTheme() {
   });
 }
 
+function initLedTargetSelector() {
+  const btnInternal = document.getElementById('btnSelectInternalRgb');
+  const btnExternal = document.getElementById('btnSelectExternalStrip');
+  const pill = document.getElementById('activeLedTargetPill');
+  const modesPanel = document.getElementById('internalRgbModesPanel');
+
+  const setTarget = (target, save = true) => {
+    APP_STATE.activeLedTarget = target;
+    if (save) {
+      try { localStorage.setItem('lumios_led_target', target); } catch(e) {}
+    }
+    if (target === 'internal') {
+      btnInternal?.classList.add('active');
+      btnExternal?.classList.remove('active');
+      if (pill) {
+        pill.textContent = '💡 INTERNAL RGB ACTIVE (SINGLE LED)';
+        pill.style.background = 'rgba(16, 185, 129, 0.25)';
+        pill.style.color = '#34d399';
+        pill.style.borderColor = 'rgba(52, 211, 153, 0.4)';
+      }
+      if (modesPanel) modesPanel.style.display = 'block';
+      if (save) showToast('🎯 Target: Onboard RGB LED (GPIO 48)');
+    } else {
+      btnExternal?.classList.add('active');
+      btnInternal?.classList.remove('active');
+      if (pill) {
+        pill.textContent = '🌈 EXTERNAL STRIP ACTIVE (WS2812B)';
+        pill.style.background = 'rgba(59, 130, 246, 0.25)';
+        pill.style.color = '#60a5fa';
+        pill.style.borderColor = 'rgba(96, 165, 250, 0.4)';
+      }
+      if (modesPanel) modesPanel.style.display = 'none';
+      if (save) showToast('🎯 Target: External Desk LED Strip');
+    }
+  };
+
+  btnInternal?.addEventListener('click', () => setTarget('internal'));
+  btnExternal?.addEventListener('click', () => setTarget('external'));
+
+  // Load saved preference (defaults to 'internal' as requested by user)
+  let saved = 'internal';
+  try {
+    const s = localStorage.getItem('lumios_led_target');
+    if (s === 'external' || s === 'internal') saved = s;
+  } catch(e) {}
+  setTarget(saved, false);
+
+  // Wire internal RGB mode buttons inside Lighting Studio
+  document.querySelectorAll('#internalRgbModeBtnsGroup button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#internalRgbModeBtnsGroup button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const mode = parseInt(btn.dataset.rgbmode, 10);
+      const targetIp = APP_STATE.ip || (typeof window !== 'undefined' && window.location ? window.location.hostname : '') || '10.187.80.233';
+      fetch(`http://${targetIp}/set?rgb_mode=${mode}`).catch(() => {});
+      const badge = document.getElementById('currentRgbModeText');
+      if (badge) badge.textContent = btn.textContent.toUpperCase();
+      showToast(`Onboard RGB Mode: ${btn.textContent}`);
+    });
+  });
+}
+
 
 // ====================================================================
 // TAB: OLED HARDWARE HUD & DISPLAY STUDIO CONTROLLER
@@ -14191,12 +14691,12 @@ class OledStudioManager {
 
     // Live Media Cache from ESP32 /status or media sync daemon
     this.media = {
-      title: "Starboy",
-      artist: "The Weeknd ft. Daft Punk",
+      title: "Waiting for Media...",
+      artist: "LumiOS Ready",
       app: "spotify",
-      pos: 84,
-      dur: 230,
-      playing: true,
+      pos: 0,
+      dur: 0,
+      playing: false,
       hasArt: false
     };
 
@@ -14360,9 +14860,15 @@ class OledStudioManager {
     const artistInput = document.getElementById('mediaInputArtist');
 
     const handleTrackInputChange = () => {
-      const title = titleInput?.value.trim() || 'Starboy';
-      const artist = artistInput?.value.trim() || 'The Weeknd';
-      this.setMediaTrack({ title, artist }, true);
+      const title = titleInput?.value.trim() || 'Waiting for Media...';
+      const artist = artistInput?.value.trim() || 'LumiOS Ready';
+      const isIdle = (title === 'Waiting for Media...');
+      this.setMediaTrack({ title, artist, playing: !isIdle }, true);
+      if (!isIdle) {
+        this.fetchOnlineAlbumArt(title, artist);
+      } else {
+        this.resetArtToDefault();
+      }
     };
 
     titleInput?.addEventListener('change', handleTrackInputChange);
@@ -14561,16 +15067,16 @@ class OledStudioManager {
     }
   }
 
-  resetArtToDefault() {
+  resetArtToDefault(notify = true) {
     this.uploadedArtCanvas = null;
     this.media.hasArt = false;
     this.syncUI();
-    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' fill='%236366f1'><rect width='88' height='88' rx='14'/><circle cx='44' cy='44' r='20' fill='%23000'/></svg>";
+    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 24 24' fill='none' stroke='%2300f3ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect width='24' height='24' rx='6' fill='%23111827'/><path d='M9 18V5l12-2v13'/><circle cx='6' cy='18' r='3'/><circle cx='18' cy='16' r='3'/></svg>";
     const islandThumb = document.getElementById('islandThumb');
     if (islandThumb) islandThumb.src = defaultArt;
     const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
     if (suiteAlbumArt) suiteAlbumArt.src = defaultArt;
-    showToast('Album Artwork reset to Default Album Cover');
+    if (notify) showToast('Album Artwork reset to Default Album Cover');
   }
 
   setMediaTrack(meta, pushToEsp32 = true) {
@@ -14977,12 +15483,16 @@ class OledStudioManager {
         const res = await fetch(`http://${targetIp}/status`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data.media_title && data.media_title !== 'Waiting for Media...') {
+          if (data.media_title !== undefined) {
             const titleChanged = (this.media.title !== data.media_title);
             this.media.title = data.media_title;
-            if (data.media_artist && data.media_artist !== 'LumiOS Ready') this.media.artist = data.media_artist;
-            if (titleChanged && !data.has_art) {
-              this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+            this.media.artist = data.media_artist || (data.media_title === 'Waiting for Media...' ? 'LumiOS Ready' : 'Unknown Artist');
+            if (titleChanged) {
+              if (data.media_title === 'Waiting for Media...') {
+                this.resetArtToDefault(false);
+              } else {
+                this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+              }
             }
           }
           if (data.media_app) this.media.app = data.media_app.toLowerCase();
@@ -16464,16 +16974,53 @@ class SensorStudio {
       });
       const rgbSlider = document.getElementById('sliderInternalRgbBri');
       const rgbVal = document.getElementById('internalRgbBriVal');
+      const drawerBriBadge = document.getElementById('drawerRgbBriBadge');
       if (rgbSlider && !this.isDraggingRgbBri && data.rgb_bri !== undefined) {
         rgbSlider.value = data.rgb_bri;
       }
-      if (rgbVal && data.rgb_bri !== undefined) {
-        rgbVal.textContent = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+      if (data.rgb_bri !== undefined) {
+        const pct = `${Math.round((data.rgb_bri / 255) * 100)}%`;
+        if (rgbVal) rgbVal.textContent = pct;
+        if (drawerBriBadge) drawerBriBadge.textContent = pct;
       }
       const rgbDot = document.getElementById('internalRgbLiveDot');
-      if (rgbDot && data.rgb_r !== undefined) {
-        rgbDot.style.backgroundColor = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
-        rgbDot.style.boxShadow = `0 0 12px rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+      const drawerDot = document.getElementById('drawerRgbLiveDot');
+      const islandDot = document.getElementById('islandRgbDot');
+      if (data.rgb_r !== undefined) {
+        const colStr = `rgb(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b})`;
+        const glowStr = `0 0 12px rgba(${data.rgb_r}, ${data.rgb_g}, ${data.rgb_b}, 0.8)`;
+        if (rgbDot) {
+          rgbDot.style.backgroundColor = colStr;
+          rgbDot.style.boxShadow = glowStr;
+        }
+        if (drawerDot) {
+          drawerDot.style.backgroundColor = colStr;
+          drawerDot.style.boxShadow = glowStr;
+        }
+        if (islandDot) {
+          islandDot.style.backgroundColor = colStr;
+          islandDot.style.boxShadow = glowStr;
+        }
+      }
+
+      // Sync custom color picker & swatches
+      if (data.rgb_custom_r !== undefined) {
+        const r = data.rgb_custom_r.toString(16).padStart(2, '0');
+        const g = data.rgb_custom_g.toString(16).padStart(2, '0');
+        const b = data.rgb_custom_b.toString(16).padStart(2, '0');
+        const hex = `#${r}${g}${b}`.toUpperCase();
+
+        const picker = document.getElementById('pickerInternalRgb');
+        const hexInput = document.getElementById('hexInternalRgb');
+        const hexLabel = document.getElementById('internalRgbCurrentHex');
+
+        if (picker && picker !== document.activeElement) picker.value = hex;
+        if (hexInput && hexInput !== document.activeElement) hexInput.value = hex;
+        if (hexLabel) hexLabel.textContent = hex;
+
+        document.querySelectorAll('.internal-rgb-swatch-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.col.toUpperCase() === hex);
+        });
       }
     }
 
@@ -16830,6 +17377,51 @@ class SensorStudio {
         this.sendSet(`rgb_bri=${e.target.value}`);
       });
     }
+
+    // Onboard RGB Custom Color Picker & Hex Inputs
+    const rgbPicker = document.getElementById('pickerInternalRgb');
+    const rgbHexInput = document.getElementById('hexInternalRgb');
+    const rgbHexLabel = document.getElementById('internalRgbCurrentHex');
+
+    if (rgbPicker) {
+      rgbPicker.addEventListener('input', (e) => {
+        const hex = e.target.value.toUpperCase();
+        if (rgbHexInput) rgbHexInput.value = hex;
+        if (rgbHexLabel) rgbHexLabel.textContent = hex;
+      });
+      rgbPicker.addEventListener('change', (e) => {
+        const hex = e.target.value.replace('#', '');
+        this.sendSet(`rgb_hex=${hex}&rgb_mode=4&srv_rgb=1`);
+        showToast(`Onboard LED Color: #${hex.toUpperCase()}`);
+      });
+    }
+
+    if (rgbHexInput) {
+      rgbHexInput.addEventListener('change', (e) => {
+        let hex = e.target.value.trim().toUpperCase();
+        if (!hex.startsWith('#')) hex = '#' + hex;
+        if (/^#[0-9A-F]{6}$/i.test(hex)) {
+          if (rgbPicker) rgbPicker.value = hex;
+          if (rgbHexLabel) rgbHexLabel.textContent = hex;
+          this.sendSet(`rgb_hex=${hex.replace('#','')}&rgb_mode=4&srv_rgb=1`);
+          showToast(`Onboard LED Color: ${hex}`);
+        }
+      });
+    }
+
+    // Onboard RGB Preset Swatches (Studio & Drawer)
+    document.querySelectorAll('.internal-rgb-swatch-btn, .drawer-rgb-quick-col').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const hex = btn.dataset.col;
+        if (hex) {
+          if (rgbPicker) rgbPicker.value = hex;
+          if (rgbHexInput) rgbHexInput.value = hex;
+          if (rgbHexLabel) rgbHexLabel.textContent = hex;
+          this.sendSet(`rgb_hex=${hex.replace('#','')}&rgb_mode=4&srv_rgb=1`);
+          showToast(`Onboard LED Color: ${btn.textContent.trim()} (${hex})`);
+        }
+      });
+    });
 
     // Arcade Mini Games Selector
     document.querySelectorAll('.arcade-game-select-btn').forEach(btn => {

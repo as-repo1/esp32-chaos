@@ -40,12 +40,12 @@ class OledStudioManager {
 
     // Live Media Cache from ESP32 /status or media sync daemon
     this.media = {
-      title: "Starboy",
-      artist: "The Weeknd ft. Daft Punk",
+      title: "Waiting for Media...",
+      artist: "LumiOS Ready",
       app: "spotify",
-      pos: 84,
-      dur: 230,
-      playing: true,
+      pos: 0,
+      dur: 0,
+      playing: false,
       hasArt: false
     };
 
@@ -209,9 +209,15 @@ class OledStudioManager {
     const artistInput = document.getElementById('mediaInputArtist');
 
     const handleTrackInputChange = () => {
-      const title = titleInput?.value.trim() || 'Starboy';
-      const artist = artistInput?.value.trim() || 'The Weeknd';
-      this.setMediaTrack({ title, artist }, true);
+      const title = titleInput?.value.trim() || 'Waiting for Media...';
+      const artist = artistInput?.value.trim() || 'LumiOS Ready';
+      const isIdle = (title === 'Waiting for Media...');
+      this.setMediaTrack({ title, artist, playing: !isIdle }, true);
+      if (!isIdle) {
+        this.fetchOnlineAlbumArt(title, artist);
+      } else {
+        this.resetArtToDefault();
+      }
     };
 
     titleInput?.addEventListener('change', handleTrackInputChange);
@@ -410,16 +416,16 @@ class OledStudioManager {
     }
   }
 
-  resetArtToDefault() {
+  resetArtToDefault(notify = true) {
     this.uploadedArtCanvas = null;
     this.media.hasArt = false;
     this.syncUI();
-    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' fill='%236366f1'><rect width='88' height='88' rx='14'/><circle cx='44' cy='44' r='20' fill='%23000'/></svg>";
+    const defaultArt = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 24 24' fill='none' stroke='%2300f3ff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><rect width='24' height='24' rx='6' fill='%23111827'/><path d='M9 18V5l12-2v13'/><circle cx='6' cy='18' r='3'/><circle cx='18' cy='16' r='3'/></svg>";
     const islandThumb = document.getElementById('islandThumb');
     if (islandThumb) islandThumb.src = defaultArt;
     const suiteAlbumArt = document.getElementById('suiteAlbumArtImg');
     if (suiteAlbumArt) suiteAlbumArt.src = defaultArt;
-    showToast('Album Artwork reset to Default Album Cover');
+    if (notify) showToast('Album Artwork reset to Default Album Cover');
   }
 
   setMediaTrack(meta, pushToEsp32 = true) {
@@ -826,12 +832,16 @@ class OledStudioManager {
         const res = await fetch(`http://${targetIp}/status`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data.media_title && data.media_title !== 'Waiting for Media...') {
+          if (data.media_title !== undefined) {
             const titleChanged = (this.media.title !== data.media_title);
             this.media.title = data.media_title;
-            if (data.media_artist && data.media_artist !== 'LumiOS Ready') this.media.artist = data.media_artist;
-            if (titleChanged && !data.has_art) {
-              this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+            this.media.artist = data.media_artist || (data.media_title === 'Waiting for Media...' ? 'LumiOS Ready' : 'Unknown Artist');
+            if (titleChanged) {
+              if (data.media_title === 'Waiting for Media...') {
+                this.resetArtToDefault(false);
+              } else {
+                this.fetchOnlineAlbumArt(this.media.title, this.media.artist);
+              }
             }
           }
           if (data.media_app) this.media.app = data.media_app.toLowerCase();
