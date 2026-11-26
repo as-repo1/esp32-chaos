@@ -61,10 +61,18 @@
         </div>
       </div>
 
-      <!-- Live Karaoke Lyrics Wipe Marquee -->
-      <div style="background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-glass); border-radius: 14px; padding: 10px 14px; margin-bottom: 16px;">
-        <div style="font-size: 11px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; margin-bottom: 4px;">Live Syllable Synced Lyrics</div>
-        <div id="suiteLyricsLine" style="font-size: 13px; font-weight: 700; color: #fff; min-height: 20px;">LumiOS Synced Karaoke Stage</div>
+      <!-- Bluetooth Connected Phone Media & Live Album Art Sync -->
+      <div style="background: rgba(0, 0, 0, 0.45); border: 1px solid var(--border-glass); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <span style="font-size: 11px; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">📱 Connected Phone Media Sync</span>
+          <span class="badge" id="suiteBtStatusBadge" style="font-size: 10px; background: rgba(34, 197, 94, 0.15); color: #4ade80;">BT CONNECTED</span>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="suiteSongInput" class="glass-input" placeholder="Type song name & artist from phone..." style="flex: 1; font-size: 12px; padding: 6px 10px;" />
+          <button class="glass-btn btn-small" id="btnSuiteFetchArt" style="font-size: 11px; font-weight: 700; color: #00f3ff; border-color: rgba(0, 243, 255, 0.4); white-space: nowrap;">
+            <span>🎨 Get Art</span>
+          </button>
+        </div>
       </div>
 
       <!-- Scrubber Bar -->
@@ -299,12 +307,6 @@
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
         <span>OLED Display Studio</span>
         <span class="live-pill" id="oledModeBadge">HUD</span>
-      </button>
-
-      <button class="nav-tab-btn" id="tabBtnLyrics" data-tab="tabLyrics">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-        <span>Lyrics HUD</span>
-        <span class="live-pill hide" id="lyricsActiveBadge">LIVE</span>
       </button>
 
       <button class="nav-tab-btn" id="tabBtnVideo" data-tab="tabVideo">
@@ -1664,105 +1666,6 @@
 
           </div>
 
-        </div>
-      </section>
-
-      <!-- ========================================================
-           TAB: LIVE KARAOKE SYNCED LYRICS STUDIO
-           ======================================================== -->
-      <section class="tab-panel" id="tabLyrics">
-        <div class="oled-studio-container">
-          <div class="grid-layout-studio">
-
-            <!-- Left Column: Search & Controls Card -->
-            <div class="glass-card">
-              <div class="card-header">
-                <h2>🎤 Live Synced Lyrics Studio</h2>
-                <span class="card-subtitle">Powered by LRCLIB & Real-Time Word Wipe</span>
-              </div>
-
-              <!-- Search Bar -->
-              <div class="setting-group">
-                <label class="setting-title" for="lyricsSearchTitle">Song Title & Track</label>
-                <input type="text" id="lyricsSearchTitle" class="glass-input" placeholder="e.g. Blinding Lights" />
-              </div>
-
-              <div class="setting-group">
-                <label class="setting-title" for="lyricsSearchArtist">Artist Name</label>
-                <input type="text" id="lyricsSearchArtist" class="glass-input" placeholder="e.g. The Weeknd" />
-              </div>
-
-              <div style="display: flex; gap: 8px; margin-top: 10px;">
-                <button class="primary-btn glow-btn" id="btnSearchLyrics" style="flex: 1;">
-                  <span>🔍 Search LRCLIB</span>
-                </button>
-                <button class="glass-btn btn-secondary" id="btnSyncWithMedia" title="Auto-fill playing track from Spotify/YouTube">
-                  <span>🎵 Sync Playing</span>
-                </button>
-              </div>
-
-              <div id="lyricsFetchStatus" style="font-size: 12px; color: var(--text-muted); margin: 8px 0;">Search or play a song to load lyrics</div>
-
-              <div class="divider-line"></div>
-
-              <!-- Playback & Scrubber Controls -->
-              <div class="setting-group">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                  <span class="setting-title">Karaoke Position</span>
-                  <span id="lyricsPlaybackTime" style="font-family: monospace; font-size: 12px; color: #06b6d4;">00:00 / 03:00</span>
-                </div>
-                <input type="range" id="lyricsScrubber" class="glass-slider" min="0" max="180" step="0.2" value="0" />
-              </div>
-
-              <div style="display: flex; gap: 10px; margin-top: 14px;">
-                <button class="glass-btn btn-secondary" id="btnToggleLyricsPlayback" style="flex: 1;">
-                  <span>▶ Play Simulation</span>
-                </button>
-                <button class="primary-btn glow-btn" id="btnStreamLyricsToOled" style="flex: 1;">
-                  <span>📡 Stream to OLED (Mode 7)</span>
-                </button>
-              </div>
-
-              <!-- Manual .LRC file upload -->
-              <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center;">
-                <label class="glass-btn btn-small" for="lyricsFileInput" style="cursor: pointer;">
-                  <span>📁 Upload .LRC File</span>
-                </label>
-                <input type="file" id="lyricsFileInput" accept=".lrc,.txt" style="display: none;" />
-                <span style="font-size: 11px; color: var(--text-muted);">Timestamped LRC format</span>
-              </div>
-            </div>
-
-            <!-- Right Column: OLED Preview & Teleprompter -->
-            <div class="glass-card">
-              <div class="card-header">
-                <h2>OLED Teleprompter Preview</h2>
-                <span class="card-badge" style="background: rgba(99, 102, 241, 0.2); color: #818cf8;">128×64 SH1106</span>
-              </div>
-
-              <!-- Virtual OLED Screen Bezel -->
-              <div class="oled-screen-bezel">
-                <div class="oled-screen-housing">
-                  <div class="oled-screen-glass">
-                    <canvas id="lyricsOledPreviewCanvas" width="128" height="64"></canvas>
-                  </div>
-                </div>
-                <div class="oled-bezel-footer">
-                  <span>SH1106 128×64</span>
-                  <span>WORD WIPE: XOR ACTIVE</span>
-                </div>
-              </div>
-
-              <!-- Teleprompter Lines Box -->
-              <div class="setting-group" style="margin-top: 12px;">
-                <label class="setting-title">Lyric Lines (Click line to jump)</label>
-                <div id="lyricsLinesContainer" class="lyrics-scroll-box">
-                  <div style="text-align: center; color: var(--text-muted); font-size: 12px; padding: 20px;">No lyrics loaded yet. Search LRCLIB or upload .LRC file above.</div>
-                </div>
-              </div>
-            </div>
-
-          </div>
         </div>
       </section>
 
@@ -3738,7 +3641,6 @@
           <button class="drawer-subpill active" data-targettab="tabLighting">💡 Lighting</button>
           <button class="drawer-subpill" data-targettab="tabMovie">🎬 Movie Sync</button>
           <button class="drawer-subpill" data-targettab="tabMusic">🎵 Music React</button>
-          <button class="drawer-subpill" data-targettab="tabLyrics">🎤 Lyrics HUD</button>
           <button class="drawer-subpill" data-targettab="tabVideo">🎥 Video Player</button>
           <button class="drawer-subpill" data-targettab="tabPresets">✨ Presets</button>
         </div>

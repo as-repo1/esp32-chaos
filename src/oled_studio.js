@@ -223,6 +223,33 @@ class OledStudioManager {
     titleInput?.addEventListener('change', handleTrackInputChange);
     artistInput?.addEventListener('change', handleTrackInputChange);
 
+    // Now Playing Suite Phone Media & Art Fetcher
+    const suiteSongInput = document.getElementById('suiteSongInput');
+    const handleSuiteSongInput = () => {
+      const raw = suiteSongInput?.value.trim() || '';
+      if (!raw) return;
+      let title = raw;
+      let artist = '';
+      if (raw.includes('-')) {
+        const parts = raw.split('-');
+        artist = parts[0].trim();
+        title = parts.slice(1).join('-').trim();
+      } else if (raw.toLowerCase().includes(' by ')) {
+        const parts = raw.split(/ by /i);
+        title = parts[0].trim();
+        artist = parts.slice(1).join(' by ').trim();
+      }
+      if (titleInput) titleInput.value = title;
+      if (artistInput) artistInput.value = artist;
+      this.setMediaTrack({ title, artist: artist || 'Connected Phone', playing: true }, true);
+      this.fetchOnlineAlbumArt(title, artist);
+    };
+
+    suiteSongInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSuiteSongInput();
+    });
+    document.getElementById('btnSuiteFetchArt')?.addEventListener('click', handleSuiteSongInput);
+
     // Auto-Fetch Online Album Art
     document.getElementById('btnMediaFetchOnlineArt')?.addEventListener('click', () => {
       const title = titleInput?.value.trim() || this.media.title;
@@ -579,6 +606,14 @@ class OledStudioManager {
       suiteScrub.max = this.media.dur || 240;
       suiteScrub.value = this.media.pos;
     }
+
+    const btBadge = document.getElementById('suiteBtStatusBadge');
+    if (btBadge) {
+      const isBt = this.telemetry.btConnected || false;
+      btBadge.textContent = isBt ? 'BT CONNECTED' : 'BT READY';
+      btBadge.style.color = isBt ? '#4ade80' : '#38bdf8';
+      btBadge.style.background = isBt ? 'rgba(34, 197, 94, 0.15)' : 'rgba(56, 189, 248, 0.15)';
+    }
   }
 
   startPlaybackTicker() {
@@ -849,6 +884,7 @@ class OledStudioManager {
           if (data.media_dur !== undefined) this.media.dur = data.media_dur;
           if (data.media_playing !== undefined) this.media.playing = data.media_playing;
           if (data.has_art !== undefined) this.media.hasArt = data.has_art;
+          if (data.bt_connected !== undefined) this.telemetry.btConnected = data.bt_connected;
           this.syncMediaControlsUI();
 
           if (data.oled_mode !== undefined && this.state.mode !== data.oled_mode) {
