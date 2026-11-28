@@ -1,0 +1,57 @@
+{
+  "ssid": "YOUR_SSID",
+  "password": "YOUR_PASSWORD",
+  "serverIP": "192.168.1.12",
+  "serverPort": 8080,
+  "theme": 0,
+  "brightness": 200,
+  "tzH": 5,
+  "tzM": 30,
+  "pomWork": 25,
+  "pomBreak": 5,
+  "tasks": [],
+  "macros": [
+    {
+      "name": "",
+      "icon": "?",
+      "endpoint": "",
+      "active": false
+    },
+    {
+      "name": "",
+      "icon": "?",
+      "endpoint": "",
+      "active": false
+    },
+    {
+      "name": "",
+      "icon": "?",
+      "endpoint": "",
+      "active": false
+    },
+    {
+      "name": "",
+      "icon": "?",
+      "endpoint": "",
+      "active": false
+    },
+    {
+      "name": "",
+      "icon": "?",
+      "endpoint": "",
+      "active": false
+    },
+    {
+      "name": "",
+      "icon": "?",
+      "endpoint": "",
+      "active": false
+    }
+  ],
+  "alarm": {
+    "hour": 7,
+    "minute": 0,
+    "enabled": false
+  },
+  "ntpServer": "pool.ntp.org"
+}
