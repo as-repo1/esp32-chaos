@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Chaos Light — BLE Remote</title>
+<style>
+  :root {
+    --bg: #080a0f; --card: #121620; --card2: #191f2d; --border: rgba(255,255,255,.08);
+    --text: #f3f4f6; --muted: #8b95a5; --accent: #f59e0b; --ok: #22c55e; --err: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    display: flex; justify-content: center; padding: 18px 14px 36px;
+  }
+  .wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); transition: .2s; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+  h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: -.01em; }
+  .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  button {
+    font: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); border-radius: 12px; transition: .15s;
+  }
+  button:active { transform: scale(.97); }
+  .btn-conn { padding: 9px 14px; font-size: 13px; font-weight: 600; background: var(--accent); color: #111; border: none; }
+  .btn-conn.connected { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 16px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .card.disabled { opacity: .45; pointer-events: none; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+  .pwr {
+    width: 100%; padding: 13px; font-size: 15px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .pwr.active { background: rgba(245,158,11,.16); border-color: rgba(245,158,11,.45); color: #fbbf24; }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 6px; cursor: pointer; }
+  input[type=color] {
+    width: 44px; height: 34px; border: 1px solid var(--border); border-radius: 10px;
+    background: transparent; padding: 2px; cursor: pointer;
+  }
+  .swatches { display: flex; gap: 8px; }
+  .sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.15); padding: 0; }
+  .scenes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sc { padding: 10px 6px; font-size: 12px; font-weight: 500; text-align: center; }
+  .sc.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
+  .note { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <div class="dot" id="dot"></div>
+      <div>
+        <h1>Chaos Light</h1>
+        <div class="sub" id="status">Bluetooth Offline Remote</div>
+      </div>
+    </div>
+    <button class="btn-conn" id="btnConn" onclick="toggleConnect()">Connect</button>
+  </div>
+
+  <div class="card disabled" id="ctrl">
+    <button class="pwr" id="btnPwr" onclick="togglePower()">Power: OFF</button>
+
+    <div>
+      <div class="row" style="margin-bottom:6px">
+        <span class="lbl">Brightness</span>
+        <span id="briVal" style="font-size:13px;font-weight:600">70%</span>
+      </div>
+      <input type="range" id="bri" min="2" max="100" value="70" oninput="onBriInput(this.value)">
+    </div>
+
+    <div class="row">
+      <span class="lbl">Color</span>
+      <div class="swatches">
+        <button class="sw" style="background:#ffb454" onclick="pickColor('#ffb454')" title="Warm"></button>
+        <button class="sw" style="background:#ff5e3a" onclick="pickColor('#ff5e3a')" title="Sunset"></button>
+        <button class="sw" style="background:#38bdf8" onclick="pickColor('#38bdf8')" title="Ocean"></button>
+        <button class="sw" style="background:#a855f7" onclick="pickColor('#a855f7')" title="Cyber"></button>
+        <input type="color" id="col" value="#ffb454" oninput="pickColor(this.value)">
+      </div>
+    </div>
+
+    <div>
+      <div class="lbl" style="margin-bottom:8px">Scenes</div>
+      <div class="scenes" id="scenes"></div>
+    </div>
+  </div>
+
+  <div class="note">
+    Works offline via Web Bluetooth (Chrome / Edge / Bluefy) — no Wi-Fi required.
+  </div>
+</div>
+
+<script>
+const SVC_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+const CHR_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+const SCENES = [
+  'Solid','Rainbow','Aurora','Meteor','Breathe','Fire',
+  'Twinkle','Ocean','Comet','Confetti','Sunset','Scanner',
+  'Candle','Theater','Cyber','Lightning','Lava','Matrix'
+];
+
+let dev = null, ch = null, writeTimer = 0;
+const st = { on: true, bri: 70, fx: 0, r: 255, g: 180, b: 84 };
+
+const scBox = document.getElementById('scenes');
+SCENES.forEach((n, i) => {
+  const b = document.createElement('button');
+  b.className = 'sc'; b.textContent = n;
+  b.onclick = () => { st.fx = i; st.on = true; render(); queueWrite(); };
+  scBox.appendChild(b);
+});
+
+function render() {
+  const p = document.getElementById('btnPwr');
+  p.textContent = 'Power: ' + (st.on ? 'ON' : 'OFF');
+  p.classList.toggle('active', st.on);
+  document.getElementById('bri').value = st.bri;
+  document.getElementById('briVal').textContent = st.bri + '%';
+  const hex = '#' + [st.r, st.g, st.b].map(v => v.toString(16).padStart(2, '0')).join('');
+  document.getElementById('col').value = hex;
+  Array.from(scBox.children).forEach((el, i) => el.classList.toggle('active', i === st.fx));
+}
+
+function setConnected(ok, label) {
+  document.getElementById('dot').classList.toggle('on', ok);
+  document.getElementById('ctrl').classList.toggle('disabled', !ok);
+  const btn = document.getElementById('btnConn');
+  btn.textContent = ok ? 'Disconnect' : 'Connect';
+  btn.classList.toggle('connected', ok);
+  document.getElementById('status').textContent = label;
+}
+
+function parsePkt(dv) {
+  if (dv.byteLength < 6) return;
+  st.on = dv.getUint8(0) === 1;
+  st.bri = dv.getUint8(1);
+  st.fx = dv.getUint8(2);
+  st.r = dv.getUint8(3);
+  st.g = dv.getUint8(4);
+  st.b = dv.getUint8(5);
+  render();
+}
+
+async function toggleConnect() {
+  if (dev && dev.gatt.connected) { dev.gatt.disconnect(); return; }
+  if (!navigator.bluetooth) { alert('Web Bluetooth is not supported in this browser.'); return; }
+  try {
+    setConnected(false, 'Scanning...');
+    dev = await navigator.bluetooth.requestDevice({
+      filters: [{ name: 'Chaos Light' }],
+      optionalServices: [SVC_UUID]
+    });
+    dev.addEventListener('gattserverdisconnected', () => { ch = null; setConnected(false, 'Disconnected'); });
+    const srv = await dev.gatt.connect();
+    const svc = await srv.getPrimaryService(SVC_UUID);
+    ch = await svc.getCharacteristic(CHR_UUID);
+    const val = await ch.readValue();
+    parsePkt(val);
+    await ch.startNotifications();
+    ch.addEventListener('characteristicvaluechanged', e => parsePkt(e.target.value));
+    setConnected(true, 'Connected via BLE');
+  } catch (e) {
+    setConnected(false, e && e.name === 'NotFoundError' ? 'Cancelled' : 'Connection failed');
+  }
+}
+
+function queueWrite() {
+  clearTimeout(writeTimer);
+  writeTimer = setTimeout(async () => {
+    if (!ch) return;
+    const pkt = new Uint8Array([st.on ? 1 : 0, st.bri, st.fx, st.r, st.g, st.b]);
+    try { await ch.writeValueWithoutResponse(pkt); } catch (_) { try { await ch.writeValue(pkt); } catch (_) {} }
+  }, 50);
+}
+
+function togglePower() { st.on = !st.on; render(); queueWrite(); }
+function onBriInput(v) { st.bri = parseInt(v, 10); render(); queueWrite(); }
+function pickColor(hex) {
+  st.r = parseInt(hex.slice(1, 3), 16);
+  st.g = parseInt(hex.slice(3, 5), 16);
+  st.b = parseInt(hex.slice(5, 7), 16);
+  st.on = true;
+  render(); queueWrite();
+}
+
+render();
+</script>
+</body>
+</html>
