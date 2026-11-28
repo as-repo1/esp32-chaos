@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChaosDesky - ESP32 Command Hub</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Toast Notification -->
+        <div id="toast" class="toast hidden">Settings Saved!</div>
+
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <h1>⚡ CHAOS<span>DESKY</span></h1>
+                <span class="badge">ESP32 Dual-Display Command Station</span>
+            </div>
+            <div class="status-pill">
+                <span class="dot"></span> ONLINE
+            </div>
+        </header>
+
+        <!-- Collapsible Accordion Grid -->
+        <main class="grid">
+
+            <!-- Card 1: Live Telemetry & Weather -->
+            <section class="card open" id="card-telemetry">
+                <div class="card-header" onclick="toggleCard('card-telemetry')">
+                    <h2>📊 Live Telemetry & Outdoor Weather</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <div class="metrics-grid">
+                        <div class="metric">
+                            <span class="label">Temperature</span>
+                            <span class="val" id="temp-val">-- °C</span>
+                            <span class="sub-val" id="minmax-temp">Min: -- | Max: --</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Humidity</span>
+                            <span class="val" id="humid-val">-- %</span>
+                            <span class="sub-val" id="comfort-val">Comfort: --</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Pressure</span>
+                            <span class="val" id="press-val">-- hPa</span>
+                            <span class="sub-val" id="alt-val">Alt: -- m</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Heat Index</span>
+                            <span class="val" id="hi-val">-- °C</span>
+                            <span class="sub-val" id="dew-val">Dew: -- °C</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Outdoor Temp</span>
+                            <span class="val" id="out-temp-val">-- °C</span>
+                            <span class="sub-val" id="city-val">City: --</span>
+                        </div>
+                        <div class="metric">
+                            <span class="label">Conditions</span>
+                            <span class="val" id="cond-val">--</span>
+                            <span class="sub-val" id="wind-val">Wind: -- m/s</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card 2: Watch Face Studio & TFT Themes -->
+            <section class="card" id="card-watchfaces">
+                <div class="card-header" onclick="toggleCard('card-watchfaces')">
+                    <h2>⌚ Watch Face Studio & TFT Color Themes</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Select custom watch face styles and 11 color themes for TFT!</p>
+                    <div class="btn-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <button onclick="setWatchface(0)" class="btn">🕒 Swiss Analog</button>
+                        <button onclick="setWatchface(1)" class="btn">⏱️ Cyber Chrono</button>
+                        <button onclick="setWatchface(2)" class="btn">☀️ Modern Digital</button>
+                        <button onclick="setWatchface(3)" class="btn">🔴 Neon Nixie</button>
+                        <button onclick="setWatchface(4)" class="btn" style="background: linear-gradient(135deg, #1f2937, #111827); border-left: 4px solid #f3f4f6; font-weight: bold;">🚉 Retro Flip Clock</button>
+                        <button onclick="setWatchface(5)" class="btn" style="background: linear-gradient(135deg, #064e3b, #022c22); border-left: 4px solid #10b981; font-weight: bold;">🟢 Binary Matrix HUD</button>
+                        <button onclick="setWatchface(6)" class="btn" style="background: linear-gradient(135deg, #171717, #000000); border-left: 4px solid #22c55e; font-weight: bold;">💻 CRT Terminal</button>
+                        <button onclick="setWatchface(7)" class="btn" style="background: linear-gradient(135deg, #3b0764, #172554); border-left: 4px solid #8b5cf6; font-weight: bold;">🪐 Orbital Rings</button>
+                        <button onclick="setWatchface(8)" class="btn" style="background: linear-gradient(135deg, #111827, #000000); border-left: 4px solid #f8fafc; font-weight: bold;">✈️ Aviation Altimeter</button>
+                        <button onclick="setWatchface(9)" class="btn" style="background: linear-gradient(135deg, #f8fafc, #e2e8f0); color: #0f172a; border-left: 4px solid #0f172a; font-weight: bold;">📰 Minimalist E-Ink</button>
+                        <button onclick="setWatchface(10)" class="btn" style="background: linear-gradient(135deg, #78350f, #451a03); border-left: 4px solid #d97706; font-weight: bold;">⚙️ Steampunk Gauge</button>
+                        <button onclick="setWatchface(11)" class="btn" style="background: linear-gradient(135deg, #450a0a, #000000); border-left: 4px solid #ef4444; font-weight: bold;">🚨 Classic 7-Segment</button>
+                        <button onclick="setWatchface(12)" class="btn" style="background: linear-gradient(135deg, #854d0e, #451a03); border-left: 4px solid #eab308; font-weight: bold; color: #fef08a;">🌃 Cyberpunk 2077</button>
+                        <button onclick="setWatchface(13)" class="btn" style="background: linear-gradient(135deg, #0c4a6e, #164e63); border-left: 4px solid #06b6d4; font-weight: bold;">🌊 Ocean Wave</button>
+                        <button onclick="setWatchface(14)" class="btn" style="background: linear-gradient(135deg, #4c1d95, #1e1b4b); border-left: 4px solid #a78bfa; font-weight: bold;">🔮 Aurora Borealis</button>
+                    </div>
+                    <hr class="divider">
+                    <div class="control-row">
+                        <div class="control-col">
+                            <label class="form-label">TFT Color Theme:</label>
+                            <select id="theme-dropdown" onchange="setTftTheme(this.value)">
+                                <option value="0">⚡ Cyberpunk Neon</option>
+                                <option value="1">🟢 Matrix Hacker</option>
+                                <option value="2">🌌 Dark Glass Minimal</option>
+                                <option value="3">📻 Retro Amber</option>
+                                <option value="4">🧛 Dracula Theme</option>
+                                <option value="5">❄️ Nord Frost</option>
+                                <option value="6">🍂 Gruvbox Retro</option>
+                                <option value="7">🔳 Monochrome</option>
+                                <option value="8">🔴 Nothing UI</option>
+                                <option value="9">📱 One UI</option>
+                                <option value="10">🎨 Material You</option>
+                            </select>
+                        </div>
+                        <div class="control-col">
+                            <label class="form-label">Screen Rotation:</label>
+                            <select id="rotation-dropdown" onchange="setTftRotation(this.value)">
+                                <option value="0">0° (Portrait)</option>
+                                <option value="1">90° (Landscape)</option>
+                                <option value="2" selected>180° (Inverted Portrait)</option>
+                                <option value="3">270° (Inverted Landscape)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card: Climate Theme Selector -->
+            <section class="card" id="card-climate">
+                <div class="card-header" onclick="toggleCard('card-climate')">
+                    <h2>🌡️ Indoor Climate Theme Selector</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Choose between 7 unique climate dashboard layouts for Page 6!</p>
+                    <div class="btn-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <button onclick="setClimateTheme(0)" class="btn" style="background: linear-gradient(135deg, #1e293b, #0f172a); border-left: 4px solid #f97316;">🔵 Neon Rings</button>
+                        <button onclick="setClimateTheme(1)" class="btn" style="background: linear-gradient(135deg, #052e16, #000); border-left: 4px solid #22c55e; color: #22c55e;">💻 Pip-Boy Terminal</button>
+                        <button onclick="setClimateTheme(2)" class="btn" style="background: linear-gradient(135deg, #f8fafc, #e2e8f0); color: #1e293b; border-left: 4px solid #3b82f6;">🎴 Material Cards</button>
+                        <button onclick="setClimateTheme(3)" class="btn" style="background: linear-gradient(135deg, #0c4a6e, #042f2e); border-left: 4px solid #06b6d4;">🛡️ Tactical Radar</button>
+                        <button onclick="setClimateTheme(4)" class="btn" style="background: linear-gradient(135deg, #a3b18a, #6b705c); color: #1b1b1b; border-left: 4px solid #344e41;">📟 Retro LCD</button>
+                        <button onclick="setClimateTheme(5)" class="btn" style="background: linear-gradient(135deg, #0f172a, #000); border-left: 4px solid #ef4444;">🏎️ Car Dashboard</button>
+                        <button onclick="setClimateTheme(6)" class="btn" style="background: linear-gradient(135deg, #701a75, #155e75); border-left: 4px solid #ec4899;">🫧 Floating Bubbles</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card 3: OLED Display Customizer -->
+            <section class="card" id="card-oled">
+                <div class="card-header" onclick="toggleCard('card-oled')">
+                    <h2>📟 OLED Screen Customizer & Modes</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="form-label">OLED Display Mode:</label>
+                        <select id="oled-mode-dropdown" onchange="setOledMode(this.value)">
+                            <option value="0">0: Live Sensor Telemetry HUD</option>
+                            <option value="1">1: Multi-Style OLED Clock Face</option>
+                            <option value="2">2: Ambient Air Quality & Dew Point</option>
+                            <option value="3">3: Custom Text Marquee Ticker</option>
+                            <option value="4">4: Animated Screen (DNA / Batman / Tux)</option>
+                            <option value="5">5: Wi-Fi Credentials & Network Info</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">OLED Clock Face Style (Mode 1):</label>
+                        <select id="oled-clock-style-dropdown" onchange="setOledClockStyle(this.value)">
+                            <option value="0">📊 0: Digital Telemetry HUD Clock</option>
+                            <option value="1">🕒 1: Analog Minimalist Clock</option>
+                            <option value="2">🟩 2: Cyber Matrix HUD Clock</option>
+                            <option value="3">🪟 3: Retro Airport Flip Clock</option>
+                            <option value="4">🔤 4: Oversized Vertical Stack Clock</option>
+                            <option value="5">🚥 5: Binary Segment Gauge Clock</option>
+                            <option value="6">👾 6: Cyberpunk Boxed Frame Clock</option>
+                            <option value="7">📡 7: Radial Horizon Arc Clock</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">OLED Brightness: <span id="contrast-label">255</span></label>
+                        <input type="range" id="contrast-slider" min="0" max="255" value="255" oninput="setOledContrast(this.value)">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card 4: System Alerts & Live Notification Dispatcher -->
+            <section class="card" id="card-smartwatch">
+                <div class="card-header" onclick="toggleCard('card-smartwatch')">
+                    <h2>🔔 System Alerts & Live Notification Dispatcher</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Dispatch real-time custom popups and configure system alert targets for your displays!</p>
+                    <div class="form-group" style="background:#131c2e; padding:12px; border-radius:8px; border:1px solid #3b82f6; margin-bottom:15px;">
+                        <label class="form-label" style="color:#60a5fa; font-weight:700;">⚙️ System & Alert Notifications Display Target:</label>
+                        <select id="global-notif-target" onchange="saveNotifTargetPref()" style="width:100%; margin-top:6px; background:#0f172a; color:#fff; padding:8px; border-radius:6px; border:1px solid #334155;">
+                            <option value="2">Both Displays (TFT Color + OLED Clock)</option>
+                            <option value="0">TFT Color Screen Only</option>
+                            <option value="1">OLED Clock & Ticker Only</option>
+                        </select>
+                        <small style="color:#94a3b8; display:block; margin-top:6px;">Choose whether system alerts show on OLED, TFT, or both screens.</small>
+                    </div>
+                    
+                    <hr class="divider">
+                    <div class="form-group">
+                        <label class="form-label">Notification Title:</label>
+                        <input type="text" id="notif-title-input" placeholder="e.g. Incoming Call: John">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Message Body:</label>
+                        <input type="text" id="notif-msg-input" placeholder="e.g. Meeting starting in 5 minutes">
+                    </div>
+                    <div class="control-row">
+                        <div class="control-col">
+                            <label class="form-label">Target Screen:</label>
+                            <select id="notif-target-select">
+                                <option value="2">Both Displays (TFT + OLED)</option>
+                                <option value="0">TFT Screen Only</option>
+                                <option value="1">OLED Screen Only</option>
+                            </select>
+                        </div>
+                        <div class="control-col">
+                            <label class="form-label">Category Icon:</label>
+                            <select id="notif-cat-select">
+                                <option value="0">ℹ️ Info Alert</option>
+                                <option value="1">💬 Message</option>
+                                <option value="2">📞 Incoming Call</option>
+                                <option value="3">⚠️ Warning</option>
+                                <option value="4">🚨 Critical Alert</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:10px;">
+                        <label class="form-label">Auto-Dismiss Duration: <span id="notif-dur-label">8s</span></label>
+                        <input type="range" id="notif-dur-slider" min="3" max="30" value="8" oninput="document.getElementById('notif-dur-label').innerText = this.value + 's'">
+                    </div>
+                    <button onclick="sendNotificationPopup()" class="btn btn-red full-width" style="margin-top:8px;">Push Live Alert</button>
+                </div>
+            </section>
+
+            <!-- Card 5: Custom Banner Ticker -->
+            <section class="card" id="card-media">
+                <div class="card-header" onclick="toggleCard('card-media')">
+                    <h2>📝 Custom OLED Text Banner & Marquee</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Broadcast instant marquee ticker messages across your OLED display!</p>
+                    <div class="form-group">
+                        <label class="form-label">Custom Banner Text:</label>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="marquee-input" placeholder="Type announcement text...">
+                            <button onclick="sendCustomText()" class="btn btn-primary">Publish</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card: Interactive To-Do List Editor -->
+            <section class="card open" id="card-todo">
+                <div class="card-header" onclick="toggleCard('card-todo')">
+                    <h2>📝 Interactive To-Do List Editor</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Edit your daily task checklist. Checkboxes reflect directly on your TFT desktop dashboard!</p>
+                    <div class="form-group" style="display:flex; flex-direction:column; gap:10px;">
+                        <div style="display:flex; align-items:center; gap:12px; background: rgba(0,0,0,0.25); padding:8px 12px; border-radius:8px; border:1px solid var(--border-color);">
+                            <input type="checkbox" id="todo-chk-0" style="width:20px; height:20px; cursor:pointer;">
+                            <input type="text" id="todo-input-0" maxlength="20" placeholder="Task 1..." style="flex:1;">
+                        </div>
+                        <div style="display:flex; align-items:center; gap:12px; background: rgba(0,0,0,0.25); padding:8px 12px; border-radius:8px; border:1px solid var(--border-color);">
+                            <input type="checkbox" id="todo-chk-1" style="width:20px; height:20px; cursor:pointer;">
+                            <input type="text" id="todo-input-1" maxlength="20" placeholder="Task 2..." style="flex:1;">
+                        </div>
+                        <div style="display:flex; align-items:center; gap:12px; background: rgba(0,0,0,0.25); padding:8px 12px; border-radius:8px; border:1px solid var(--border-color);">
+                            <input type="checkbox" id="todo-chk-2" style="width:20px; height:20px; cursor:pointer;">
+                            <input type="text" id="todo-input-2" maxlength="20" placeholder="Task 3..." style="flex:1;">
+                        </div>
+                        <div style="display:flex; align-items:center; gap:12px; background: rgba(0,0,0,0.25); padding:8px 12px; border-radius:8px; border:1px solid var(--border-color);">
+                            <input type="checkbox" id="todo-chk-3" style="width:20px; height:20px; cursor:pointer;">
+                            <input type="text" id="todo-input-3" maxlength="20" placeholder="Task 4..." style="flex:1;">
+                        </div>
+                    </div>
+                    <button onclick="saveTodoTasks()" class="btn btn-primary full-width" style="margin-top:10px;">💾 Save & Sync To-Do Tasks</button>
+                </div>
+            </section>
+
+            <!-- Card 6: Carousel Pages, Location & System Settings -->
+            <section class="card" id="card-settings">
+                <div class="card-header" onclick="toggleCard('card-settings')">
+                    <h2>⚙️ Carousel Pages, Location & System Settings</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <label class="form-label">Instant Page Jump:</label>
+                    <div class="btn-group" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px;">
+                        <button onclick="setTftPage(0)" class="btn">P1: Weather</button>
+                        <button onclick="setTftPage(1)" class="btn">P2: Baro</button>
+                        <button onclick="setTftPage(2)" class="btn">P3: Pomo</button>
+                        <button onclick="setTftPage(3)" class="btn">P4: QR Code</button>
+                        <button onclick="setTftPage(4)" class="btn">P5: To-Do</button>
+                        <button onclick="setTftPage(5)" class="btn">P6: Climate</button>
+                        <button onclick="setTftPage(6)" class="btn">P7: Watch</button>
+                        <button onclick="setTftPage(7)" class="btn">P8: Network</button>
+                        <button onclick="setTftPage(8)" class="btn">P9: Hardware</button>
+                        <button onclick="setTftPage(9)" class="btn">P10: OLED Hub</button>
+                        <button onclick="setTftPage(10)" class="btn" style="border-left: 3px solid #f97316;">P11: Temp Graph</button>
+                        <button onclick="setTftPage(11)" class="btn" style="border-left: 3px solid #06b6d4;">P12: Hum Graph</button>
+                        <button onclick="setTftPage(12)" class="btn" style="border-left: 3px solid #a855f7;">P13: Comfort</button>
+                    </div>
+                    
+                    <hr class="divider">
+                    <label class="form-label">Toggle Enabled Carousel Pages:</label>
+                    <div class="checkbox-grid">
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-0" checked onchange="savePageMask()"> P1: Weather</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-1" checked onchange="savePageMask()"> P2: Baro</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-2" checked onchange="savePageMask()"> P3: Pomodoro</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-3" checked onchange="savePageMask()"> P4: QR Code</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-4" checked onchange="savePageMask()"> P5: To-Do List</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-5" checked onchange="savePageMask()"> P6: Climate</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-6" checked onchange="savePageMask()"> P7: Watchface</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-7" checked onchange="savePageMask()"> P8: Network</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-8" checked onchange="savePageMask()"> P9: Hardware</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-9" checked onchange="savePageMask()"> P10: OLED Hub</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-10" checked onchange="savePageMask()"> P11: Temp Graph</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-11" checked onchange="savePageMask()"> P12: Hum Graph</label>
+                        <label class="checkbox-item"><input type="checkbox" id="chk-page-12" checked onchange="savePageMask()"> P13: Comfort</label>
+                    </div>
+
+                    <hr class="divider">
+                    <div class="form-group">
+                        <label class="form-label">OpenWeather API Key:</label>
+                        <input type="text" id="owm-key-input" placeholder="Paste OpenWeather API key...">
+                    </div>
+                    <div class="control-row">
+                        <div class="control-col">
+                            <label class="form-label">City / Postal Code:</label>
+                            <input type="text" id="owm-city-input" placeholder="e.g. London or 10001">
+                        </div>
+                        <div class="control-col">
+                            <label class="form-label">Country Code:</label>
+                            <input type="text" id="owm-country-input" value="UK">
+                        </div>
+                    </div>
+                    <button onclick="saveWeatherConfig()" class="btn btn-primary full-width" style="margin-top:10px;">Save Weather Location</button>
+
+                    <hr class="divider">
+                    <div class="form-group">
+                        <label class="form-label">Work Duration: <span id="pomo-work-label">25 mins</span></label>
+                        <input type="range" id="pomo-work-slider" min="5" max="60" value="25" oninput="document.getElementById('pomo-work-label').innerText = this.value + ' mins'">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Break Duration: <span id="pomo-break-label">5 mins</span></label>
+                        <input type="range" id="pomo-break-slider" min="1" max="30" value="5" oninput="document.getElementById('pomo-break-label').innerText = this.value + ' mins'">
+                    </div>
+                    <button onclick="savePomodoroConfig()" class="btn btn-primary full-width" style="margin-top:10px;">Save Pomodoro Timers</button>
+                </div>
+            </section>
+
+            <!-- Card: Pomodoro Timer Remote -->
+            <section class="card" id="card-pomodoro">
+                <div class="card-header" onclick="toggleCard('card-pomodoro')">
+                    <h2>🍅 Pomodoro Timer Remote Control</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <div style="text-align:center; margin: 12px 0;">
+                        <div style="font-size:2.5rem; font-weight:800; color:var(--primary-color);" id="pomo-timer">00:00</div>
+                        <div style="font-size:0.85rem; color:var(--subtext-color); margin-top:4px;" id="pomo-state">IDLE</div>
+                        <div style="width:100%; height:6px; border-radius:3px; background:rgba(255,255,255,0.1); margin-top:10px; overflow:hidden;">
+                            <div id="pomo-progress" style="height:100%; width:0; background:var(--primary-color); border-radius:3px; transition:width 0.3s ease;"></div>
+                        </div>
+                        <div style="font-size:0.8rem; color:var(--subtext-color); margin-top:6px;" id="pomo-sessions">Completed Sessions: 0</div>
+                    </div>
+                    <div class="btn-group" style="justify-content:center;">
+                        <button onclick="pomoAction('start')" class="btn btn-primary">▶ Start</button>
+                        <button onclick="pomoAction('pause')" class="btn">⏸ Pause</button>
+                        <button onclick="pomoAction('resume')" class="btn">⏯ Resume</button>
+                        <button onclick="pomoAction('break')" class="btn" style="border-color:#34d399; color:#34d399;">☕ Break</button>
+                        <button onclick="pomoAction('reset')" class="btn btn-red">⟲ Reset</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card: HID Macros (Hidden Page Setup) -->
+            <section class="card" id="card-hid-macro">
+                <div class="card-header" onclick="toggleCard('card-hid-macro')">
+                    <h2>⌨️ HID Macro Keyboard Configurator</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Configure the macros sent when the hidden HID page is active. Long-press both buttons to toggle the page on the device!</p>
+                    <div class="form-group">
+                        <label class="form-label">Left Button Macro (D25):</label>
+                        <input type="text" id="hid-left-input" placeholder="e.g. WIN+X">
+                        <small style="color:#94a3b8; display:block; margin-top:4px;">Standard modifiers: WIN, CTRL, ALT, SHIFT. Keys: ENTER, SPACE, ESC, UP, DOWN, LEFT, RIGHT, F1-F12.</small>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Right Button Macro (D26):</label>
+                        <input type="text" id="hid-right-input" placeholder="e.g. CTRL+ALT+F1|CTRL+ALT+F2">
+                        <small style="color:#94a3b8; display:block; margin-top:4px;">Use | to alternate between two macros on each press.</small>
+                    </div>
+                    <button onclick="saveHidMacros()" class="btn btn-primary full-width" style="margin-top:10px;">💾 Save Keyboard Macros</button>
+                </div>
+            </section>
+
+            <!-- Card: Dedicated Hardware Buttons & BLE Wi-Fi Provisioning -->
+            <section class="card" id="card-mech-ble">
+                <div class="card-header" onclick="toggleCard('card-mech-ble')">
+                    <h2>🕹️ Dedicated Buttons & 📡 BLE Wi-Fi Provisioning Hub</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Your dual mechanical switches (Left D25 & Right D26) provide intuitive, zero-latency control over the displays and active page functions.</p>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px;">
+                        <!-- Left Switch (D25) -->
+                        <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.4); padding: 16px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                            <h3 style="margin-top:0; font-size:1.05rem; color:#38bdf8; display:flex; align-items:center; gap:8px;">
+                                <span>⬅️ Left Switch (Pin D25) : Page Cycle</span>
+                            </h3>
+                            <ul style="font-size:0.85rem; color:#cbd5e1; padding-left: 18px; margin:0;">
+                                <li style="margin-bottom:8px;"><strong>Single Click:</strong> Cycle forward through 13 TFT screens (P1 -> P13).</li>
+                                <li style="margin-bottom:8px;"><strong>Double Click:</strong> Toggle OLED display mode (HUD, Clocks, Air Quality, Animations, WiFi info).</li>
+                                <li><strong>Long Hold (>700ms):</strong> Toggle auto-carousel on/off.</li>
+                            </ul>
+                        </div>
+
+                        <!-- Right Switch (D26) -->
+                        <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(244, 63, 94, 0.4); padding: 16px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+                            <h3 style="margin-top:0; font-size:1.05rem; color:#f43f5e; display:flex; align-items:center; gap:8px;">
+                                <span>➡️ Right Switch (Pin D26) : Page Action</span>
+                            </h3>
+                            <ul style="font-size:0.85rem; color:#cbd5e1; padding-left: 18px; margin:0;">
+                                <li style="margin-bottom:8px;"><strong>Pomodoro Page (P3):</strong> Click toggles Start/Pause; Double Click resets timer!</li>
+                                <li style="margin-bottom:8px;"><strong>Climate Page (P6):</strong> Click cycles through 7 unique climate themes!</li>
+                                <li style="margin-bottom:8px;"><strong>Watchface Page (P7):</strong> Click cycles through all 15 custom watchface styles!</li>
+                                <li><strong>Other Pages:</strong> Click cycles OLED animation themes or TFT color palettes!</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(0,0,0,0.35); padding: 12px 16px; border-radius: 8px; border-left: 4px solid #34d399;">
+                        <h3 style="margin-top:0; font-size:1rem; color:#34d399;">📡 BLE Nordic Wi-Fi Credential Provisioning</h3>
+                        <p style="font-size:0.85rem; color:#cbd5e1; margin-bottom:8px;">Connect using any BLE Terminal app (service 6e400001-b5a3-f393-e0a9-e50e24dcca9e) to configure Wi-Fi wirelessly:</p>
+                        <ul style="font-size:0.85rem; color:#94a3b8; padding-left: 18px; margin:0;">
+                            <li>Send <code>WIFI:YourSSID:YourPassword</code> over BLE to save credentials and restart!</li>
+                            <li>Send <code>STATUS</code> to verify network connection state and obtain IP address.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Card: Resource & Performance Optimization Hub -->
+            <section class="card" id="card-optimize">
+                <div class="card-header" onclick="toggleCard('card-optimize')">
+                    <h2>⚡ Resource & Performance Optimization Hub</h2>
+                    <span class="arrow">▼</span>
+                </div>
+                <div class="card-body">
+                    <p class="card-desc">Optimize your ESP32's CPU cycles, reduce heap memory footprint, and lower network power consumption by selectively pausing hardware and software engines!</p>
+                    <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); padding: 14px; border-radius: 10px; margin-bottom: 15px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <div>
+                                <strong style="color:#34d399; font-size:0.95rem;">📡 BLE Wi-Fi Provisioning Service</strong>
+                                <div style="font-size:0.75rem; color:#94a3b8;">Disabling frees ~50KB Heap RAM and cuts RF transmission power.</div>
+                            </div>
+                            <input type="checkbox" id="opt-ble-cb" checked style="width:20px; height:20px; cursor:pointer;">
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                            <div>
+                                <strong style="color:#38bdf8; font-size:0.95rem;">🌦️ OpenWeatherMap HTTPS Polling</strong>
+                                <div style="font-size:0.75rem; color:#94a3b8;">Disabling stops TLS encryption overhead & WiFi packet spikes.</div>
+                            </div>
+                            <input type="checkbox" id="opt-weather-cb" checked style="width:20px; height:20px; cursor:pointer;">
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <strong style="color:#f472b6; font-size:0.95rem;">🎨 Animated OLED & Screen Physics Engine</strong>
+                                <div style="font-size:0.75rem; color:#94a3b8;">Disabling reduces CPU drawing loops for maximum energy savings.</div>
+                            </div>
+                            <input type="checkbox" id="opt-saver-cb" checked style="width:20px; height:20px; cursor:pointer;">
+                        </div>
+                    </div>
+                    <button onclick="saveOptimizations()" class="btn btn-primary full-width" style="background: linear-gradient(135deg, #10b981, #059669); border-color:#059669;">⚡ Apply Optimization Profile</button>
+                </div>
+            </section>
+
+        </main>
+
+        <footer style="text-align:center; padding:20px 0 10px 0; color:var(--subtext-color); font-size:0.75rem; border-top:1px solid var(--border-color); margin-top:20px;">
+            ChaosDesky v2.0 · ESP32 Dual-Display Command Station · Built with ❤️
+        </footer>
+    </div>
+
+    <!-- External app logic -->
+    <script src="app.js"></script>
+</body>
+</html>
