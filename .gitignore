@@ -56,6 +56,8 @@ compile_commands.json
 *.log
 *.bak
 *.swp
+*.swo
+*~
 
 # vcpkg
 vcpkg_installed/
@@ -67,17 +69,67 @@ vcpkg_installed/
 Testing/
 .cache/
 
-# Python cache
-__pycache__/
-*.py[cod]
-*$py.class
-
 # PlatformIO build artifacts & library caches
 .pio/
 .pioenvs/
 .piolibdeps/
+.pio_build/
 
-# Local secrets & device configs
+# Arduino CLI / IDE generated artifacts (keeps standalone firmware binaries in c3-mini/ & s3/)
+*.ino.bin
+*.ino.elf
+*.ino.map
+*.ino.bootloader.bin
+*.ino.partitions.bin
+*.eep
+*.hex
+
+# ESP-IDF
+managed_components/
+sdkconfig.old
+
+# Node / Web bundlers
+node_modules/
+.pnp
+.pnp.js
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# IDE & Editor workspaces
+.vscode/
+.idea/
+*.code-workspace
+
+# OS junk
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Local secrets, certificates & device configs
 credentials.h
 secrets.h
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
 nanoDeck-esp32/data/config.json
+
+# Scratch directories
+.tempmediaStorage/
+scratch/
