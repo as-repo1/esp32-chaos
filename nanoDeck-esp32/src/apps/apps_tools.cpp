@@ -4,50 +4,75 @@
 #include "../net/ble_media.h"
 
 // ══════════════════════════════════════════════════════════════════════════════
-// AppMedia (Retro Stereo Cassette Deck & Bluetooth Remote)
+// AppMedia (Multi-Face Bluetooth Remote: Cyberdeck HUD, Retro Hi-Fi, Modern)
 // ══════════════════════════════════════════════════════════════════════════════
 static float _cassetteReelAngle = 0.0f;
 static float _vuNeedleL = 0.3f;
 static float _vuNeedleR = 0.35f;
-static uint8_t _lastBtnAction = 0; // 1: Prev, 2: Next, 3: Play, 4: VolUp
+static uint8_t _lastBtnAction = 0; // 1: Prev/VolDown, 2: Next/Mute, 3: Play/VolUp, 4: ModeSwitch
 static uint32_t _lastBtnActionTime = 0;
-
-static void postMediaAction(const char* action) {
-    if (!g_cfg.serverEnabled) return;
-    char ep[128];
-    snprintf(ep, sizeof(ep), "http://%s:%d/api/media/%s", g_cfg.serverIP, g_cfg.serverPort, action);
-    NetworkManager::postAsync(ep);
-}
+static float _wavePhase = 0.0f;
 
 void AppMedia::onEnter() {
     BleMedia::begin();
 }
 
 void AppMedia::onButtonLeft(bool isHold) {
-    if (isHold) {
-        BleMedia::nextTrack();
-        postMediaAction("next");
-        _lastBtnAction = 2; // Next
-        DisplayManager::showToast("Next Track >>|");
+    uint32_t now = millis();
+    // Quick double-click on Left button cycles through the 3 Visual Faces
+    if (!isHold && (now - _lastLeftPressTime < 380)) {
+        _face = (_face + 1) % FACE_COUNT;
+        const char* faceNames[] = { "HUD: Cyberdeck", "HUD: Retro Hi-Fi", "HUD: Modern Minimal" };
+        DisplayManager::showToast(faceNames[_face]);
+        _lastLeftPressTime = 0;
+        return;
+    }
+    _lastLeftPressTime = now;
+
+    if (_controlMode == 0) {
+        // ── Playback Mode ──
+        if (isHold) {
+            BleMedia::nextTrack();
+            _lastBtnAction = 2; // Next
+            DisplayManager::showToast("Next Track >>|");
+        } else {
+            BleMedia::prevTrack();
+            _lastBtnAction = 1; // Prev
+            DisplayManager::showToast("Prev Track |<<");
+        }
     } else {
-        BleMedia::prevTrack();
-        postMediaAction("prev");
-        _lastBtnAction = 1; // Prev
-        DisplayManager::showToast("Prev Track |<<");
+        // ── Volume Mode ──
+        if (isHold) {
+            BleMedia::mute();
+            _lastBtnAction = 2; // Mute
+            DisplayManager::showToast("Mute / Unmute [🔇]");
+        } else {
+            BleMedia::volumeDown();
+            _lastBtnAction = 1; // Vol-
+            DisplayManager::showToast("Volume Down [Vol-]");
+        }
     }
     _lastBtnActionTime = millis();
 }
 
 void AppMedia::onButtonRight(bool isLong) {
     if (isLong) {
-        BleMedia::volumeUp();
-        _lastBtnAction = 4; // Vol Up
-        DisplayManager::showToast("Volume Up [Vol+]");
+        // Toggle between Playback Mode and Volume Mode
+        _controlMode = (_controlMode == 0) ? 1 : 0;
+        _lastBtnAction = 4;
+        DisplayManager::showToast(_controlMode == 0 ? "🎵 Mode: Playback" : "🎚️ Mode: Volume");
     } else {
-        BleMedia::playPause();
-        postMediaAction("toggle");
-        _lastBtnAction = 3; // Play/Pause
-        DisplayManager::showToast("Play/Pause [>||]");
+        if (_controlMode == 0) {
+            // Playback Mode: Play / Pause
+            BleMedia::playPause();
+            _lastBtnAction = 3;
+            DisplayManager::showToast("Play / Pause [>||]");
+        } else {
+            // Volume Mode: Volume Up
+            BleMedia::volumeUp();
+            _lastBtnAction = 3;
+            DisplayManager::showToast("Volume Up [Vol+]");
+        }
     }
     _lastBtnActionTime = millis();
 }
@@ -55,179 +80,327 @@ void AppMedia::onButtonRight(bool isLong) {
 void AppMedia::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
     bool bleOk = BleMedia::isConnected();
-
-    // ── 1. Stereo Cassette Header: Brand & Status ────────────────────────────
-    spr.fillRect(0, 0, TFT_W, 16, T.surface);
-    spr.drawFastHLine(0, 16, TFT_W, T.dim);
-
-    spr.setTextSize(1);
-    spr.setTextColor(T.primary);
-    spr.drawString("STEREO Hi-Fi", 4, 4);
-
-    spr.fillCircle(TFT_W - 54, 8, 3, bleOk ? T.secondary : T.accent);
-    spr.setTextColor(bleOk ? T.secondary : T.dim);
-    spr.drawString(bleOk ? "BT:LINK" : "BT:PAIR", TFT_W - 46, 4);
-
-    // ── 2. The Vintage Cassette Tape Shell (y = 19 .. 95, h = 77) ────────────
-    const int16_t tapeX = 4;
-    const int16_t tapeY = 19;
-    const int16_t tapeW = TFT_W - 8;
-    const int16_t tapeH = 76;
-
-    // Outer plastic shell
-    spr.fillRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.surface);
-    spr.drawRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.dim);
-    spr.drawRoundRect(tapeX + 1, tapeY + 1, tapeW - 2, tapeH - 2, 3, T.primary);
-
-    // 4 Corner Screws
-    spr.drawPixel(tapeX + 3, tapeY + 3, T.dim);
-    spr.drawPixel(tapeX + tapeW - 4, tapeY + 3, T.dim);
-    spr.drawPixel(tapeX + 3, tapeY + tapeH - 4, T.dim);
-    spr.drawPixel(tapeX + tapeW - 4, tapeY + tapeH - 4, T.dim);
-
-    // Top Label Strip (A-SIDE / Track Title)
-    spr.fillRoundRect(tapeX + 6, tapeY + 5, tapeW - 12, 16, 2, T.bg);
-    spr.drawRoundRect(tapeX + 6, tapeY + 5, tapeW - 12, 16, 2, T.dim);
-
-    spr.setTextColor(T.accent);
-    spr.setTextSize(1);
-    spr.drawString("A", tapeX + 9, tapeY + 9);
-
-    if (g_media.available && g_media.title[0]) {
-        DisplayManager::drawScrollingText(g_media.title, tapeX + 22, tapeY + 9, tapeW - 30, T.primary, 1);
-    } else {
-        spr.setTextColor(bleOk ? T.primary : T.dim);
-        spr.drawString(bleOk ? "BLUETOOTH AUDIO" : "CrO2 TYPE-II 90", tapeX + 20, tapeY + 9);
-    }
-
-    // Center Acrylic Tape Window
-    const int16_t winX = tapeX + 10;
-    const int16_t winY = tapeY + 24;
-    const int16_t winW = tapeW - 20;
-    const int16_t winH = 34;
-    spr.fillRoundRect(winX, winY, winW, winH, 3, T.bg);
-    spr.drawRoundRect(winX, winY, winW, winH, 3, T.secondary);
-
-    // Dynamic Spool Spin Physics
-    if (bleOk || g_media.playing) {
-        _cassetteReelAngle += 0.18f;
-        if (_cassetteReelAngle > 6.28318f) _cassetteReelAngle -= 6.28318f;
-    }
-
-    int16_t lSpoolX = winX + 18;
-    int16_t rSpoolX = winX + winW - 18;
-    int16_t spoolY  = winY + winH / 2;
-
-    // Dark tape winding packs
-    spr.fillCircle(lSpoolX, spoolY, 13, T.surface);
-    spr.fillCircle(rSpoolX, spoolY, 11, T.surface);
-
-    // Inner White Cog Wheels
-    spr.fillCircle(lSpoolX, spoolY, 6, T.primary);
-    spr.fillCircle(rSpoolX, spoolY, 6, T.primary);
-    spr.fillCircle(lSpoolX, spoolY, 2, T.bg);
-    spr.fillCircle(rSpoolX, spoolY, 2, T.bg);
-
-    // 6 Rotating Cog Teeth
-    for (int i = 0; i < 6; i++) {
-        float a = _cassetteReelAngle + i * (3.14159f / 3.0f);
-        int16_t lx = lSpoolX + (int16_t)(5.0f * cos(a));
-        int16_t ly = spoolY  + (int16_t)(5.0f * sin(a));
-        spr.drawPixel(lx, ly, T.bg);
-
-        float ar = -_cassetteReelAngle + i * (3.14159f / 3.0f);
-        int16_t rx = rSpoolX + (int16_t)(5.0f * cos(ar));
-        int16_t ry = spoolY  + (int16_t)(5.0f * sin(ar));
-        spr.drawPixel(rx, ry, T.bg);
-    }
-
-    // Center Tape Bridge Window & Counter
-    spr.drawFastHLine(winX + 32, winY + winH - 6, winW - 64, T.dim);
-    spr.fillRect(winX + winW / 2 - 10, winY + 6, 20, 9, T.surface);
-    spr.drawRect(winX + winW / 2 - 10, winY + 6, 20, 9, T.dim);
-    spr.setTextColor(T.text);
-    char cnt[6];
-    snprintf(cnt, sizeof(cnt), "%03d", (int)(millis() / 800) % 999);
-    spr.drawString(cnt, winX + winW / 2 - 9, winY + 7);
-
-    // Lower Trapezoid Base Plate
-    spr.drawLine(tapeX + 16, tapeY + tapeH - 12, tapeX + tapeW - 16, tapeY + tapeH - 12, T.dim);
-    spr.drawLine(tapeX + 22, tapeY + tapeH - 4, tapeX + tapeW - 22, tapeY + tapeH - 4, T.secondary);
-
-    // ── 3. Dual Analog VU Needle Meters (y = 98 .. 122, h = 24) ──────────────
-    static uint32_t lastVuUpdate = 0;
-    if (millis() - lastVuUpdate > 30) {
-        lastVuUpdate = millis();
-        if (bleOk) {
-            float targetL = 0.2f + 0.6f * ((sin(millis() * 0.008f) + 1.0f) * 0.5f);
-            float targetR = 0.2f + 0.6f * ((cos(millis() * 0.009f + 0.4f) + 1.0f) * 0.5f);
-            _vuNeedleL += (targetL - _vuNeedleL) * 0.35f;
-            _vuNeedleR += (targetR - _vuNeedleR) * 0.35f;
-        } else {
-            _vuNeedleL += (0.05f - _vuNeedleL) * 0.2f;
-            _vuNeedleR += (0.05f - _vuNeedleR) * 0.2f;
-        }
-    }
-
-    const int16_t vuW = 56;
-    const int16_t vuH = 23;
-    const int16_t vuY = 98;
-
-    // Left Meter (Ch L)
-    spr.fillRoundRect(5, vuY, vuW, vuH, 3, T.surface);
-    spr.drawRoundRect(5, vuY, vuW, vuH, 3, T.dim);
-    spr.drawFastHLine(9, vuY + 12, vuW - 8, T.dim);
-    spr.setTextColor(T.dim);
-    spr.drawString("L", 8, vuY + 2);
-    spr.drawString("dB", 42, vuY + 2);
-    float needleRadL = 3.14159f * (0.85f - _vuNeedleL * 0.70f);
-    int16_t nLTopX = 5 + vuW / 2 + (int16_t)(16.0f * cos(needleRadL));
-    int16_t nLTopY = vuY + vuH - 3 - (int16_t)(16.0f * sin(needleRadL));
-    spr.drawLine(5 + vuW / 2, vuY + vuH - 2, nLTopX, nLTopY, (_vuNeedleL > 0.65f) ? T.accent : T.secondary);
-
-    // Right Meter (Ch R)
-    spr.fillRoundRect(67, vuY, vuW, vuH, 3, T.surface);
-    spr.drawRoundRect(67, vuY, vuW, vuH, 3, T.dim);
-    spr.drawFastHLine(71, vuY + 12, vuW - 8, T.dim);
-    spr.setTextColor(T.dim);
-    spr.drawString("R", 70, vuY + 2);
-    spr.drawString("dB", 104, vuY + 2);
-    float needleRadR = 3.14159f * (0.85f - _vuNeedleR * 0.70f);
-    int16_t nRTopX = 67 + vuW / 2 + (int16_t)(16.0f * cos(needleRadR));
-    int16_t nRTopY = vuY + vuH - 3 - (int16_t)(16.0f * sin(needleRadR));
-    spr.drawLine(67 + vuW / 2, vuY + vuH - 2, nRTopX, nRTopY, (_vuNeedleR > 0.65f) ? T.accent : T.secondary);
-
-    // ── 4. Illuminated Deck Control Badges (y = 125 .. 158) ───────────────────
     bool flashActive = (millis() - _lastBtnActionTime < 350);
 
-    const int16_t btnY = 125;
-    const int16_t btnH = 16;
+    if (_face == 0) {
+        // ══════════════════════════════════════════════════════════════════════
+        // FACE 0: CYBERPUNK CYBERDECK HUD
+        // ══════════════════════════════════════════════════════════════════════
+        // 1. Top Header & Beacon
+        spr.fillRect(0, 0, TFT_W, 16, T.surface);
+        spr.drawFastHLine(0, 16, TFT_W, T.primary);
 
-    // [|< PREV] (Left Tap)
-    bool prevFlash = flashActive && (_lastBtnAction == 1);
-    spr.fillRoundRect(4, btnY, 36, btnH, 2, prevFlash ? T.primary : T.surface);
-    spr.drawRoundRect(4, btnY, 36, btnH, 2, prevFlash ? T.secondary : T.dim);
-    spr.setTextColor(prevFlash ? T.bg : T.text);
-    spr.drawString("|< PREV", 6, btnY + 4);
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString("CYBERDECK BT", 4, 4);
 
-    // [>|| PLAY] (Right Tap)
-    bool playFlash = flashActive && (_lastBtnAction == 3);
-    spr.fillRoundRect(44, btnY, 40, btnH, 2, playFlash ? T.secondary : T.primary);
-    spr.drawRoundRect(44, btnY, 40, btnH, 2, playFlash ? T.primary : T.secondary);
-    spr.setTextColor(playFlash ? T.bg : T.bg);
-    spr.drawString(">|| PLAY", 47, btnY + 4);
+        spr.fillCircle(TFT_W - 46, 8, 3, bleOk ? T.secondary : T.accent);
+        spr.setTextColor(bleOk ? T.secondary : T.dim);
+        spr.drawString(bleOk ? "LINK" : "PAIR", TFT_W - 38, 4);
 
-    // [NEXT >|] (Left Hold)
-    bool nextFlash = flashActive && (_lastBtnAction == 2);
-    spr.fillRoundRect(88, btnY, 36, btnH, 2, nextFlash ? T.primary : T.surface);
-    spr.drawRoundRect(88, btnY, 36, btnH, 2, nextFlash ? T.secondary : T.dim);
-    spr.setTextColor(nextFlash ? T.bg : T.text);
-    spr.drawString("NEXT >|", 90, btnY + 4);
+        // 2. Mode Pill Badge
+        int16_t modeY = 20;
+        spr.fillRoundRect(4, modeY, TFT_W - 8, 14, 2, _controlMode == 0 ? T.surface : T.bg);
+        spr.drawRoundRect(4, modeY, TFT_W - 8, 14, 2, _controlMode == 0 ? T.secondary : T.accent);
+        spr.setTextColor(_controlMode == 0 ? T.secondary : T.accent);
+        spr.drawString(_controlMode == 0 ? "[MODE: PLAYBACK]" : "[MODE: VOLUME]", 12, modeY + 3);
+        spr.setTextColor(T.dim);
+        spr.drawString("F1", TFT_W - 18, modeY + 3);
 
-    // Bottom Navigation Help Row
-    spr.setTextColor(T.dim);
-    spr.setTextSize(1);
-    spr.drawString("Hold>: VOL+  |  BB: Exit", 4, 147);
+        // 3. Cyberdeck Audio Oscilloscope Waveform Box (y = 38 .. 84)
+        spr.fillRoundRect(4, 38, TFT_W - 8, 46, 3, T.surface);
+        spr.drawRoundRect(4, 38, TFT_W - 8, 46, 3, T.dim);
+        spr.drawRoundRect(5, 39, TFT_W - 10, 44, 2, T.primary);
+
+        _wavePhase += 0.12f;
+        int16_t midY = 61;
+        spr.drawFastHLine(8, midY, TFT_W - 16, T.dim);
+
+        // Live synthesizer waveform
+        int16_t prevX = 8, prevY = midY;
+        for (int16_t x = 8; x < TFT_W - 8; x += 2) {
+            float relX = (float)(x - 8) / (float)(TFT_W - 16);
+            float amp = bleOk ? 14.0f : 4.0f;
+            float wave = sinf(relX * 12.0f + _wavePhase) * cosf(relX * 6.0f - _wavePhase * 0.5f) * amp;
+            int16_t y = midY + (int16_t)wave;
+            if (x > 8) spr.drawLine(prevX, prevY, x, y, (x % 4 == 0) ? T.accent : T.secondary);
+            prevX = x; prevY = y;
+        }
+
+        // Reticle corners on waveform
+        spr.drawPixel(6, 40, T.accent); spr.drawPixel(7, 40, T.accent);
+        spr.drawPixel(TFT_W - 7, 40, T.accent); spr.drawPixel(TFT_W - 8, 40, T.accent);
+
+        // 4. Track Info Strip (y = 88 .. 104)
+        spr.fillRoundRect(4, 88, TFT_W - 8, 16, 2, T.bg);
+        spr.drawRoundRect(4, 88, TFT_W - 8, 16, 2, T.secondary);
+        spr.setTextColor(bleOk ? T.primary : T.dim);
+        if (g_media.available && g_media.title[0]) {
+            DisplayManager::drawScrollingText(g_media.title, 8, 92, TFT_W - 16, T.primary, 1);
+        } else {
+            spr.drawString(bleOk ? "BLUETOOTH AUDIO" : "AWAITING PHONE...", 8, 92);
+        }
+
+        // 5. Volume Bar Meter (y = 108 .. 118)
+        spr.drawFastHLine(6, 108, TFT_W - 12, T.dim);
+        spr.setTextColor(T.dim);
+        spr.drawString("VOL", 6, 112);
+        DisplayManager::drawProgressBar(30, 113, TFT_W - 36, 6, 0.75f, _controlMode == 1 ? T.accent : T.secondary);
+
+        // 6. Illuminated 3-Button Deck Matrix (y = 124 .. 144)
+        const int16_t btnY = 124;
+        const int16_t btnH = 18;
+        if (_controlMode == 0) {
+            // Mode 0: Playback
+            bool prevF = flashActive && (_lastBtnAction == 1);
+            bool playF = flashActive && (_lastBtnAction == 3);
+            bool nextF = flashActive && (_lastBtnAction == 2);
+
+            spr.fillRoundRect(4, btnY, 36, btnH, 2, prevF ? T.primary : T.surface);
+            spr.drawRoundRect(4, btnY, 36, btnH, 2, prevF ? T.accent : T.dim);
+            spr.setTextColor(prevF ? T.bg : T.text);
+            spr.drawString("|<", 14, btnY + 5);
+
+            spr.fillRoundRect(44, btnY, 40, btnH, 2, playF ? T.secondary : T.primary);
+            spr.drawRoundRect(44, btnY, 40, btnH, 2, playF ? T.primary : T.secondary);
+            spr.setTextColor(T.bg);
+            spr.drawString(">||", 54, btnY + 5);
+
+            spr.fillRoundRect(88, btnY, 36, btnH, 2, nextF ? T.primary : T.surface);
+            spr.drawRoundRect(88, btnY, 36, btnH, 2, nextF ? T.accent : T.dim);
+            spr.setTextColor(nextF ? T.bg : T.text);
+            spr.drawString(">|", 100, btnY + 5);
+        } else {
+            // Mode 1: Volume
+            bool vdnF  = flashActive && (_lastBtnAction == 1);
+            bool vupF  = flashActive && (_lastBtnAction == 3);
+            bool muteF = flashActive && (_lastBtnAction == 2);
+
+            spr.fillRoundRect(4, btnY, 36, btnH, 2, vdnF ? T.primary : T.surface);
+            spr.drawRoundRect(4, btnY, 36, btnH, 2, vdnF ? T.accent : T.dim);
+            spr.setTextColor(vdnF ? T.bg : T.text);
+            spr.drawString("VOL-", 8, btnY + 5);
+
+            spr.fillRoundRect(44, btnY, 40, btnH, 2, vupF ? T.accent : T.secondary);
+            spr.drawRoundRect(44, btnY, 40, btnH, 2, vupF ? T.primary : T.accent);
+            spr.setTextColor(T.bg);
+            spr.drawString("VOL+", 50, btnY + 5);
+
+            spr.fillRoundRect(88, btnY, 36, btnH, 2, muteF ? T.primary : T.surface);
+            spr.drawRoundRect(88, btnY, 36, btnH, 2, muteF ? T.accent : T.dim);
+            spr.setTextColor(muteF ? T.bg : T.text);
+            spr.drawString("MUTE", 92, btnY + 5);
+        }
+
+        // Bottom Help Row
+        spr.setTextColor(T.dim);
+        spr.drawString("Hold>: Mode  2x<: Face", 4, 148);
+
+    } else if (_face == 1) {
+        // ══════════════════════════════════════════════════════════════════════
+        // FACE 1: RETRO STEREO CASSETTE & ANALOG VU
+        // ══════════════════════════════════════════════════════════════════════
+        spr.fillRect(0, 0, TFT_W, 16, T.surface);
+        spr.drawFastHLine(0, 16, TFT_W, T.dim);
+
+        spr.setTextSize(1);
+        spr.setTextColor(T.primary);
+        spr.drawString("STEREO Hi-Fi", 4, 4);
+
+        spr.fillCircle(TFT_W - 54, 8, 3, bleOk ? T.secondary : T.accent);
+        spr.setTextColor(bleOk ? T.secondary : T.dim);
+        spr.drawString(bleOk ? "BT:LINK" : "BT:PAIR", TFT_W - 46, 4);
+
+        const int16_t tapeX = 4;
+        const int16_t tapeY = 19;
+        const int16_t tapeW = TFT_W - 8;
+        const int16_t tapeH = 68;
+
+        spr.fillRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.surface);
+        spr.drawRoundRect(tapeX, tapeY, tapeW, tapeH, 4, T.dim);
+        spr.drawRoundRect(tapeX + 1, tapeY + 1, tapeW - 2, tapeH - 2, 3, T.primary);
+
+        // Top Label Strip
+        spr.fillRoundRect(tapeX + 6, tapeY + 4, tapeW - 12, 14, 2, T.bg);
+        spr.drawRoundRect(tapeX + 6, tapeY + 4, tapeW - 12, 14, 2, T.dim);
+        spr.setTextColor(T.accent);
+        spr.drawString(_controlMode == 0 ? "A:PLAY" : "B:VOL", tapeX + 8, tapeY + 7);
+
+        if (g_media.available && g_media.title[0]) {
+            DisplayManager::drawScrollingText(g_media.title, tapeX + 44, tapeY + 7, tapeW - 50, T.primary, 1);
+        } else {
+            spr.setTextColor(bleOk ? T.primary : T.dim);
+            spr.drawString(bleOk ? "BLUETOOTH" : "CrO2 TYPE-II", tapeX + 44, tapeY + 7);
+        }
+
+        // Center Acrylic Tape Window
+        const int16_t winX = tapeX + 10;
+        const int16_t winY = tapeY + 20;
+        const int16_t winW = tapeW - 20;
+        const int16_t winH = 30;
+        spr.fillRoundRect(winX, winY, winW, winH, 3, T.bg);
+        spr.drawRoundRect(winX, winY, winW, winH, 3, T.secondary);
+
+        if (bleOk) {
+            _cassetteReelAngle += 0.18f;
+            if (_cassetteReelAngle > 6.28318f) _cassetteReelAngle -= 6.28318f;
+        }
+
+        int16_t lSpoolX = winX + 18;
+        int16_t rSpoolX = winX + winW - 18;
+        int16_t spoolY  = winY + winH / 2;
+
+        spr.fillCircle(lSpoolX, spoolY, 11, T.surface);
+        spr.fillCircle(rSpoolX, spoolY, 9, T.surface);
+        spr.fillCircle(lSpoolX, spoolY, 5, T.primary);
+        spr.fillCircle(rSpoolX, spoolY, 5, T.primary);
+        spr.fillCircle(lSpoolX, spoolY, 2, T.bg);
+        spr.fillCircle(rSpoolX, spoolY, 2, T.bg);
+
+        for (int i = 0; i < 6; i++) {
+            float a = _cassetteReelAngle + i * (3.14159f / 3.0f);
+            spr.drawPixel(lSpoolX + (int16_t)(4.0f * cosf(a)), spoolY + (int16_t)(4.0f * sinf(a)), T.bg);
+            float ar = -_cassetteReelAngle + i * (3.14159f / 3.0f);
+            spr.drawPixel(rSpoolX + (int16_t)(4.0f * cosf(ar)), spoolY + (int16_t)(4.0f * sinf(ar)), T.bg);
+        }
+
+        // Dual Analog VU Needle Meters (y = 90 .. 118)
+        static uint32_t lastVuUpdate = 0;
+        if (millis() - lastVuUpdate > 30) {
+            lastVuUpdate = millis();
+            if (bleOk) {
+                float targetL = 0.2f + 0.6f * ((sinf(millis() * 0.008f) + 1.0f) * 0.5f);
+                float targetR = 0.2f + 0.6f * ((cosf(millis() * 0.009f + 0.4f) + 1.0f) * 0.5f);
+                _vuNeedleL += (targetL - _vuNeedleL) * 0.35f;
+                _vuNeedleR += (targetR - _vuNeedleR) * 0.35f;
+            } else {
+                _vuNeedleL += (0.05f - _vuNeedleL) * 0.2f;
+                _vuNeedleR += (0.05f - _vuNeedleR) * 0.2f;
+            }
+        }
+
+        const int16_t vuW = 56;
+        const int16_t vuH = 22;
+        const int16_t vuY = 90;
+
+        spr.fillRoundRect(5, vuY, vuW, vuH, 3, T.surface);
+        spr.drawRoundRect(5, vuY, vuW, vuH, 3, T.dim);
+        spr.setTextColor(T.dim);
+        spr.drawString("L", 8, vuY + 2);
+        float needleRadL = 3.14159f * (0.85f - _vuNeedleL * 0.70f);
+        int16_t nLTopX = 5 + vuW / 2 + (int16_t)(15.0f * cosf(needleRadL));
+        int16_t nLTopY = vuY + vuH - 3 - (int16_t)(15.0f * sinf(needleRadL));
+        spr.drawLine(5 + vuW / 2, vuY + vuH - 2, nLTopX, nLTopY, (_vuNeedleL > 0.65f) ? T.accent : T.secondary);
+
+        spr.fillRoundRect(67, vuY, vuW, vuH, 3, T.surface);
+        spr.drawRoundRect(67, vuY, vuW, vuH, 3, T.dim);
+        spr.setTextColor(T.dim);
+        spr.drawString("R", 70, vuY + 2);
+        float needleRadR = 3.14159f * (0.85f - _vuNeedleR * 0.70f);
+        int16_t nRTopX = 67 + vuW / 2 + (int16_t)(15.0f * cosf(needleRadR));
+        int16_t nRTopY = vuY + vuH - 3 - (int16_t)(15.0f * sinf(needleRadR));
+        spr.drawLine(67 + vuW / 2, vuY + vuH - 2, nRTopX, nRTopY, (_vuNeedleR > 0.65f) ? T.accent : T.secondary);
+
+        // Buttons
+        const int16_t btnY = 118;
+        const int16_t btnH = 16;
+        if (_controlMode == 0) {
+            spr.fillRoundRect(4, btnY, 36, btnH, 2, (flashActive && _lastBtnAction == 1) ? T.primary : T.surface);
+            spr.drawRoundRect(4, btnY, 36, btnH, 2, T.dim);
+            spr.setTextColor(T.text); spr.drawString("|<", 16, btnY + 4);
+
+            spr.fillRoundRect(44, btnY, 40, btnH, 2, (flashActive && _lastBtnAction == 3) ? T.secondary : T.primary);
+            spr.drawRoundRect(44, btnY, 40, btnH, 2, T.secondary);
+            spr.setTextColor(T.bg); spr.drawString(">||", 56, btnY + 4);
+
+            spr.fillRoundRect(88, btnY, 36, btnH, 2, (flashActive && _lastBtnAction == 2) ? T.primary : T.surface);
+            spr.drawRoundRect(88, btnY, 36, btnH, 2, T.dim);
+            spr.setTextColor(T.text); spr.drawString(">|", 100, btnY + 4);
+        } else {
+            spr.fillRoundRect(4, btnY, 36, btnH, 2, (flashActive && _lastBtnAction == 1) ? T.primary : T.surface);
+            spr.drawRoundRect(4, btnY, 36, btnH, 2, T.dim);
+            spr.setTextColor(T.text); spr.drawString("V-", 16, btnY + 4);
+
+            spr.fillRoundRect(44, btnY, 40, btnH, 2, (flashActive && _lastBtnAction == 3) ? T.accent : T.secondary);
+            spr.drawRoundRect(44, btnY, 40, btnH, 2, T.accent);
+            spr.setTextColor(T.bg); spr.drawString("V+", 56, btnY + 4);
+
+            spr.fillRoundRect(88, btnY, 36, btnH, 2, (flashActive && _lastBtnAction == 2) ? T.primary : T.surface);
+            spr.drawRoundRect(88, btnY, 36, btnH, 2, T.dim);
+            spr.setTextColor(T.text); spr.drawString("MUT", 94, btnY + 4);
+        }
+
+        spr.setTextColor(T.dim);
+        spr.drawString("Hold>: Mode  2x<: Face", 4, 148);
+
+    } else {
+        // ══════════════════════════════════════════════════════════════════════
+        // FACE 2: MODERN MINIMAL PLAYER
+        // ══════════════════════════════════════════════════════════════════════
+        DisplayManager::drawHeader("Now Playing");
+
+        // Center Circular Track Indicator (cx=64, cy=64, r=32)
+        int16_t cx = TFT_W / 2;
+        int16_t cy = 60;
+        int16_t r  = 30;
+
+        spr.fillCircle(cx, cy, r, T.surface);
+        spr.drawCircle(cx, cy, r, T.dim);
+
+        // Animated progress ring arc
+        float progress = bleOk ? fmodf(millis() * 0.0003f, 1.0f) : 0.0f;
+        for (float a = -1.57f; a < -1.57f + progress * 6.283f; a += 0.1f) {
+            int16_t px = cx + (int16_t)(r * cosf(a));
+            int16_t py = cy + (int16_t)(r * sinf(a));
+            spr.drawPixel(px, py, T.primary);
+            spr.drawPixel(px + 1, py, T.primary);
+        }
+
+        // Center Play Icon or Sound Icon
+        spr.setTextColor(bleOk ? T.secondary : T.dim);
+        spr.setTextSize(2);
+        spr.drawString(bleOk ? ">" : "||", cx - 4, cy - 7);
+        spr.setTextSize(1);
+
+        // Title and Mode
+        spr.setTextColor(T.text);
+        if (g_media.available && g_media.title[0]) {
+            DisplayManager::drawScrollingText(g_media.title, 8, 98, TFT_W - 16, T.text, 1);
+        } else {
+            spr.drawString(bleOk ? "Bluetooth Connected" : "Ready to Pair", 8, 98);
+        }
+
+        // Mode Pill
+        spr.fillRoundRect(8, 112, TFT_W - 16, 14, 3, T.surface);
+        spr.setTextColor(_controlMode == 0 ? T.secondary : T.accent);
+        spr.drawString(_controlMode == 0 ? "Mode: Playback Controls" : "Mode: Volume Controls", 14, 115);
+
+        // Action Pill Buttons
+        const int16_t btnY = 130;
+        const int16_t btnH = 16;
+        if (_controlMode == 0) {
+            spr.fillRoundRect(8, btnY, 32, btnH, 2, (flashActive && _lastBtnAction == 1) ? T.primary : T.surface);
+            spr.setTextColor(T.text); spr.drawString("PREV", 12, btnY + 4);
+
+            spr.fillRoundRect(46, btnY, 36, btnH, 2, (flashActive && _lastBtnAction == 3) ? T.secondary : T.primary);
+            spr.setTextColor(T.bg); spr.drawString("PLAY", 52, btnY + 4);
+
+            spr.fillRoundRect(88, btnY, 32, btnH, 2, (flashActive && _lastBtnAction == 2) ? T.primary : T.surface);
+            spr.setTextColor(T.text); spr.drawString("NEXT", 92, btnY + 4);
+        } else {
+            spr.fillRoundRect(8, btnY, 32, btnH, 2, (flashActive && _lastBtnAction == 1) ? T.primary : T.surface);
+            spr.setTextColor(T.text); spr.drawString("VOL-", 12, btnY + 4);
+
+            spr.fillRoundRect(46, btnY, 36, btnH, 2, (flashActive && _lastBtnAction == 3) ? T.accent : T.secondary);
+            spr.setTextColor(T.bg); spr.drawString("VOL+", 52, btnY + 4);
+
+            spr.fillRoundRect(88, btnY, 32, btnH, 2, (flashActive && _lastBtnAction == 2) ? T.primary : T.surface);
+            spr.setTextColor(T.text); spr.drawString("MUTE", 92, btnY + 4);
+        }
+
+        spr.setTextColor(T.dim);
+        spr.drawString("Hold>: Mode  2x<: Face", 4, 150);
+    }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -459,54 +632,74 @@ void AppMacros::renderTFT(TFT_eSprite& spr) {
 // ══════════════════════════════════════════════════════════════════════════════
 // AppQuotes
 // ══════════════════════════════════════════════════════════════════════════════
-static const char* QUOTES_BANK[] = {
-    "Focus on\nprogress,\nnot perfection.",
-    "Done is better\nthan perfect.",
-    "Simplicity is\nthe ultimate\nsophistication.",
-    "Build things\nthat matter.",
-    "Ship it.\nIterate fast.",
-    "One step at\na time.",
-    "Stay curious.\nKeep building.",
-    "The code is\nnot the product.\nThe value is."
-};
-static const uint8_t QUOTE_COUNT = sizeof(QUOTES_BANK) / sizeof(QUOTES_BANK[0]);
+#include <SPIFFS.h>
 
-void AppQuotes::onEnter() { _lastCycle = millis(); }
+static String QUOTES_BANK[20];
+static uint8_t QUOTE_COUNT = 0;
+static bool quotesLoaded = false;
+
+static void loadQuotes() {
+    if (quotesLoaded) return;
+    QUOTE_COUNT = 0;
+    if (SPIFFS.exists("/quotes.json")) {
+        fs::File f = SPIFFS.open("/quotes.json", "r");
+        String current = "";
+        while (f.available()) {
+            char c = f.read();
+            if (c == '\n' && current.length() == 0) {
+            } else if (c == '\n' && f.peek() == '\n') {
+                if(QUOTE_COUNT < 20) QUOTES_BANK[QUOTE_COUNT++] = current;
+                current = "";
+                f.read(); 
+            } else {
+                current += c;
+            }
+        }
+        if (current.length() > 0 && QUOTE_COUNT < 20) {
+            QUOTES_BANK[QUOTE_COUNT++] = current;
+        }
+        f.close();
+    }
+    if (QUOTE_COUNT == 0) {
+        QUOTES_BANK[0] = "Focus on\nprogress,\nnot perfection.";
+        QUOTES_BANK[1] = "Done is better\nthan perfect.";
+        QUOTE_COUNT = 2;
+    }
+    quotesLoaded = true;
+}
+
+void AppQuotes::onEnter() { 
+    _lastCycle = millis(); 
+    quotesLoaded = false;
+    loadQuotes();
+}
 
 void AppQuotes::onButtonRight(bool isLong) {
-    _idx = (_idx + 1) % QUOTE_COUNT;
+    if(QUOTE_COUNT > 0) _idx = (_idx + 1) % QUOTE_COUNT;
     _lastCycle = millis();
 }
 
 void AppQuotes::renderTFT(TFT_eSprite& spr) {
     const ThemePalette& T = theme();
-
-    // Auto cycle every 30s
-    if (millis() - _lastCycle > 30000) {
+    if (!quotesLoaded) loadQuotes();
+    if (QUOTE_COUNT > 0 && millis() - _lastCycle > 30000) {
         _idx = (_idx + 1) % QUOTE_COUNT;
         _lastCycle = millis();
     }
-
     char hdr[32];
-    snprintf(hdr, sizeof(hdr), "Quotes [%d/%d]", _idx + 1, QUOTE_COUNT);
+    snprintf(hdr, sizeof(hdr), "Quotes [%d/%d]", QUOTE_COUNT > 0 ? _idx + 1 : 0, QUOTE_COUNT);
     DisplayManager::drawHeader(hdr);
-
-    // Square Outer Card Frame (x=4, y=20, w=120, h=124)
     const int16_t cardX = 4, cardY = 20, cardW = TFT_W - 8, cardH = 124;
     spr.fillRect(cardX, cardY, cardW, cardH, T.surface);
     spr.drawRect(cardX, cardY, cardW, cardH, T.primary);
     spr.drawRect(cardX + 1, cardY + 1, cardW - 2, cardH - 2, T.dim);
-
-    // Quote Opening Glyph (")
     spr.setTextColor(T.accent);
     spr.setTextSize(2);
     spr.drawString("\"", cardX + 8, cardY + 8);
-
-    // Multi-line Quote Text with Font Size 1 (perfect fit, up to 18 chars/line)
     spr.setTextSize(1);
     spr.setTextColor(T.text);
-
-    const char* q = QUOTES_BANK[_idx];
+    const char* q = QUOTE_COUNT > 0 ? QUOTES_BANK[_idx].c_str() : "No quotes.";
+    
     char line[32];
     int16_t y = cardY + 28;
     const char* p = q;
@@ -521,13 +714,10 @@ void AppQuotes::renderTFT(TFT_eSprite& spr) {
         if (!nl) break;
         p = nl + 1;
     }
-
-    // Quote Closing Glyph (")
+    
     spr.setTextColor(T.accent);
     spr.setTextSize(2);
     spr.drawString("\"", cardX + cardW - 18, y + 2);
-
-    // Footer Help Row
     spr.setTextColor(T.dim);
     spr.setTextSize(1);
     spr.drawString("< auto (30s)  > next quote", 4, TFT_H - 10);

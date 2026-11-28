@@ -275,3 +275,102 @@ void AppAlarm::renderTFT(TFT_eSprite& spr) {
     spr.setTextColor(T.dim);
     spr.drawString("< field  > change", 4, TFT_H - 10);
 }
+// ══════════════════════════════════════════════════════════════════════════════
+// AppReader
+// ══════════════════════════════════════════════════════════════════════════════
+#include <SPIFFS.h>
+
+void AppReader::onEnter() {
+    _offset = 0;
+    _loaded = false;
+    _fileName = "/note.txt";
+}
+
+void AppReader::onButtonLeft(bool isHold) {
+    if (isHold) _offset = 0;
+    else if (_offset > 0) _offset--;
+}
+
+void AppReader::onButtonRight(bool isLong) {
+    _offset++;
+}
+
+void AppReader::renderTFT(TFT_eSprite& spr) {
+    const ThemePalette& T = theme();
+    
+    char hdr[32];
+    snprintf(hdr, sizeof(hdr), "Reader [Pg %d]", _offset + 1);
+    DisplayManager::drawHeader(hdr);
+
+    const int16_t cardX = 2, cardY = 18, cardW = TFT_W - 4, cardH = 126;
+    spr.fillRect(cardX, cardY, cardW, cardH, T.surface);
+    spr.drawRect(cardX, cardY, cardW, cardH, T.primary);
+    
+    spr.setTextSize(1);
+    spr.setTextColor(T.text);
+    
+    if (!SPIFFS.exists(_fileName)) {
+        spr.drawString("No note.txt found", cardX + 10, cardY + 20);
+        spr.setTextColor(T.dim);
+        spr.drawString("Upload via Web UI", cardX + 10, cardY + 40);
+        return;
+    }
+    
+    fs::File f = SPIFFS.open(_fileName, "r");
+    if (!f) {
+        spr.drawString("Error opening file", cardX + 10, cardY + 20);
+        return;
+    }
+    
+    // We can fit about 11 lines of text, 20 chars per line (6x8 font, so 120 pixels wide -> 20 chars max)
+    const uint8_t maxLines = 12;
+    const uint8_t charsPerLine = 20;
+    const uint16_t charsPerPage = maxLines * charsPerLine; // very rough
+    
+    // Advance to offset
+    uint16_t linesToSkip = _offset * maxLines;
+    uint16_t linesRead = 0;
+    String currentLine = "";
+    
+    // Skip lines
+    while (f.available() && linesRead < linesToSkip) {
+        char c = f.read();
+        if (c == '\n' || currentLine.length() >= charsPerLine - 1) {
+            linesRead++;
+            currentLine = "";
+        } else {
+            currentLine += c;
+        }
+    }
+    
+    // If we skipped past EOF, revert offset
+    if (!f.available() && linesRead < linesToSkip && _offset > 0) {
+        _offset--;
+        f.close();
+        return; // will re-render next frame
+    }
+    
+    // Read and print page
+    uint8_t drawnLines = 0;
+    currentLine = "";
+    int16_t y = cardY + 4;
+    
+    while (f.available() && drawnLines < maxLines) {
+        char c = f.read();
+        if (c == '\n' || currentLine.length() >= charsPerLine - 1) {
+            if(c != '\n' && c != '\r') currentLine += c; // append last char if wrapping
+            spr.drawString(currentLine, cardX + 4, y);
+            y += 10;
+            drawnLines++;
+            currentLine = "";
+        } else if (c != '\r') {
+            currentLine += c;
+        }
+    }
+    
+    if (currentLine.length() > 0 && drawnLines < maxLines) {
+        spr.drawString(currentLine, cardX + 4, y);
+    }
+    
+    f.close();
+}

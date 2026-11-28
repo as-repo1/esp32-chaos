@@ -15,6 +15,7 @@
 #include "apps/apps_system.h"
 #include "apps/apps_productivity.h"
 #include "apps/apps_tools.h"
+#include "apps/apps_fun.h"
 #include <Wire.h>
 
 // ── Global State Instances ───────────────────────────────────────────────────
@@ -49,11 +50,15 @@ static AppVisualizer  appVisualizer;
 static AppMacros      appMacros;
 static AppQuotes      appQuotes;
 static AppGPIO        appGPIO;
+static AppReader      appReader;
+static AppPet         appPet;
+static AppGame        appGame;
 
 static AppBase* g_apps[] = {
     &appClock, &appWeather, &appGraph, &appNetwork, &appSysstat, &appSettings,
     &appPomodoro, &appTasks, &appAlarm,
-    &appMedia, &appVisualizer, &appMacros, &appQuotes, &appGPIO
+    &appMedia, &appVisualizer, &appMacros, &appQuotes, &appGPIO, &appReader,
+    &appPet, &appGame
 };
 static constexpr uint8_t APP_COUNT = sizeof(g_apps) / sizeof(g_apps[0]);
 
@@ -126,8 +131,8 @@ static void taskSensors(void* /*param*/) {
 
 // ── Core 1: High-Speed Display & UI Task (60 FPS) ────────────────────────────
 static void taskDisplay(void* /*param*/) {
-    DisplayManager::begin();
-    DisplayManager::showBoot();
+    
+    
 
     for (;;) {
         uint32_t frameStart = millis();
@@ -178,7 +183,12 @@ static void taskDisplay(void* /*param*/) {
             // Contextual Routing
             switch (g_navState) {
                 case NavState::HOME:
-                    DisplayManager::onHomeButton(ev);
+                    if (ev.type == ButtonEvent::RIGHT_SINGLE) {
+                        DisplayManager::setDrawerSelection(0);
+                        navigateTo(NavState::DRAWER);
+                    } else {
+                        DisplayManager::onHomeButton(ev);
+                    }
                     break;
                 case NavState::DRAWER: {
                     int8_t chosen = DisplayManager::onDrawerButton(ev, APP_COUNT);
@@ -246,6 +256,8 @@ void setup() {
     Wire.setTimeOut(30); // 30ms timeout prevents hardware bus lockup
 
     // 3. Mount Storage and load configuration
+    DisplayManager::begin();
+    DisplayManager::showBoot();
     StorageManager::begin();
     StorageManager::loadConfig(g_cfg);
     // Migrate stale server configs to current defaults

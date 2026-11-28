@@ -3,6 +3,10 @@
 
 // ── AppMedia ─────────────────────────────────────────────────────────────────
 class AppMedia : public AppBase {
+    uint8_t  _face = 0;        // 0=Cyberdeck HUD, 1=Retro Hi-Fi VU, 2=Modern Minimal
+    static constexpr uint8_t FACE_COUNT = 3;
+    uint8_t  _controlMode = 0; // 0=Playback Mode (Prev, Play/Pause, Next), 1=Volume Mode (Vol-, Vol+, Mute)
+    uint32_t _lastLeftPressTime = 0;
 public:
     void onEnter() override;
     void onButtonLeft(bool isHold) override;
@@ -12,13 +16,16 @@ public:
     const char* getIconChar() override { return "M"; }
     const char* getCategory() override { return "Tools"; }
     const char* getDesc() override { return "Bluetooth Media Remote"; }
-    const char* getOledHint() override { return "< prev  > play  hold< nxt  hold> vol+"; }
+    const char* getOledHint() override {
+        return _controlMode == 0 ? "< prev  > play  hold< nxt  hold> vol-mode"
+                                 : "< vol-  > vol+  hold< mute  hold> play-mode";
+    }
 };
 
 // ── AppVisualizer ────────────────────────────────────────────────────────────
 class AppVisualizer : public AppBase {
 public:
-    enum Mode : uint8_t { SPECTRUM_BARS, OSCILLOSCOPE, LISSAJOUS, MATRIX_WATERFALL, MODE_COUNT };
+    enum Mode : uint8_t { SPECTRUM_BARS, OSCILLOSCOPE, LISSAJOUS, MATRIX_WATERFALL, RADIAL_EQ, PULSE_RINGS, MODE_COUNT };
 private:
     Mode    _mode = SPECTRUM_BARS;
     float   _phase = 0.0f;

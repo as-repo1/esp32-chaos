@@ -1,0 +1,233 @@
+[
+  {
+    "source": "hw:esp32_s3_soc",
+    "target": "hw:ws2812b_strip",
+    "relation": "DRIVES_PIN",
+    "description": "GPIO 1 output pin driving WS2812B data in line",
+    "port": "GPIO 1"
+  },
+  {
+    "source": "hw:esp32_s3_soc",
+    "target": "hw:oled_display",
+    "relation": "COMMUNICATES_VIA",
+    "description": "I2C master bus on SDA GPIO 8 & SCL GPIO 6",
+    "port": "I2C (8, 6)"
+  },
+  {
+    "source": "hw:hw040_encoder",
+    "target": "hw:esp32_s3_soc",
+    "relation": "SIGNALS_PIN",
+    "description": "CLK on GPIO 4, DT on GPIO 5, SW on GPIO 7",
+    "port": "GPIO (4, 5, 7)"
+  },
+  {
+    "source": "hw:usb_vbus_rail",
+    "target": "hw:esp32_s3_soc",
+    "relation": "POWERS",
+    "description": "Supplies 5V to ESP32-S3 internal 3.3V LDO regulator"
+  },
+  {
+    "source": "hw:usb_vbus_rail",
+    "target": "hw:ws2812b_strip",
+    "relation": "POWERS",
+    "description": "Direct 5V supply line for 59 WS2812B LEDs"
+  },
+  {
+    "source": "hw:usb_vbus_rail",
+    "target": "hw:oled_display",
+    "relation": "POWERS",
+    "description": "Provides 5V/3.3V power to OLED module"
+  },
+  {
+    "source": "fw:freertos_loop",
+    "target": "fw:websocket_server_81",
+    "relation": "POLLS",
+    "description": "Executes webSocket.loop() on every iteration"
+  },
+  {
+    "source": "fw:freertos_loop",
+    "target": "fw:webserver_80",
+    "relation": "POLLS",
+    "description": "Executes server.handleClient() for HTTP requests"
+  },
+  {
+    "source": "fw:freertos_loop",
+    "target": "fw:rotary_encoder_engine",
+    "relation": "DISPATCHES",
+    "description": "Calls handleRotaryEncoder() to apply delta & clicks"
+  },
+  {
+    "source": "fw:freertos_loop",
+    "target": "fw:effects_engine",
+    "relation": "TRIGGERS",
+    "description": "Calls updateLEDs() to step background procedural animations"
+  },
+  {
+    "source": "fw:freertos_loop",
+    "target": "fw:oled_hud_engine",
+    "relation": "TRIGGERS",
+    "description": "Calls updateOLED() with dynamic FPS throttling"
+  },
+  {
+    "source": "hw:hw040_encoder",
+    "target": "fw:rotary_encoder_engine",
+    "relation": "TRIGGERS_INTERRUPT",
+    "description": "Falling edge on GPIO 4 fires isrClk() ISR"
+  },
+  {
+    "source": "fw:rotary_encoder_engine",
+    "target": "fw:rmt_neopixel_driver",
+    "relation": "UPDATES_BRIGHTNESS",
+    "description": "Sets strip.setBrightness() and shows OSD toast"
+  },
+  {
+    "source": "fw:websocket_server_81",
+    "target": "fw:seg_i_stream_parser",
+    "relation": "PASSES_PAYLOAD",
+    "description": "Routes incoming WStype_TEXT JSON string to parseJsonState()"
+  },
+  {
+    "source": "fw:seg_i_stream_parser",
+    "target": "fw:rmt_neopixel_driver",
+    "relation": "TRANSMITS_FRAME",
+    "description": "Calls strip.setPixelColor() and strip.show() at max 60 FPS"
+  },
+  {
+    "source": "fw:seg_i_stream_parser",
+    "target": "fw:effects_engine",
+    "relation": "SUPPRESSES",
+    "description": "Flags isLiveStreaming = true to silence background effects"
+  },
+  {
+    "source": "fw:seg_i_stream_parser",
+    "target": "fw:oled_hud_engine",
+    "relation": "THROTTLES",
+    "description": "Drops OLED refresh to 400ms to eliminate I2C bus collision"
+  },
+  {
+    "source": "fw:rmt_neopixel_driver",
+    "target": "hw:ws2812b_strip",
+    "relation": "CONTROLS",
+    "description": "Generates 800kHz RMT pulses on GPIO 1 with GPIO_DRIVE_CAP_3"
+  },
+  {
+    "source": "fw:oled_hud_engine",
+    "target": "hw:oled_display",
+    "relation": "WRITES_BUFFER",
+    "description": "Transmits 1024-byte framebuffer via u8g2.sendBuffer()"
+  },
+  {
+    "source": "web:chaos_light_app",
+    "target": "web:wled_client",
+    "relation": "USES_CLIENT",
+    "description": "Main UI dispatches user actions and stream loops to WLEDClient"
+  },
+  {
+    "source": "web:wled_client",
+    "target": "fw:websocket_server_81",
+    "relation": "CONNECTS_WEBSOCKET",
+    "description": "Full-duplex WebSocket connection on ws://10.142.252.233:81/"
+  },
+  {
+    "source": "web:wled_client",
+    "target": "fw:webserver_80",
+    "relation": "FALLBACK_REST",
+    "description": "Queries /json/state, /json/info, and /json/eff via HTTP"
+  },
+  {
+    "source": "web:local_storage_store",
+    "target": "web:wled_client",
+    "relation": "CONFIGURES",
+    "description": "Supplies target IP (sanitizing 0.0.0.0 to 10.142.252.233)"
+  },
+  {
+    "source": "web:movie_sync_engine",
+    "target": "web:wled_client",
+    "relation": "STREAMS_AMBILIGHT",
+    "description": "Pushes 4-edge perimeter color packets at 30-60 FPS"
+  },
+  {
+    "source": "web:music_reactive_engine",
+    "target": "web:wled_client",
+    "relation": "STREAMS_AUDIO_EQ",
+    "description": "Pushes 60-LED spectrum audio array packets at 30 FPS"
+  },
+  {
+    "source": "web:division_controller",
+    "target": "web:movie_sync_engine",
+    "relation": "ALLOCATES_ZONES",
+    "description": "Supplies exact zone counts per edge based on selected ratio"
+  },
+  {
+    "source": "web:color_wheel_canvas",
+    "target": "web:wled_client",
+    "relation": "SETS_COLOR",
+    "description": "Sends { seg: { col: ..., fx: 0 } } to set solid color"
+  },
+  {
+    "source": "web:movie_sync_engine",
+    "target": "web:virtual_strip_mirror",
+    "relation": "MIRRORS_LOCALLY",
+    "description": "Renders ambilight colors to virtual canvas mirror"
+  },
+  {
+    "source": "web:music_reactive_engine",
+    "target": "web:virtual_strip_mirror",
+    "relation": "MIRRORS_LOCALLY",
+    "description": "Renders audio EQ colors to virtual canvas mirror"
+  },
+  {
+    "source": "comp:media_sync_daemon",
+    "target": "proto:mpris_dbus",
+    "relation": "QUERIES_BUS",
+    "description": "Monitors active Linux media player metadata"
+  },
+  {
+    "source": "comp:media_sync_daemon",
+    "target": "fw:webserver_80",
+    "relation": "UPLOADS_METADATA",
+    "description": "Sends /media telemetry & 48x48 dithered /art via HTTP"
+  },
+  {
+    "source": "comp:build_bundle_system",
+    "target": "web:chaos_light_app",
+    "relation": "INLINES",
+    "description": "Bundles index.html, style.css, and main.js into dist/index.htm"
+  },
+  {
+    "source": "comp:build_bundle_system",
+    "target": "fw:webserver_80",
+    "relation": "GENERATES_HEADER",
+    "description": "Compresses to chaos_html_gz.h served by WebServer on /"
+  },
+  {
+    "source": "comp:arduino_cli_toolchain",
+    "target": "hw:esp32_s3_soc",
+    "relation": "FLASHES_FIRMWARE",
+    "description": "Uploads compiled binary to /dev/ttyACM0 @ 921600 baud"
+  },
+  {
+    "source": "fw:webserver_80",
+    "target": "proto:wled_json_api",
+    "relation": "IMPLEMENTS",
+    "description": "Implements WLED REST schema v0.14.0"
+  },
+  {
+    "source": "fw:websocket_server_81",
+    "target": "proto:wled_ws_streaming",
+    "relation": "IMPLEMENTS",
+    "description": "Implements WLED seg.i WebSocket protocol"
+  },
+  {
+    "source": "fw:rmt_neopixel_driver",
+    "target": "proto:ws2812b_timing",
+    "relation": "GENERATES",
+    "description": "Generates 800kHz NRZ waveform with 400ns/800ns pulses"
+  },
+  {
+    "source": "fw:oled_hud_engine",
+    "target": "proto:i2c_bus_protocol",
+    "relation": "TRANSMITS_ON",
+    "description": "Sends I2C packets on GPIO 8 and GPIO 6 @ 400kHz"
+  }
+]

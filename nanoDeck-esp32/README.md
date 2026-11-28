@@ -206,3 +206,11 @@ nanodeck/
 ## 📜 License
 
 MIT — use it, mod it, build it, sell it. Attribution appreciated.
+
+### Version 1.1.0 Updates
+- **Web UI Overhaul:** A brand-new Single Page App (SPA) dashboard hosted directly from flash memory. Features live WebSocket sensor updates, CPU/RAM progress bars, a Quotes editor, and a File Uploader.
+- **E-Reader App:** A new `AppReader` allows you to upload `.txt` files via the Web UI and read them page-by-page on the NanoDeck's TFT display.
+- **Dynamic QR Codes:** The Network app now generates scan-able QR codes right on the TFT for easy connection to the Web UI.
+- **Live System Graphs:** The System Monitor now features a togglable page showing a unified, scrolling line-graph of CPU and RAM usage.
+- **Full-Screen Weather Graphs:** Long-press to expand environmental graphs to fill the entire screen.
+- **Polished UI:** Fixed OLED toast wrapping, dynamic quote loading from SPIFFS, and improved Settings menu readability with a highlight cursor.

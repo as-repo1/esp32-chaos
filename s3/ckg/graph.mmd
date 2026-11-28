@@ -1,0 +1,123 @@
+%% ESP32-S3 WLED Knowledge Graph
+flowchart TB
+  %% Subgraphs by Domain
+  subgraph HARDWARE["Domain: HARDWARE"]
+    hw_esp32_s3_soc["<b>ESP32-S3 QFN56 SoC</b><br/><small>(Microcontroller)</small>"]
+    hw_ws2812b_strip["<b>WS2812B LED Strip (59 LEDs)</b><br/><small>(Actuator)</small>"]
+    hw_hw040_encoder["<b>HW-040 Rotary Encoder</b><br/><small>(Sensor)</small>"]
+    hw_oled_display["<b>SH1106 128x64 OLED</b><br/><small>(Display)</small>"]
+    hw_usb_vbus_rail["<b>USB 5V Power Rail</b><br/><small>(PowerSupply)</small>"]
+  end
+  subgraph FIRMWARE["Domain: FIRMWARE"]
+    fw_freertos_loop["<b>ESP32 Core Execution Loop</b><br/><small>(FirmwareModule)</small>"]
+    fw_rmt_neopixel_driver["<b>RMT NeoPixel Driver</b><br/><small>(DeviceDriver)</small>"]
+    fw_websocket_server_81["<b>WebSocketsServer (Port 81)</b><br/><small>(NetworkServer)</small>"]
+    fw_webserver_80["<b>WebServer REST & Static (Port 80)</b><br/><small>(NetworkServer)</small>"]
+    fw_seg_i_stream_parser["<b>seg.i Real-Time Stream Parser</b><br/><small>(ProtocolParser)</small>"]
+    fw_rotary_encoder_engine["<b>Rotary Encoder Engine & ISR</b><br/><small>(InputHandler)</small>"]
+    fw_effects_engine["<b>Ambient Effects Engine</b><br/><small>(AnimationEngine)</small>"]
+    fw_oled_hud_engine["<b>OLED Music Player HUD Engine</b><br/><small>(DisplayRenderer)</small>"]
+  end
+  subgraph WEB_STUDIO["Domain: WEB_STUDIO"]
+    web_chaos_light_app["<b>Chaos ESP32 Light Web App</b><br/><small>(SinglePageApp)</small>"]
+    web_wled_client["<b>WLED Client Communication Layer</b><br/><small>(NetworkClient)</small>"]
+    web_movie_sync_engine["<b>Cinema Ambilight Processing Engine</b><br/><small>(ComputerVisionPipeline)</small>"]
+    web_music_reactive_engine["<b>Music Reactive FFT Audio Engine</b><br/><small>(AudioProcessingPipeline)</small>"]
+    web_virtual_strip_mirror["<b>Virtual LED Strip Simulator</b><br/><small>(UIWidget)</small>"]
+    web_color_wheel_canvas["<b>Interactive Color Wheel Canvas</b><br/><small>(UIWidget)</small>"]
+    web_division_controller["<b>Section Division Controller</b><br/><small>(GeometryManager)</small>"]
+    web_theme_engine["<b>Design System & Theme Engine</b><br/><small>(UIWidget)</small>"]
+  end
+  subgraph STATE_AND_CONFIG["Domain: STATE_AND_CONFIG"]
+    web_local_storage_store["<b>Browser LocalStorage Store</b><br/><small>(DataStore)</small>"]
+  end
+  subgraph COMPANION["Domain: COMPANION"]
+    comp_media_sync_daemon["<b>media_sync.py Linux Daemon</b><br/><small>(CompanionTool)</small>"]
+    comp_build_bundle_system["<b>build_bundle.py Inlining Pipeline</b><br/><small>(BuildTool)</small>"]
+    comp_arduino_cli_toolchain["<b>Arduino-CLI ESP32-S3 Toolchain</b><br/><small>(BuildTool)</small>"]
+  end
+  subgraph PROTOCOLS["Domain: PROTOCOLS"]
+    proto_wled_json_api["<b>WLED JSON REST Protocol</b><br/><small>(Protocol)</small>"]
+    proto_wled_ws_streaming["<b>WLED WebSocket Real-Time Protocol</b><br/><small>(Protocol)</small>"]
+    proto_ws2812b_timing["<b>WS2812B 800kHz Physical Protocol</b><br/><small>(Protocol)</small>"]
+    proto_i2c_bus_protocol["<b>I2C Fast-Mode Protocol</b><br/><small>(Protocol)</small>"]
+    proto_mpris_dbus["<b>Linux MPRIS D-Bus Protocol</b><br/><small>(Protocol)</small>"]
+  end
+
+  %% Relationships
+  hw_esp32_s3_soc -->|"DRIVES PIN [GPIO 1]"| hw_ws2812b_strip
+  hw_esp32_s3_soc -->|"COMMUNICATES VIA [I2C (8, 6)]"| hw_oled_display
+  hw_hw040_encoder -->|"SIGNALS PIN [GPIO (4, 5, 7)]"| hw_esp32_s3_soc
+  hw_usb_vbus_rail -->|"POWERS"| hw_esp32_s3_soc
+  hw_usb_vbus_rail -->|"POWERS"| hw_ws2812b_strip
+  hw_usb_vbus_rail -->|"POWERS"| hw_oled_display
+  fw_freertos_loop -->|"POLLS"| fw_websocket_server_81
+  fw_freertos_loop -->|"POLLS"| fw_webserver_80
+  fw_freertos_loop -->|"DISPATCHES"| fw_rotary_encoder_engine
+  fw_freertos_loop -->|"TRIGGERS"| fw_effects_engine
+  fw_freertos_loop -->|"TRIGGERS"| fw_oled_hud_engine
+  hw_hw040_encoder -->|"TRIGGERS INTERRUPT"| fw_rotary_encoder_engine
+  fw_rotary_encoder_engine -->|"UPDATES BRIGHTNESS"| fw_rmt_neopixel_driver
+  fw_websocket_server_81 -->|"PASSES PAYLOAD"| fw_seg_i_stream_parser
+  fw_seg_i_stream_parser -->|"TRANSMITS FRAME"| fw_rmt_neopixel_driver
+  fw_seg_i_stream_parser -->|"SUPPRESSES"| fw_effects_engine
+  fw_seg_i_stream_parser -->|"THROTTLES"| fw_oled_hud_engine
+  fw_rmt_neopixel_driver -->|"CONTROLS"| hw_ws2812b_strip
+  fw_oled_hud_engine -->|"WRITES BUFFER"| hw_oled_display
+  web_chaos_light_app -->|"USES CLIENT"| web_wled_client
+  web_wled_client -->|"CONNECTS WEBSOCKET"| fw_websocket_server_81
+  web_wled_client -->|"FALLBACK REST"| fw_webserver_80
+  web_local_storage_store -->|"CONFIGURES"| web_wled_client
+  web_movie_sync_engine -->|"STREAMS AMBILIGHT"| web_wled_client
+  web_music_reactive_engine -->|"STREAMS AUDIO EQ"| web_wled_client
+  web_division_controller -->|"ALLOCATES ZONES"| web_movie_sync_engine
+  web_color_wheel_canvas -->|"SETS COLOR"| web_wled_client
+  web_movie_sync_engine -->|"MIRRORS LOCALLY"| web_virtual_strip_mirror
+  web_music_reactive_engine -->|"MIRRORS LOCALLY"| web_virtual_strip_mirror
+  comp_media_sync_daemon -->|"QUERIES BUS"| proto_mpris_dbus
+  comp_media_sync_daemon -->|"UPLOADS METADATA"| fw_webserver_80
+  comp_build_bundle_system -->|"INLINES"| web_chaos_light_app
+  comp_build_bundle_system -->|"GENERATES HEADER"| fw_webserver_80
+  comp_arduino_cli_toolchain -->|"FLASHES FIRMWARE"| hw_esp32_s3_soc
+  fw_webserver_80 -->|"IMPLEMENTS"| proto_wled_json_api
+  fw_websocket_server_81 -->|"IMPLEMENTS"| proto_wled_ws_streaming
+  fw_rmt_neopixel_driver -->|"GENERATES"| proto_ws2812b_timing
+  fw_oled_hud_engine -->|"TRANSMITS ON"| proto_i2c_bus_protocol
+
+  %% Domain Styling Classes
+  classDef HARDWARE fill:#fee2e2,stroke:#ef4444,stroke-width:2px,color:#991b1b;
+  classDef FIRMWARE fill:#dbeafe,stroke:#3b82f6,stroke-width:2px,color:#1e40af;
+  classDef WEB_STUDIO fill:#d1fae5,stroke:#10b981,stroke-width:2px,color:#065f46;
+  classDef COMPANION fill:#ede9fe,stroke:#8b5cf6,stroke-width:2px,color:#5b21b6;
+  classDef PROTOCOLS fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e;
+  classDef STATE_AND_CONFIG fill:#cffafe,stroke:#06b6d4,stroke-width:2px,color:#155e75;
+  class hw_esp32_s3_soc HARDWARE;
+  class hw_ws2812b_strip HARDWARE;
+  class hw_hw040_encoder HARDWARE;
+  class hw_oled_display HARDWARE;
+  class hw_usb_vbus_rail HARDWARE;
+  class fw_freertos_loop FIRMWARE;
+  class fw_rmt_neopixel_driver FIRMWARE;
+  class fw_websocket_server_81 FIRMWARE;
+  class fw_webserver_80 FIRMWARE;
+  class fw_seg_i_stream_parser FIRMWARE;
+  class fw_rotary_encoder_engine FIRMWARE;
+  class fw_effects_engine FIRMWARE;
+  class fw_oled_hud_engine FIRMWARE;
+  class web_chaos_light_app WEB_STUDIO;
+  class web_wled_client WEB_STUDIO;
+  class web_movie_sync_engine WEB_STUDIO;
+  class web_music_reactive_engine WEB_STUDIO;
+  class web_virtual_strip_mirror WEB_STUDIO;
+  class web_color_wheel_canvas WEB_STUDIO;
+  class web_division_controller WEB_STUDIO;
+  class web_theme_engine WEB_STUDIO;
+  class web_local_storage_store STATE_AND_CONFIG;
+  class comp_media_sync_daemon COMPANION;
+  class comp_build_bundle_system COMPANION;
+  class comp_arduino_cli_toolchain COMPANION;
+  class proto_wled_json_api PROTOCOLS;
+  class proto_wled_ws_streaming PROTOCOLS;
+  class proto_ws2812b_timing PROTOCOLS;
+  class proto_i2c_bus_protocol PROTOCOLS;
+  class proto_mpris_dbus PROTOCOLS;

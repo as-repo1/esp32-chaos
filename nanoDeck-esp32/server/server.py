@@ -195,9 +195,7 @@ def main():
         elif args[i].isdigit():
             port = int(args[i])
             i += 1
-        else:
-            i += 1
-
+    HTTPServer.allow_reuse_address = True
     server = HTTPServer((host, port), NanoDeckWebHandler)
     local_ips = get_local_ips()
 

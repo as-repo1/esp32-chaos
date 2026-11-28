@@ -66,3 +66,18 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PlatformIO build artifacts & library caches
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Local secrets & device configs
+credentials.h
+secrets.h
+nanoDeck-esp32/data/config.json

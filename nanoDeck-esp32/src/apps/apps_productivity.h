@@ -56,3 +56,20 @@ public:
     const char* getDesc() override { return "Daily Audio/Visual Alarm"; }
     const char* getOledHint() override { return "< field  > change"; }
 };
+
+// ── AppReader (E-Reader / Notepad) ───────────────────────────────────────────
+class AppReader : public AppBase {
+    String _fileName;
+    uint32_t _offset = 0;
+    bool _loaded = false;
+public:
+    void onEnter() override;
+    void onButtonLeft(bool isHold) override;
+    void onButtonRight(bool isLong) override;
+    void renderTFT(TFT_eSprite& spr) override;
+    const char* getTitle() override { return "Reader"; }
+    const char* getIconChar() override { return "R"; }
+    const char* getCategory() override { return "Tools"; }
+    const char* getDesc() override { return "Read Text Files"; }
+    const char* getOledHint() override { return "< prev page  > next page"; }
+};

@@ -1,0 +1,540 @@
+[
+  {
+    "id": "hw:esp32_s3_soc",
+    "label": "ESP32-S3 QFN56 SoC",
+    "type": "Microcontroller",
+    "domain": "HARDWARE",
+    "description": "Dual-core Xtensa LX7 @ 240MHz with 512KB SRAM, 8MB Octal PSRAM, 4MB Flash, and native USB-CDC/JTAG.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "1-30",
+    "properties": {
+      "arch": "xtensa-esp32s3",
+      "cores": 2,
+      "freq_mhz": 240,
+      "flash_mb": 4,
+      "psram_mb": 8,
+      "mac": "98:c3:77:b4:83:e0"
+    }
+  },
+  {
+    "id": "hw:ws2812b_strip",
+    "label": "WS2812B LED Strip (59 LEDs)",
+    "type": "Actuator",
+    "domain": "HARDWARE",
+    "description": "59 addressable RGB LEDs arranged along display perimeter, powered by 5V VBUS and driven via GPIO 1.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "18-20",
+    "properties": {
+      "pin": "GPIO 1",
+      "led_count": 59,
+      "color_order": "NEO_GRB",
+      "protocol_khz": 800,
+      "max_draw_ma": 3540
+    }
+  },
+  {
+    "id": "hw:hw040_encoder",
+    "label": "HW-040 Rotary Encoder",
+    "type": "Sensor",
+    "domain": "HARDWARE",
+    "description": "Quadrature incremental rotary encoder with push button. CLK on GPIO 4, DT on GPIO 5, SW button on GPIO 7.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "27-30",
+    "properties": {
+      "clk_pin": "GPIO 4",
+      "dt_pin": "GPIO 5",
+      "sw_pin": "GPIO 7",
+      "pullup": "Internal INPUT_PULLUP",
+      "actions": "Twist = Brightness (5-255), Press = Power ON/OFF"
+    }
+  },
+  {
+    "id": "hw:oled_display",
+    "label": "SH1106 128x64 OLED",
+    "type": "Display",
+    "domain": "HARDWARE",
+    "description": "1.3-inch 128x64 monochrome OLED display over I2C (SDA GPIO 8, SCL GPIO 6) @ 400kHz.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "16-17, 44-49",
+    "properties": {
+      "driver": "SH1106 / SSD1306",
+      "i2c_sda": "GPIO 8",
+      "i2c_scl": "GPIO 6",
+      "clock_khz": 400,
+      "resolution": "128x64"
+    }
+  },
+  {
+    "id": "hw:usb_vbus_rail",
+    "label": "USB 5V Power Rail",
+    "type": "PowerSupply",
+    "domain": "HARDWARE",
+    "description": "5V host USB bus delivering power to ESP32-S3 internal 3.3V LDO, WS2812B LEDs, and OLED.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "22-25, 868-870",
+    "properties": {
+      "voltage": "5.0V",
+      "typical_port_limit_ma": 900,
+      "brownout_detector": "Disabled at boot via RTC_CNTL_BROWN_OUT_REG"
+    }
+  },
+  {
+    "id": "fw:freertos_loop",
+    "label": "ESP32 Core Execution Loop",
+    "type": "FirmwareModule",
+    "domain": "FIRMWARE",
+    "description": "Non-blocking FreeRTOS superloop executing WebSocket engine, encoder handler, web server, and LED engine.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "938-964",
+    "properties": {
+      "target_core": 1,
+      "watchdog": "FreeRTOS IDLE WDT",
+      "components": [
+        "webSocket.loop",
+        "handleRotaryEncoder",
+        "handleSerialMedia",
+        "server.handleClient",
+        "updateLEDs",
+        "updateOLED"
+      ]
+    }
+  },
+  {
+    "id": "fw:rmt_neopixel_driver",
+    "label": "RMT NeoPixel Driver",
+    "type": "DeviceDriver",
+    "domain": "FIRMWARE",
+    "description": "Espressif Remote Control (RMT) peripheral driver configured with maximum GPIO_DRIVE_CAP_3 for WS2812B pulses.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "37, 878-884",
+    "properties": {
+      "pin": "GPIO 1",
+      "drive_strength": "GPIO_DRIVE_CAP_3 (40mA)",
+      "timing_res": "10 MHz (100ns tick)",
+      "library": "Adafruit_NeoPixel via esp.c RMT channel"
+    }
+  },
+  {
+    "id": "fw:websocket_server_81",
+    "label": "WebSocketsServer (Port 81)",
+    "type": "NetworkServer",
+    "domain": "FIRMWARE",
+    "description": "High-performance WebSocket server on port 81 receiving real-time screen streaming and state packets.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "39, 890-900, 931-932",
+    "properties": {
+      "port": 81,
+      "type": "RFC6455 WebSocket",
+      "payload_buffer": "Heap-allocated safe null-terminated copy",
+      "fps_capacity": 60
+    }
+  },
+  {
+    "id": "fw:webserver_80",
+    "label": "WebServer REST & Static (Port 80)",
+    "type": "NetworkServer",
+    "domain": "FIRMWARE",
+    "description": "HTTP server hosting WLED JSON REST API (/json/state, /json/info, /json/eff, /json/pal) and serving gzip-compressed UI.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "38, 290-295, 908-930",
+    "properties": {
+      "port": 80,
+      "cors": "Enabled",
+      "endpoints": [
+        "/",
+        "/index.htm",
+        "/json/state",
+        "/json/info",
+        "/json/eff",
+        "/json/pal",
+        "/presets.json",
+        "/set",
+        "/media",
+        "/art"
+      ]
+    }
+  },
+  {
+    "id": "fw:seg_i_stream_parser",
+    "label": "seg.i Real-Time Stream Parser",
+    "type": "ProtocolParser",
+    "domain": "FIRMWARE",
+    "description": "Zero-copy streaming parser for multi-zone perimeter ranges [p1, p2, [r,g,b], ...] and 60-LED arrays with 60 FPS hardware rate limiting.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "296-365",
+    "properties": {
+      "formats_supported": "Range chunks [p1, p2, [r,g,b]] and array chunks [0, [r,g,b], ...]",
+      "rate_limiter": "15ms minimum latch guard (max 66 FPS)",
+      "streaming_flag": "isLiveStreaming timeout 1500ms"
+    }
+  },
+  {
+    "id": "fw:rotary_encoder_engine",
+    "label": "Rotary Encoder Engine & ISR",
+    "type": "InputHandler",
+    "domain": "FIRMWARE",
+    "description": "Single-edge hardware ISR on GPIO 4 with 3ms lockout; state machine managing brightness scaling and power toggle.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "150-234",
+    "properties": {
+      "isr_pin": "GPIO 4 (CLK)",
+      "direction_pin": "GPIO 5 (DT)",
+      "switch_pin": "GPIO 7 (SW)",
+      "twist_action": "Brightness step +/-10 constrained to [5, 255]",
+      "click_action": "Power ON/OFF toggle with strip.clear() / strip.show()"
+    }
+  },
+  {
+    "id": "fw:effects_engine",
+    "label": "Ambient Effects Engine",
+    "type": "AnimationEngine",
+    "domain": "FIRMWARE",
+    "description": "Background non-blocking lighting engine with zero-redundancy solid color latching and smooth procedural effects.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "636-720",
+    "properties": {
+      "effects": [
+        "0: Solid Color",
+        "1: Rainbow Wave",
+        "2: Hyper Comet",
+        "3: Fire Flicker",
+        "4: Cyber Breathe",
+        "5: Party Strobe"
+      ],
+      "solid_color_optimization": "Updates only on delta; zero strip.show() overhead when static",
+      "suppression": "Yields to isLiveStreaming when Movie/Music Sync is active"
+    }
+  },
+  {
+    "id": "fw:oled_hud_engine",
+    "label": "OLED Music Player HUD Engine",
+    "type": "DisplayRenderer",
+    "domain": "FIRMWARE",
+    "description": "U8g2 graphics pipeline rendering 48x48 album artwork, track title marquee, artist, position bar, and dynamic equalizer.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "720-888",
+    "properties": {
+      "normal_rate_ms": 80,
+      "streaming_throttle_ms": 400,
+      "hud_elements": [
+        "48x48 Album Dither",
+        "App Icon",
+        "Marquee Title",
+        "Artist",
+        "Duration Bar",
+        "Equalizer Waves",
+        "OSD Popups"
+      ]
+    }
+  },
+  {
+    "id": "web:chaos_light_app",
+    "label": "Chaos ESP32 Light Web App",
+    "type": "SinglePageApp",
+    "domain": "WEB_STUDIO",
+    "description": "Responsive glassmorphism studio UI with multi-tab layout for Cinema Ambilight, Music Reactive EQ, and Light Studio.",
+    "file": "chaos-esp32-light/index.html",
+    "lines": "1-1650",
+    "properties": {
+      "host_serving": "Local python http.server or embedded LittleFS",
+      "tabs": [
+        "Lighting Studio",
+        "Movie Sync (Ambilight)",
+        "Music Reactive Sync",
+        "Presets & Scenes",
+        "Multi-Device Hub"
+      ],
+      "design_tokens": "Outfit Sans, JetBrains Mono, CSS Glass Variables"
+    }
+  },
+  {
+    "id": "web:wled_client",
+    "label": "WLED Client Communication Layer",
+    "type": "NetworkClient",
+    "domain": "WEB_STUDIO",
+    "description": "Full-duplex WebSocket client on port 81 with automatic IP resolution, sanitization, auto-reconnect, and REST fallback.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "165-275, 520-575",
+    "properties": {
+      "default_ip": "10.142.252.233",
+      "ws_port": 81,
+      "reconnect_interval_ms": 4000,
+      "congestion_control": "Drops streaming frames if bufferedAmount > 2048 bytes",
+      "post_fallback": "Strictly limited to discrete actions (never streams via HTTP POST)"
+    }
+  },
+  {
+    "id": "web:movie_sync_engine",
+    "label": "Cinema Ambilight Processing Engine",
+    "type": "ComputerVisionPipeline",
+    "domain": "WEB_STUDIO",
+    "description": "WebRTC Screen Capture pipeline downsampling to offscreen canvas, detecting letterboxes, and extracting edge colors.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "810-2350",
+    "properties": {
+      "capture_api": "navigator.mediaDevices.getDisplayMedia",
+      "frame_rate": 60,
+      "modes": [
+        "4-edges (Full Frame)",
+        "3-edges (Monitor U-Frame)",
+        "3-cols (Equal Columns)",
+        "2-sides (Lightbars)",
+        "dominant (Scene Chroma)"
+      ],
+      "anti_flicker": "Deadband noise gate + Exponential Moving Average (EMA) smoothing",
+      "default_wiring": "brtl (Bottom \u2794 Right \u2794 Up \u2794 Left)"
+    }
+  },
+  {
+    "id": "web:music_reactive_engine",
+    "label": "Music Reactive FFT Audio Engine",
+    "type": "AudioProcessingPipeline",
+    "domain": "WEB_STUDIO",
+    "description": "Web Audio API pipeline decomposing microphone or system audio into 256-point FFT frequency bins with transient beat detection.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "2380-3100",
+    "properties": {
+      "audio_api": "Web Audio API (AudioContext, AnalyserNode)",
+      "fft_size": 256,
+      "smoothing": 0.72,
+      "visualizers": [
+        "equalizer",
+        "symmetricalMirror",
+        "thermalHeatmap",
+        "frequencyWave",
+        "kineticPulse",
+        "starfield",
+        "bpmChase",
+        "centerPulse",
+        "vuMeter",
+        "beatStrobe",
+        "freqRainbow",
+        "chillFlow"
+      ],
+      "palettes": 15
+    }
+  },
+  {
+    "id": "web:virtual_strip_mirror",
+    "label": "Virtual LED Strip Simulator",
+    "type": "UIWidget",
+    "domain": "WEB_STUDIO",
+    "description": "Canvas-based live hardware mirror rendering 59 LEDs with bloom glow, FPS counter, and responsive pixel coordinates.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "720-800",
+    "properties": {
+      "canvas_id": "virtualStripCanvas",
+      "led_count": 59,
+      "renderer": "HTML5 2D Canvas with radial gradient bloom"
+    }
+  },
+  {
+    "id": "web:color_wheel_canvas",
+    "label": "Interactive Color Wheel Canvas",
+    "type": "UIWidget",
+    "domain": "WEB_STUDIO",
+    "description": "Interactive polar HSV color picker with primary, secondary, and tertiary slot swatches and RGB sliders.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "580-715",
+    "properties": {
+      "slots": 3,
+      "color_space": "HSV / RGB / Hex",
+      "auto_solid_mode": "Sends fx: 0 on color pick to stop dynamic effects"
+    }
+  },
+  {
+    "id": "web:division_controller",
+    "label": "Section Division Controller",
+    "type": "GeometryManager",
+    "domain": "WEB_STUDIO",
+    "description": "Dynamic edge ratio balancer computing exact integer LED counts per perimeter side with zero total LED drift.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "1150-1490",
+    "properties": {
+      "ratio_algorithm": "round(N * R_i / sum(R)) with largest-segment residual compensation",
+      "presets_4edge": [
+        "7-3-7-3 (16:9 Frame)",
+        "1-1-1-1 (Equal Sides)",
+        "12-3-12-3 (21:9 Ultrawide)"
+      ],
+      "presets_3edge": [
+        "3-4-2 (Custom Desk)",
+        "1-2-1 (Center Focus)",
+        "1-1-1 (Equal)",
+        "1-3-1 (Ultrawide)"
+      ]
+    }
+  },
+  {
+    "id": "web:theme_engine",
+    "label": "Design System & Theme Engine",
+    "type": "UIWidget",
+    "domain": "WEB_STUDIO",
+    "description": "CSS custom property engine switching between Aurora, OLED Deep Black, Synthwave Neon, Matrix Green, and Cyberpunk.",
+    "file": "chaos-esp32-light/style.css",
+    "lines": "1-150",
+    "properties": {
+      "data_attribute": "data-theme",
+      "themes": [
+        "aurora",
+        "oled",
+        "synthwave",
+        "matrix",
+        "ember",
+        "cyberpunk"
+      ],
+      "dropdown_styling": "Dark high-contrast select option styling (#12182e on #f8fafc)"
+    }
+  },
+  {
+    "id": "web:local_storage_store",
+    "label": "Browser LocalStorage Store",
+    "type": "DataStore",
+    "domain": "STATE_AND_CONFIG",
+    "description": "Client-side key-value store persisting device IP, LED counts, wiring directions, division ratios, and custom scenes.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "7-25",
+    "properties": {
+      "keys": [
+        "wled_ip",
+        "wled_led_count",
+        "ambilight_wiring",
+        "ambilight_ratios_*",
+        "ambilight_profile",
+        "pinned_scenes"
+      ],
+      "sanitization": "Purges 0.0.0.0, localhost, 127.0.0.1, and legacy 10.109.101.60 on load"
+    }
+  },
+  {
+    "id": "comp:media_sync_daemon",
+    "label": "media_sync.py Linux Daemon",
+    "type": "CompanionTool",
+    "domain": "COMPANION",
+    "description": "Python utility capturing Linux MPRIS D-Bus metadata (Spotify, Chrome YouTube, VLC) and uploading 48x48 album artwork.",
+    "file": "media_sync.py",
+    "lines": "1-172",
+    "properties": {
+      "transport": "HTTP REST (/media, /art) or USB Serial @ 115200",
+      "artwork_dithering": "PIL Floyd-Steinberg 1-bit monochrome 48x48 (288 bytes / 576 hex)",
+      "query_tool": "playerctl metadata"
+    }
+  },
+  {
+    "id": "comp:build_bundle_system",
+    "label": "build_bundle.py Inlining Pipeline",
+    "type": "BuildTool",
+    "domain": "COMPANION",
+    "description": "Self-contained bundling script inlining index.html, style.css, and main.js into dist/index.htm and compiling gzip C-header.",
+    "file": "chaos-esp32-light/build_bundle.py",
+    "lines": "1-55",
+    "properties": {
+      "output_html": "chaos-esp32-light/dist/index.htm (330 KB)",
+      "output_header": "esp32_wled_lite/chaos_html_gz.h (64 KB gzipped)",
+      "compression_level": 9
+    }
+  },
+  {
+    "id": "comp:arduino_cli_toolchain",
+    "label": "Arduino-CLI ESP32-S3 Toolchain",
+    "type": "BuildTool",
+    "domain": "COMPANION",
+    "description": "Command-line compiler and flasher using esptool v5.3.1 targeting esp32:esp32:esp32s3 on /dev/ttyACM0 @ 921600 baud.",
+    "file": "esp32_wled_lite",
+    "lines": "N/A",
+    "properties": {
+      "fqbn": "esp32:esp32:esp32s3",
+      "port": "/dev/ttyACM0",
+      "upload_baud": 921600,
+      "core_version": "3.3.12 (ESP-IDF 5.x)"
+    }
+  },
+  {
+    "id": "proto:wled_json_api",
+    "label": "WLED JSON REST Protocol",
+    "type": "Protocol",
+    "domain": "PROTOCOLS",
+    "description": "Standardized WLED JSON schema for setting power, brightness, colors, effects, palettes, and retrieving telemetry.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "361-510",
+    "properties": {
+      "spec": "WLED JSON API v0.14.0",
+      "verb": "GET / POST",
+      "keys": [
+        "on",
+        "bri",
+        "transition",
+        "ps",
+        "seg.col",
+        "seg.fx",
+        "seg.sx",
+        "seg.ix",
+        "seg.pal"
+      ]
+    }
+  },
+  {
+    "id": "proto:wled_ws_streaming",
+    "label": "WLED WebSocket Real-Time Protocol",
+    "type": "Protocol",
+    "domain": "PROTOCOLS",
+    "description": "High-speed WebSocket text framing transmitting seg.i range arrays at 30-60 FPS with <15ms latency.",
+    "file": "chaos-esp32-light/main.js",
+    "lines": "185-225, 2090-2100",
+    "properties": {
+      "port": 81,
+      "payload_example": "{\"transition\":0,\"seg\":{\"i\":[0,21,[r,g,b],21,30,[r,g,b],...]}}",
+      "transport": "TCP WebSocket (RFC 6455)"
+    }
+  },
+  {
+    "id": "proto:ws2812b_timing",
+    "label": "WS2812B 800kHz Physical Protocol",
+    "type": "Protocol",
+    "domain": "PROTOCOLS",
+    "description": "Single-wire return-to-zero (NZR) protocol with 1.25us symbol periods, 24-bit GRB encoding, and >300us reset latch.",
+    "file": "esp.c",
+    "lines": "90-105",
+    "properties": {
+      "t0h": "400 ns",
+      "t0l": "850 ns",
+      "t1h": "800 ns",
+      "t1l": "450 ns",
+      "reset_latch": "> 300 us",
+      "bit_rate_kbps": 800
+    }
+  },
+  {
+    "id": "proto:i2c_bus_protocol",
+    "label": "I2C Fast-Mode Protocol",
+    "type": "Protocol",
+    "domain": "PROTOCOLS",
+    "description": "Two-wire 400kHz synchronous serial bus communicating with SH1106 OLED controller.",
+    "file": "esp32_wled_lite/esp32_wled_lite.ino",
+    "lines": "886-888",
+    "properties": {
+      "sda": "GPIO 8",
+      "scl": "GPIO 6",
+      "clock_speed": "400 kHz Fast-Mode",
+      "timeout_ms": 25
+    }
+  },
+  {
+    "id": "proto:mpris_dbus",
+    "label": "Linux MPRIS D-Bus Protocol",
+    "type": "Protocol",
+    "domain": "PROTOCOLS",
+    "description": "Media Player Remote Interfacing Specification on session D-Bus capturing track metadata and playback state.",
+    "file": "media_sync.py",
+    "lines": "22-55",
+    "properties": {
+      "bus": "org.mpris.MediaPlayer2.*",
+      "interface": "org.mpris.MediaPlayer2.Player",
+      "properties": [
+        "Metadata",
+        "PlaybackStatus",
+        "Position"
+      ]
+    }
+  }
+]

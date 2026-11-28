@@ -1,0 +1,122 @@
+digraph ESP32_S3_CKG {
+  graph [rankdir=LR, bgcolor="#0f172a", fontname="Helvetica,Arial,sans-serif", compound=true];
+  node [shape=box, style="rounded,filled", fontname="Helvetica,Arial,sans-serif", fontsize=10];
+  edge [fontname="Helvetica,Arial,sans-serif", fontsize=8, color="#64748b", fontcolor="#94a3b8"];
+
+  subgraph cluster_0 {
+    label="HARDWARE";
+    style="rounded,dashed";
+    color="#ef4444";
+    fontcolor="#ef4444";
+    bgcolor="#1e293b55";
+    hw_esp32_s3_soc [label="ESP32-S3 QFN56 SoC\n[Microcontroller]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#ef4444"];
+    hw_ws2812b_strip [label="WS2812B LED Strip (59 LEDs)\n[Actuator]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#ef4444"];
+    hw_hw040_encoder [label="HW-040 Rotary Encoder\n[Sensor]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#ef4444"];
+    hw_oled_display [label="SH1106 128x64 OLED\n[Display]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#ef4444"];
+    hw_usb_vbus_rail [label="USB 5V Power Rail\n[PowerSupply]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#ef4444"];
+  }
+
+  subgraph cluster_1 {
+    label="FIRMWARE";
+    style="rounded,dashed";
+    color="#3b82f6";
+    fontcolor="#3b82f6";
+    bgcolor="#1e293b55";
+    fw_freertos_loop [label="ESP32 Core Execution Loop\n[FirmwareModule]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+    fw_rmt_neopixel_driver [label="RMT NeoPixel Driver\n[DeviceDriver]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+    fw_websocket_server_81 [label="WebSocketsServer (Port 81)\n[NetworkServer]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+    fw_webserver_80 [label="WebServer REST & Static (Port 80)\n[NetworkServer]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+    fw_seg_i_stream_parser [label="seg.i Real-Time Stream Parser\n[ProtocolParser]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+    fw_rotary_encoder_engine [label="Rotary Encoder Engine & ISR\n[InputHandler]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+    fw_effects_engine [label="Ambient Effects Engine\n[AnimationEngine]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+    fw_oled_hud_engine [label="OLED Music Player HUD Engine\n[DisplayRenderer]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#3b82f6"];
+  }
+
+  subgraph cluster_2 {
+    label="WEB_STUDIO";
+    style="rounded,dashed";
+    color="#10b981";
+    fontcolor="#10b981";
+    bgcolor="#1e293b55";
+    web_chaos_light_app [label="Chaos ESP32 Light Web App\n[SinglePageApp]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+    web_wled_client [label="WLED Client Communication Layer\n[NetworkClient]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+    web_movie_sync_engine [label="Cinema Ambilight Processing Engine\n[ComputerVisionPipeline]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+    web_music_reactive_engine [label="Music Reactive FFT Audio Engine\n[AudioProcessingPipeline]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+    web_virtual_strip_mirror [label="Virtual LED Strip Simulator\n[UIWidget]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+    web_color_wheel_canvas [label="Interactive Color Wheel Canvas\n[UIWidget]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+    web_division_controller [label="Section Division Controller\n[GeometryManager]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+    web_theme_engine [label="Design System & Theme Engine\n[UIWidget]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#10b981"];
+  }
+
+  subgraph cluster_3 {
+    label="STATE_AND_CONFIG";
+    style="rounded,dashed";
+    color="#06b6d4";
+    fontcolor="#06b6d4";
+    bgcolor="#1e293b55";
+    web_local_storage_store [label="Browser LocalStorage Store\n[DataStore]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#06b6d4"];
+  }
+
+  subgraph cluster_4 {
+    label="COMPANION";
+    style="rounded,dashed";
+    color="#8b5cf6";
+    fontcolor="#8b5cf6";
+    bgcolor="#1e293b55";
+    comp_media_sync_daemon [label="media_sync.py Linux Daemon\n[CompanionTool]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#8b5cf6"];
+    comp_build_bundle_system [label="build_bundle.py Inlining Pipeline\n[BuildTool]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#8b5cf6"];
+    comp_arduino_cli_toolchain [label="Arduino-CLI ESP32-S3 Toolchain\n[BuildTool]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#8b5cf6"];
+  }
+
+  subgraph cluster_5 {
+    label="PROTOCOLS";
+    style="rounded,dashed";
+    color="#f59e0b";
+    fontcolor="#f59e0b";
+    bgcolor="#1e293b55";
+    proto_wled_json_api [label="WLED JSON REST Protocol\n[Protocol]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#f59e0b"];
+    proto_wled_ws_streaming [label="WLED WebSocket Real-Time Protocol\n[Protocol]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#f59e0b"];
+    proto_ws2812b_timing [label="WS2812B 800kHz Physical Protocol\n[Protocol]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#f59e0b"];
+    proto_i2c_bus_protocol [label="I2C Fast-Mode Protocol\n[Protocol]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#f59e0b"];
+    proto_mpris_dbus [label="Linux MPRIS D-Bus Protocol\n[Protocol]", fillcolor="#1e293b", fontcolor="#f8fafc", color="#f59e0b"];
+  }
+
+  hw_esp32_s3_soc -> hw_ws2812b_strip [label="DRIVES_PIN\n(GPIO 1)"];
+  hw_esp32_s3_soc -> hw_oled_display [label="COMMUNICATES_VIA\n(I2C (8, 6))"];
+  hw_hw040_encoder -> hw_esp32_s3_soc [label="SIGNALS_PIN\n(GPIO (4, 5, 7))"];
+  hw_usb_vbus_rail -> hw_esp32_s3_soc [label="POWERS"];
+  hw_usb_vbus_rail -> hw_ws2812b_strip [label="POWERS"];
+  hw_usb_vbus_rail -> hw_oled_display [label="POWERS"];
+  fw_freertos_loop -> fw_websocket_server_81 [label="POLLS"];
+  fw_freertos_loop -> fw_webserver_80 [label="POLLS"];
+  fw_freertos_loop -> fw_rotary_encoder_engine [label="DISPATCHES"];
+  fw_freertos_loop -> fw_effects_engine [label="TRIGGERS"];
+  fw_freertos_loop -> fw_oled_hud_engine [label="TRIGGERS"];
+  hw_hw040_encoder -> fw_rotary_encoder_engine [label="TRIGGERS_INTERRUPT"];
+  fw_rotary_encoder_engine -> fw_rmt_neopixel_driver [label="UPDATES_BRIGHTNESS"];
+  fw_websocket_server_81 -> fw_seg_i_stream_parser [label="PASSES_PAYLOAD"];
+  fw_seg_i_stream_parser -> fw_rmt_neopixel_driver [label="TRANSMITS_FRAME"];
+  fw_seg_i_stream_parser -> fw_effects_engine [label="SUPPRESSES"];
+  fw_seg_i_stream_parser -> fw_oled_hud_engine [label="THROTTLES"];
+  fw_rmt_neopixel_driver -> hw_ws2812b_strip [label="CONTROLS"];
+  fw_oled_hud_engine -> hw_oled_display [label="WRITES_BUFFER"];
+  web_chaos_light_app -> web_wled_client [label="USES_CLIENT"];
+  web_wled_client -> fw_websocket_server_81 [label="CONNECTS_WEBSOCKET"];
+  web_wled_client -> fw_webserver_80 [label="FALLBACK_REST"];
+  web_local_storage_store -> web_wled_client [label="CONFIGURES"];
+  web_movie_sync_engine -> web_wled_client [label="STREAMS_AMBILIGHT"];
+  web_music_reactive_engine -> web_wled_client [label="STREAMS_AUDIO_EQ"];
+  web_division_controller -> web_movie_sync_engine [label="ALLOCATES_ZONES"];
+  web_color_wheel_canvas -> web_wled_client [label="SETS_COLOR"];
+  web_movie_sync_engine -> web_virtual_strip_mirror [label="MIRRORS_LOCALLY"];
+  web_music_reactive_engine -> web_virtual_strip_mirror [label="MIRRORS_LOCALLY"];
+  comp_media_sync_daemon -> proto_mpris_dbus [label="QUERIES_BUS"];
+  comp_media_sync_daemon -> fw_webserver_80 [label="UPLOADS_METADATA"];
+  comp_build_bundle_system -> web_chaos_light_app [label="INLINES"];
+  comp_build_bundle_system -> fw_webserver_80 [label="GENERATES_HEADER"];
+  comp_arduino_cli_toolchain -> hw_esp32_s3_soc [label="FLASHES_FIRMWARE"];
+  fw_webserver_80 -> proto_wled_json_api [label="IMPLEMENTS"];
+  fw_websocket_server_81 -> proto_wled_ws_streaming [label="IMPLEMENTS"];
+  fw_rmt_neopixel_driver -> proto_ws2812b_timing [label="GENERATES"];
+  fw_oled_hud_engine -> proto_i2c_bus_protocol [label="TRANSMITS_ON"];
+}

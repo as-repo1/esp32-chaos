@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESP32 Sensor Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+    
+    <div class="container">
+        <header class="glass-panel">
+            <h1>ESP32 Command Center</h1>
+            <div class="status-indicator" id="sdStatus">SD Status: Checking...</div>
+        </header>
+
+        <main class="grid-layout">
+            <section class="glass-panel widget">
+                <h2>Temperature</h2>
+                <div class="gauge">
+                    <svg viewBox="0 0 100 50" class="semi-circle">
+                        <path class="bg" d="M 10 50 A 40 40 0 0 1 90 50" />
+                        <path class="meter temp-color" id="tempMeter" d="M 10 50 A 40 40 0 0 1 90 50" stroke-dasharray="126" stroke-dashoffset="126"/>
+                    </svg>
+                    <div class="value" id="tempVal">-- °C</div>
+                </div>
+            </section>
+            
+            <section class="glass-panel widget">
+                <h2>Humidity</h2>
+                <div class="gauge">
+                    <svg viewBox="0 0 100 50" class="semi-circle">
+                        <path class="bg" d="M 10 50 A 40 40 0 0 1 90 50" />
+                        <path class="meter hum-color" id="humMeter" d="M 10 50 A 40 40 0 0 1 90 50" stroke-dasharray="126" stroke-dashoffset="126"/>
+                    </svg>
+                    <div class="value" id="humVal">-- %</div>
+                </div>
+            </section>
+            
+            <section class="glass-panel widget">
+                <h2>Pressure</h2>
+                <div class="gauge">
+                    <svg viewBox="0 0 100 50" class="semi-circle">
+                        <path class="bg" d="M 10 50 A 40 40 0 0 1 90 50" />
+                        <path class="meter pres-color" id="presMeter" d="M 10 50 A 40 40 0 0 1 90 50" stroke-dasharray="126" stroke-dashoffset="126"/>
+                    </svg>
+                    <div class="value" id="presVal">-- hPa</div>
+                </div>
+            </section>
+            
+            <section class="glass-panel widget image-selector">
+                <h2>Display Image on TFT</h2>
+                <p>Select an image from the SD card to show on the TFT screen.</p>
+                <div class="controls">
+                    <select id="imageSelect">
+                        <option value="">Loading images...</option>
+                    </select>
+                    <button id="showImgBtn">Send to TFT</button>
+                </div>
+                <div id="imgStatus" class="status-msg"></div>
+            </section>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

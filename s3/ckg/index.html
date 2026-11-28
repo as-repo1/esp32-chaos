@@ -1,0 +1,2175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32-S3 Ambilight Ecosystem — Code Knowledge Graph (CKG)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-border: #1f2937;
+      --surface-hover: #1e293b;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #3b82f6;
+      --accent: #10b981;
+      
+      --c-hardware: #ef4444;
+      --c-firmware: #3b82f6;
+      --c-web: #10b981;
+      --c-companion: #8b5cf6;
+      --c-protocols: #f59e0b;
+      --c-state: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Navigation Header */
+    header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--surface-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.4);
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .search-box {
+      position: relative;
+    }
+
+    .search-box input {
+      background: #1f2937;
+      border: 1px solid #374151;
+      color: #fff;
+      padding: 8px 14px 8px 34px;
+      border-radius: 20px;
+      font-size: 13px;
+      width: 240px;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+      width: 300px;
+    }
+
+    .search-box::before {
+      content: "🔍";
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      opacity: 0.6;
+    }
+
+    .btn {
+      background: #1f2937;
+      border: 1px solid #374151;
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: #4b5563;
+    }
+
+    .btn-primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    /* Main Container */
+    #graph-container {
+      flex: 1;
+      height: 100%;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Domain Filter Toolbar */
+    .domain-toolbar {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      background: rgba(17, 24, 39, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--surface-border);
+      border-radius: 30px;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 10;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .pill {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .pill.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Graph Legend / Floating Controls */
+    .viewport-controls {
+      position: absolute;
+      bottom: 24px;
+      right: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .circle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--surface-border);
+      color: #fff;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      transition: all 0.2s;
+    }
+
+    .circle-btn:hover {
+      background: var(--surface-hover);
+      border-color: #4b5563;
+      transform: scale(1.05);
+    }
+
+    /* Inspection Sidebar */
+    #sidebar {
+      width: 420px;
+      height: 100%;
+      background: rgba(17, 24, 39, 0.95);
+      backdrop-filter: blur(16px);
+      border-left: 1px solid var(--surface-border);
+      padding: 80px 24px 30px;
+      overflow-y: auto;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      box-shadow: -10px 0 30px rgba(0,0,0,0.4);
+    }
+
+    .panel-empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 70%;
+      text-align: center;
+      color: var(--text-muted);
+      gap: 12px;
+    }
+
+    .panel-empty .icon {
+      font-size: 40px;
+      opacity: 0.4;
+    }
+
+    .node-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--surface-border);
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .domain-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    .type-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: #1f2937;
+      color: #9ca3af;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid #374151;
+    }
+
+    .node-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.25;
+    }
+
+    .node-id {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: #6b7280;
+    }
+
+    .section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .description-box {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #d1d5db;
+      background: #162032;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #233148;
+    }
+
+    .file-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #1f2937;
+      border: 1px solid #374151;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #93c5fd;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      word-break: break-all;
+    }
+
+    .props-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .props-table tr {
+      border-bottom: 1px solid #1f2937;
+    }
+
+    .props-table td {
+      padding: 8px 4px;
+    }
+
+    .props-table td.key {
+      color: var(--text-muted);
+      width: 35%;
+      font-weight: 600;
+    }
+
+    .props-table td.val {
+      color: #e5e7eb;
+      font-family: ui-monospace, monospace;
+      word-break: break-word;
+    }
+
+    .rel-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rel-item {
+      background: #162032;
+      border: 1px solid #233148;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s;
+    }
+
+    .rel-item:hover {
+      border-color: var(--primary);
+    }
+
+    .rel-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rel-name {
+      font-weight: 700;
+      font-size: 11px;
+      color: #f59e0b;
+      letter-spacing: 0.03em;
+    }
+
+    .rel-port {
+      background: #1e293b;
+      color: #94a3b8;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-family: monospace;
+    }
+
+    .rel-target {
+      color: #60a5fa;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    .rel-target:hover {
+      color: #93c5fd;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <div class="brand-title">ESP32-S3 Ambilight Ecosystem</div>
+        <div class="brand-subtitle">Code Knowledge Graph • Visual Explorer</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Search nodes, files, pins...">
+      </div>
+      <button class="btn" id="btnFit">🎯 Fit Screen</button>
+      <button class="btn" id="btnReset">🔄 Reset</button>
+      <button class="btn btn-primary" id="btnExport">📥 Export SVG</button>
+    </div>
+  </header>
+
+  <!-- Interactive Network Canvas -->
+  <div id="graph-container">
+    <canvas id="graphCanvas"></canvas>
+
+    <!-- Floating Zoom Controls -->
+    <div class="viewport-controls">
+      <button class="circle-btn" id="btnZoomIn" title="Zoom In">+</button>
+      <button class="circle-btn" id="btnZoomOut" title="Zoom Out">−</button>
+    </div>
+
+    <!-- Domain Filter Toolbar -->
+    <div class="domain-toolbar" id="domainToolbar">
+      <!-- Populated via script -->
+    </div>
+  </div>
+
+  <!-- Detail Inspection Sidebar -->
+  <aside id="sidebar">
+    <div class="panel-empty" id="emptyNotice">
+      <div class="icon">🕸️</div>
+      <div style="font-weight: 600; color: #fff;">No Node Selected</div>
+      <div style="font-size: 12px;">Click any node in the graph or choose a component from search to inspect hardware pins, firmware routines, source files, and dependencies.</div>
+    </div>
+
+    <div id="detailPanel" style="display: none; flex-direction: column; gap: 20px;">
+      <div class="node-header">
+        <div class="badge-row">
+          <span class="domain-badge" id="dBadge">HARDWARE</span>
+          <span class="type-badge" id="tBadge">Microcontroller</span>
+        </div>
+        <div class="node-title" id="dTitle">ESP32-S3 QFN56 SoC</div>
+        <div class="node-id" id="dId">hw:esp32_s3_soc</div>
+      </div>
+
+      <div>
+        <div class="section-title">Description</div>
+        <div class="description-box" id="dDesc"></div>
+      </div>
+
+      <div id="fileSection">
+        <div class="section-title">Source Reference</div>
+        <div class="file-link" id="dFile"></div>
+      </div>
+
+      <div id="propsSection">
+        <div class="section-title">Attributes & Parameters</div>
+        <table class="props-table" id="dPropsTable">
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="outSection">
+        <div class="section-title">Outgoing Relationships (<span id="dOutCount">0</span>)</div>
+        <div class="rel-list" id="dOutList"></div>
+      </div>
+
+      <div id="inSection">
+        <div class="section-title">Incoming Relationships (<span id="dInCount">0</span>)</div>
+        <div class="rel-list" id="dInList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Embedded Knowledge Graph Data -->
+  <script id="graphData" type="application/json">
+{
+  "metadata": {
+    "project": "Chaos ESP32-S3 Smart Cinema Ambilight & Ambient Studio",
+    "version": "2.4.0",
+    "generated_at": "2026-11-02T07:26:21.472358+00:00",
+    "total_nodes": 30,
+    "total_edges": 38,
+    "author": "Antigravity Agentic Systems",
+    "target_hardware": "ESP32-S3 (QFN56, 8MB PSRAM, 4MB Flash)",
+    "ip_endpoint": "10.142.252.233"
+  },
+  "domains": [
+    "HARDWARE",
+    "FIRMWARE",
+    "WEB_STUDIO",
+    "COMPANION",
+    "PROTOCOLS",
+    "STATE_AND_CONFIG"
+  ],
+  "node_types": {
+    "Microcontroller": {
+      "domain": "HARDWARE",
+      "color": "#ef4444"
+    },
+    "Actuator": {
+      "domain": "HARDWARE",
+      "color": "#f97316"
+    },
+    "Sensor": {
+      "domain": "HARDWARE",
+      "color": "#eab308"
+    },
+    "Display": {
+      "domain": "HARDWARE",
+      "color": "#84cc16"
+    },
+    "PowerSupply": {
+      "domain": "HARDWARE",
+      "color": "#06b6d4"
+    },
+    "FirmwareModule": {
+      "domain": "FIRMWARE",
+      "color": "#3b82f6"
+    },
+    "DeviceDriver": {
+      "domain": "FIRMWARE",
+      "color": "#6366f1"
+    },
+    "NetworkServer": {
+      "domain": "FIRMWARE",
+      "color": "#8b5cf6"
+    },
+    "ProtocolParser": {
+      "domain": "FIRMWARE",
+      "color": "#a855f7"
+    },
+    "InputHandler": {
+      "domain": "FIRMWARE",
+      "color": "#d946ef"
+    },
+    "AnimationEngine": {
+      "domain": "FIRMWARE",
+      "color": "#ec4899"
+    },
+    "DisplayRenderer": {
+      "domain": "FIRMWARE",
+      "color": "#f43f5e"
+    },
+    "SinglePageApp": {
+      "domain": "WEB_STUDIO",
+      "color": "#14b8a6"
+    },
+    "NetworkClient": {
+      "domain": "WEB_STUDIO",
+      "color": "#06b6d4"
+    },
+    "ComputerVisionPipeline": {
+      "domain": "WEB_STUDIO",
+      "color": "#3b82f6"
+    },
+    "AudioProcessingPipeline": {
+      "domain": "WEB_STUDIO",
+      "color": "#6366f1"
+    },
+    "UIWidget": {
+      "domain": "WEB_STUDIO",
+      "color": "#8b5cf6"
+    },
+    "GeometryManager": {
+      "domain": "WEB_STUDIO",
+      "color": "#a855f7"
+    },
+    "DataStore": {
+      "domain": "STATE_AND_CONFIG",
+      "color": "#10b981"
+    },
+    "CompanionTool": {
+      "domain": "COMPANION",
+      "color": "#f59e0b"
+    },
+    "BuildTool": {
+      "domain": "COMPANION",
+      "color": "#64748b"
+    },
+    "Protocol": {
+      "domain": "PROTOCOLS",
+      "color": "#0ea5e9"
+    }
+  },
+  "edge_types": {
+    "DRIVES_PIN": {
+      "description": "Hardware pin drive electrical signal",
+      "color": "#f97316"
+    },
+    "COMMUNICATES_VIA": {
+      "description": "Synchronous or asynchronous bus connection",
+      "color": "#3b82f6"
+    },
+    "SIGNALS_PIN": {
+      "description": "Hardware pin sensor input",
+      "color": "#eab308"
+    },
+    "POWERS": {
+      "description": "Power distribution rail",
+      "color": "#ef4444"
+    },
+    "POLLS": {
+      "description": "Periodic polling within execution loop",
+      "color": "#64748b"
+    },
+    "DISPATCHES": {
+      "description": "Event dispatching to subsystem",
+      "color": "#8b5cf6"
+    },
+    "TRIGGERS": {
+      "description": "Procedural trigger",
+      "color": "#a855f7"
+    },
+    "TRIGGERS_INTERRUPT": {
+      "description": "Hardware interrupt execution",
+      "color": "#ec4899"
+    },
+    "UPDATES_BRIGHTNESS": {
+      "description": "Modifies global brightness register",
+      "color": "#eab308"
+    },
+    "PASSES_PAYLOAD": {
+      "description": "Network packet handoff to parser",
+      "color": "#06b6d4"
+    },
+    "TRANSMITS_FRAME": {
+      "description": "Real-time LED frame rendering",
+      "color": "#10b981"
+    },
+    "SUPPRESSES": {
+      "description": "Temporarily silences secondary engine",
+      "color": "#ef4444"
+    },
+    "THROTTLES": {
+      "description": "Dynamically reduces update rate",
+      "color": "#f59e0b"
+    },
+    "CONTROLS": {
+      "description": "Direct peripheral control",
+      "color": "#10b981"
+    },
+    "WRITES_BUFFER": {
+      "description": "Frame buffer memory write",
+      "color": "#84cc16"
+    },
+    "USES_CLIENT": {
+      "description": "UI invokes network client",
+      "color": "#14b8a6"
+    },
+    "CONNECTS_WEBSOCKET": {
+      "description": "Full duplex WebSocket connection",
+      "color": "#06b6d4"
+    },
+    "FALLBACK_REST": {
+      "description": "HTTP REST fallback connection",
+      "color": "#64748b"
+    },
+    "CONFIGURES": {
+      "description": "Supplies configuration state",
+      "color": "#10b981"
+    },
+    "STREAMS_AMBILIGHT": {
+      "description": "High-speed screen color streaming",
+      "color": "#3b82f6"
+    },
+    "STREAMS_AUDIO_EQ": {
+      "description": "High-speed audio reactive streaming",
+      "color": "#6366f1"
+    },
+    "ALLOCATES_ZONES": {
+      "description": "Computes geometric section boundaries",
+      "color": "#a855f7"
+    },
+    "SETS_COLOR": {
+      "description": "Applies user selected color",
+      "color": "#ec4899"
+    },
+    "MIRRORS_LOCALLY": {
+      "description": "Renders real-time mirror on UI canvas",
+      "color": "#8b5cf6"
+    },
+    "QUERIES_BUS": {
+      "description": "Interrogates OS D-Bus IPC",
+      "color": "#f59e0b"
+    },
+    "UPLOADS_METADATA": {
+      "description": "Transfers telemetry to device",
+      "color": "#06b6d4"
+    },
+    "INLINES": {
+      "description": "Bundles source files into single file",
+      "color": "#64748b"
+    },
+    "GENERATES_HEADER": {
+      "description": "Generates gzipped C-array header",
+      "color": "#64748b"
+    },
+    "FLASHES_FIRMWARE": {
+      "description": "Uploads compiled binary via UART",
+      "color": "#ef4444"
+    },
+    "IMPLEMENTS": {
+      "description": "Implements specification or protocol",
+      "color": "#0ea5e9"
+    },
+    "GENERATES": {
+      "description": "Generates signal adhering to protocol",
+      "color": "#10b981"
+    },
+    "TRANSMITS_ON": {
+      "description": "Transmits data across physical bus",
+      "color": "#3b82f6"
+    }
+  },
+  "nodes": [
+    {
+      "id": "hw:esp32_s3_soc",
+      "label": "ESP32-S3 QFN56 SoC",
+      "type": "Microcontroller",
+      "domain": "HARDWARE",
+      "description": "Dual-core Xtensa LX7 @ 240MHz with 512KB SRAM, 8MB Octal PSRAM, 4MB Flash, and native USB-CDC/JTAG.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "1-30",
+      "properties": {
+        "arch": "xtensa-esp32s3",
+        "cores": 2,
+        "freq_mhz": 240,
+        "flash_mb": 4,
+        "psram_mb": 8,
+        "mac": "98:c3:77:b4:83:e0"
+      }
+    },
+    {
+      "id": "hw:ws2812b_strip",
+      "label": "WS2812B LED Strip (59 LEDs)",
+      "type": "Actuator",
+      "domain": "HARDWARE",
+      "description": "59 addressable RGB LEDs arranged along display perimeter, powered by 5V VBUS and driven via GPIO 1.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "18-20",
+      "properties": {
+        "pin": "GPIO 1",
+        "led_count": 59,
+        "color_order": "NEO_GRB",
+        "protocol_khz": 800,
+        "max_draw_ma": 3540
+      }
+    },
+    {
+      "id": "hw:hw040_encoder",
+      "label": "HW-040 Rotary Encoder",
+      "type": "Sensor",
+      "domain": "HARDWARE",
+      "description": "Quadrature incremental rotary encoder with push button. CLK on GPIO 4, DT on GPIO 5, SW button on GPIO 7.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "27-30",
+      "properties": {
+        "clk_pin": "GPIO 4",
+        "dt_pin": "GPIO 5",
+        "sw_pin": "GPIO 7",
+        "pullup": "Internal INPUT_PULLUP",
+        "actions": "Twist = Brightness (5-255), Press = Power ON/OFF"
+      }
+    },
+    {
+      "id": "hw:oled_display",
+      "label": "SH1106 128x64 OLED",
+      "type": "Display",
+      "domain": "HARDWARE",
+      "description": "1.3-inch 128x64 monochrome OLED display over I2C (SDA GPIO 8, SCL GPIO 6) @ 400kHz.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "16-17, 44-49",
+      "properties": {
+        "driver": "SH1106 / SSD1306",
+        "i2c_sda": "GPIO 8",
+        "i2c_scl": "GPIO 6",
+        "clock_khz": 400,
+        "resolution": "128x64"
+      }
+    },
+    {
+      "id": "hw:usb_vbus_rail",
+      "label": "USB 5V Power Rail",
+      "type": "PowerSupply",
+      "domain": "HARDWARE",
+      "description": "5V host USB bus delivering power to ESP32-S3 internal 3.3V LDO, WS2812B LEDs, and OLED.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "22-25, 868-870",
+      "properties": {
+        "voltage": "5.0V",
+        "typical_port_limit_ma": 900,
+        "brownout_detector": "Disabled at boot via RTC_CNTL_BROWN_OUT_REG"
+      }
+    },
+    {
+      "id": "fw:freertos_loop",
+      "label": "ESP32 Core Execution Loop",
+      "type": "FirmwareModule",
+      "domain": "FIRMWARE",
+      "description": "Non-blocking FreeRTOS superloop executing WebSocket engine, encoder handler, web server, and LED engine.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "938-964",
+      "properties": {
+        "target_core": 1,
+        "watchdog": "FreeRTOS IDLE WDT",
+        "components": [
+          "webSocket.loop",
+          "handleRotaryEncoder",
+          "handleSerialMedia",
+          "server.handleClient",
+          "updateLEDs",
+          "updateOLED"
+        ]
+      }
+    },
+    {
+      "id": "fw:rmt_neopixel_driver",
+      "label": "RMT NeoPixel Driver",
+      "type": "DeviceDriver",
+      "domain": "FIRMWARE",
+      "description": "Espressif Remote Control (RMT) peripheral driver configured with maximum GPIO_DRIVE_CAP_3 for WS2812B pulses.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "37, 878-884",
+      "properties": {
+        "pin": "GPIO 1",
+        "drive_strength": "GPIO_DRIVE_CAP_3 (40mA)",
+        "timing_res": "10 MHz (100ns tick)",
+        "library": "Adafruit_NeoPixel via esp.c RMT channel"
+      }
+    },
+    {
+      "id": "fw:websocket_server_81",
+      "label": "WebSocketsServer (Port 81)",
+      "type": "NetworkServer",
+      "domain": "FIRMWARE",
+      "description": "High-performance WebSocket server on port 81 receiving real-time screen streaming and state packets.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "39, 890-900, 931-932",
+      "properties": {
+        "port": 81,
+        "type": "RFC6455 WebSocket",
+        "payload_buffer": "Heap-allocated safe null-terminated copy",
+        "fps_capacity": 60
+      }
+    },
+    {
+      "id": "fw:webserver_80",
+      "label": "WebServer REST & Static (Port 80)",
+      "type": "NetworkServer",
+      "domain": "FIRMWARE",
+      "description": "HTTP server hosting WLED JSON REST API (/json/state, /json/info, /json/eff, /json/pal) and serving gzip-compressed UI.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "38, 290-295, 908-930",
+      "properties": {
+        "port": 80,
+        "cors": "Enabled",
+        "endpoints": [
+          "/",
+          "/index.htm",
+          "/json/state",
+          "/json/info",
+          "/json/eff",
+          "/json/pal",
+          "/presets.json",
+          "/set",
+          "/media",
+          "/art"
+        ]
+      }
+    },
+    {
+      "id": "fw:seg_i_stream_parser",
+      "label": "seg.i Real-Time Stream Parser",
+      "type": "ProtocolParser",
+      "domain": "FIRMWARE",
+      "description": "Zero-copy streaming parser for multi-zone perimeter ranges [p1, p2, [r,g,b], ...] and 60-LED arrays with 60 FPS hardware rate limiting.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "296-365",
+      "properties": {
+        "formats_supported": "Range chunks [p1, p2, [r,g,b]] and array chunks [0, [r,g,b], ...]",
+        "rate_limiter": "15ms minimum latch guard (max 66 FPS)",
+        "streaming_flag": "isLiveStreaming timeout 1500ms"
+      }
+    },
+    {
+      "id": "fw:rotary_encoder_engine",
+      "label": "Rotary Encoder Engine & ISR",
+      "type": "InputHandler",
+      "domain": "FIRMWARE",
+      "description": "Single-edge hardware ISR on GPIO 4 with 3ms lockout; state machine managing brightness scaling and power toggle.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "150-234",
+      "properties": {
+        "isr_pin": "GPIO 4 (CLK)",
+        "direction_pin": "GPIO 5 (DT)",
+        "switch_pin": "GPIO 7 (SW)",
+        "twist_action": "Brightness step +/-10 constrained to [5, 255]",
+        "click_action": "Power ON/OFF toggle with strip.clear() / strip.show()"
+      }
+    },
+    {
+      "id": "fw:effects_engine",
+      "label": "Ambient Effects Engine",
+      "type": "AnimationEngine",
+      "domain": "FIRMWARE",
+      "description": "Background non-blocking lighting engine with zero-redundancy solid color latching and smooth procedural effects.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "636-720",
+      "properties": {
+        "effects": [
+          "0: Solid Color",
+          "1: Rainbow Wave",
+          "2: Hyper Comet",
+          "3: Fire Flicker",
+          "4: Cyber Breathe",
+          "5: Party Strobe"
+        ],
+        "solid_color_optimization": "Updates only on delta; zero strip.show() overhead when static",
+        "suppression": "Yields to isLiveStreaming when Movie/Music Sync is active"
+      }
+    },
+    {
+      "id": "fw:oled_hud_engine",
+      "label": "OLED Music Player HUD Engine",
+      "type": "DisplayRenderer",
+      "domain": "FIRMWARE",
+      "description": "U8g2 graphics pipeline rendering 48x48 album artwork, track title marquee, artist, position bar, and dynamic equalizer.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "720-888",
+      "properties": {
+        "normal_rate_ms": 80,
+        "streaming_throttle_ms": 400,
+        "hud_elements": [
+          "48x48 Album Dither",
+          "App Icon",
+          "Marquee Title",
+          "Artist",
+          "Duration Bar",
+          "Equalizer Waves",
+          "OSD Popups"
+        ]
+      }
+    },
+    {
+      "id": "web:chaos_light_app",
+      "label": "Chaos ESP32 Light Web App",
+      "type": "SinglePageApp",
+      "domain": "WEB_STUDIO",
+      "description": "Responsive glassmorphism studio UI with multi-tab layout for Cinema Ambilight, Music Reactive EQ, and Light Studio.",
+      "file": "chaos-esp32-light/index.html",
+      "lines": "1-1650",
+      "properties": {
+        "host_serving": "Local python http.server or embedded LittleFS",
+        "tabs": [
+          "Lighting Studio",
+          "Movie Sync (Ambilight)",
+          "Music Reactive Sync",
+          "Presets & Scenes",
+          "Multi-Device Hub"
+        ],
+        "design_tokens": "Outfit Sans, JetBrains Mono, CSS Glass Variables"
+      }
+    },
+    {
+      "id": "web:wled_client",
+      "label": "WLED Client Communication Layer",
+      "type": "NetworkClient",
+      "domain": "WEB_STUDIO",
+      "description": "Full-duplex WebSocket client on port 81 with automatic IP resolution, sanitization, auto-reconnect, and REST fallback.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "165-275, 520-575",
+      "properties": {
+        "default_ip": "10.142.252.233",
+        "ws_port": 81,
+        "reconnect_interval_ms": 4000,
+        "congestion_control": "Drops streaming frames if bufferedAmount > 2048 bytes",
+        "post_fallback": "Strictly limited to discrete actions (never streams via HTTP POST)"
+      }
+    },
+    {
+      "id": "web:movie_sync_engine",
+      "label": "Cinema Ambilight Processing Engine",
+      "type": "ComputerVisionPipeline",
+      "domain": "WEB_STUDIO",
+      "description": "WebRTC Screen Capture pipeline downsampling to offscreen canvas, detecting letterboxes, and extracting edge colors.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "810-2350",
+      "properties": {
+        "capture_api": "navigator.mediaDevices.getDisplayMedia",
+        "frame_rate": 60,
+        "modes": [
+          "4-edges (Full Frame)",
+          "3-edges (Monitor U-Frame)",
+          "3-cols (Equal Columns)",
+          "2-sides (Lightbars)",
+          "dominant (Scene Chroma)"
+        ],
+        "anti_flicker": "Deadband noise gate + Exponential Moving Average (EMA) smoothing",
+        "default_wiring": "brtl (Bottom \u2794 Right \u2794 Up \u2794 Left)"
+      }
+    },
+    {
+      "id": "web:music_reactive_engine",
+      "label": "Music Reactive FFT Audio Engine",
+      "type": "AudioProcessingPipeline",
+      "domain": "WEB_STUDIO",
+      "description": "Web Audio API pipeline decomposing microphone or system audio into 256-point FFT frequency bins with transient beat detection.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "2380-3100",
+      "properties": {
+        "audio_api": "Web Audio API (AudioContext, AnalyserNode)",
+        "fft_size": 256,
+        "smoothing": 0.72,
+        "visualizers": [
+          "equalizer",
+          "symmetricalMirror",
+          "thermalHeatmap",
+          "frequencyWave",
+          "kineticPulse",
+          "starfield",
+          "bpmChase",
+          "centerPulse",
+          "vuMeter",
+          "beatStrobe",
+          "freqRainbow",
+          "chillFlow"
+        ],
+        "palettes": 15
+      }
+    },
+    {
+      "id": "web:virtual_strip_mirror",
+      "label": "Virtual LED Strip Simulator",
+      "type": "UIWidget",
+      "domain": "WEB_STUDIO",
+      "description": "Canvas-based live hardware mirror rendering 59 LEDs with bloom glow, FPS counter, and responsive pixel coordinates.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "720-800",
+      "properties": {
+        "canvas_id": "virtualStripCanvas",
+        "led_count": 59,
+        "renderer": "HTML5 2D Canvas with radial gradient bloom"
+      }
+    },
+    {
+      "id": "web:color_wheel_canvas",
+      "label": "Interactive Color Wheel Canvas",
+      "type": "UIWidget",
+      "domain": "WEB_STUDIO",
+      "description": "Interactive polar HSV color picker with primary, secondary, and tertiary slot swatches and RGB sliders.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "580-715",
+      "properties": {
+        "slots": 3,
+        "color_space": "HSV / RGB / Hex",
+        "auto_solid_mode": "Sends fx: 0 on color pick to stop dynamic effects"
+      }
+    },
+    {
+      "id": "web:division_controller",
+      "label": "Section Division Controller",
+      "type": "GeometryManager",
+      "domain": "WEB_STUDIO",
+      "description": "Dynamic edge ratio balancer computing exact integer LED counts per perimeter side with zero total LED drift.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "1150-1490",
+      "properties": {
+        "ratio_algorithm": "round(N * R_i / sum(R)) with largest-segment residual compensation",
+        "presets_4edge": [
+          "7-3-7-3 (16:9 Frame)",
+          "1-1-1-1 (Equal Sides)",
+          "12-3-12-3 (21:9 Ultrawide)"
+        ],
+        "presets_3edge": [
+          "3-4-2 (Custom Desk)",
+          "1-2-1 (Center Focus)",
+          "1-1-1 (Equal)",
+          "1-3-1 (Ultrawide)"
+        ]
+      }
+    },
+    {
+      "id": "web:theme_engine",
+      "label": "Design System & Theme Engine",
+      "type": "UIWidget",
+      "domain": "WEB_STUDIO",
+      "description": "CSS custom property engine switching between Aurora, OLED Deep Black, Synthwave Neon, Matrix Green, and Cyberpunk.",
+      "file": "chaos-esp32-light/style.css",
+      "lines": "1-150",
+      "properties": {
+        "data_attribute": "data-theme",
+        "themes": [
+          "aurora",
+          "oled",
+          "synthwave",
+          "matrix",
+          "ember",
+          "cyberpunk"
+        ],
+        "dropdown_styling": "Dark high-contrast select option styling (#12182e on #f8fafc)"
+      }
+    },
+    {
+      "id": "web:local_storage_store",
+      "label": "Browser LocalStorage Store",
+      "type": "DataStore",
+      "domain": "STATE_AND_CONFIG",
+      "description": "Client-side key-value store persisting device IP, LED counts, wiring directions, division ratios, and custom scenes.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "7-25",
+      "properties": {
+        "keys": [
+          "wled_ip",
+          "wled_led_count",
+          "ambilight_wiring",
+          "ambilight_ratios_*",
+          "ambilight_profile",
+          "pinned_scenes"
+        ],
+        "sanitization": "Purges 0.0.0.0, localhost, 127.0.0.1, and legacy 10.109.101.60 on load"
+      }
+    },
+    {
+      "id": "comp:media_sync_daemon",
+      "label": "media_sync.py Linux Daemon",
+      "type": "CompanionTool",
+      "domain": "COMPANION",
+      "description": "Python utility capturing Linux MPRIS D-Bus metadata (Spotify, Chrome YouTube, VLC) and uploading 48x48 album artwork.",
+      "file": "media_sync.py",
+      "lines": "1-172",
+      "properties": {
+        "transport": "HTTP REST (/media, /art) or USB Serial @ 115200",
+        "artwork_dithering": "PIL Floyd-Steinberg 1-bit monochrome 48x48 (288 bytes / 576 hex)",
+        "query_tool": "playerctl metadata"
+      }
+    },
+    {
+      "id": "comp:build_bundle_system",
+      "label": "build_bundle.py Inlining Pipeline",
+      "type": "BuildTool",
+      "domain": "COMPANION",
+      "description": "Self-contained bundling script inlining index.html, style.css, and main.js into dist/index.htm and compiling gzip C-header.",
+      "file": "chaos-esp32-light/build_bundle.py",
+      "lines": "1-55",
+      "properties": {
+        "output_html": "chaos-esp32-light/dist/index.htm (330 KB)",
+        "output_header": "esp32_wled_lite/chaos_html_gz.h (64 KB gzipped)",
+        "compression_level": 9
+      }
+    },
+    {
+      "id": "comp:arduino_cli_toolchain",
+      "label": "Arduino-CLI ESP32-S3 Toolchain",
+      "type": "BuildTool",
+      "domain": "COMPANION",
+      "description": "Command-line compiler and flasher using esptool v5.3.1 targeting esp32:esp32:esp32s3 on /dev/ttyACM0 @ 921600 baud.",
+      "file": "esp32_wled_lite",
+      "lines": "N/A",
+      "properties": {
+        "fqbn": "esp32:esp32:esp32s3",
+        "port": "/dev/ttyACM0",
+        "upload_baud": 921600,
+        "core_version": "3.3.12 (ESP-IDF 5.x)"
+      }
+    },
+    {
+      "id": "proto:wled_json_api",
+      "label": "WLED JSON REST Protocol",
+      "type": "Protocol",
+      "domain": "PROTOCOLS",
+      "description": "Standardized WLED JSON schema for setting power, brightness, colors, effects, palettes, and retrieving telemetry.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "361-510",
+      "properties": {
+        "spec": "WLED JSON API v0.14.0",
+        "verb": "GET / POST",
+        "keys": [
+          "on",
+          "bri",
+          "transition",
+          "ps",
+          "seg.col",
+          "seg.fx",
+          "seg.sx",
+          "seg.ix",
+          "seg.pal"
+        ]
+      }
+    },
+    {
+      "id": "proto:wled_ws_streaming",
+      "label": "WLED WebSocket Real-Time Protocol",
+      "type": "Protocol",
+      "domain": "PROTOCOLS",
+      "description": "High-speed WebSocket text framing transmitting seg.i range arrays at 30-60 FPS with <15ms latency.",
+      "file": "chaos-esp32-light/main.js",
+      "lines": "185-225, 2090-2100",
+      "properties": {
+        "port": 81,
+        "payload_example": "{\"transition\":0,\"seg\":{\"i\":[0,21,[r,g,b],21,30,[r,g,b],...]}}",
+        "transport": "TCP WebSocket (RFC 6455)"
+      }
+    },
+    {
+      "id": "proto:ws2812b_timing",
+      "label": "WS2812B 800kHz Physical Protocol",
+      "type": "Protocol",
+      "domain": "PROTOCOLS",
+      "description": "Single-wire return-to-zero (NZR) protocol with 1.25us symbol periods, 24-bit GRB encoding, and >300us reset latch.",
+      "file": "esp.c",
+      "lines": "90-105",
+      "properties": {
+        "t0h": "400 ns",
+        "t0l": "850 ns",
+        "t1h": "800 ns",
+        "t1l": "450 ns",
+        "reset_latch": "> 300 us",
+        "bit_rate_kbps": 800
+      }
+    },
+    {
+      "id": "proto:i2c_bus_protocol",
+      "label": "I2C Fast-Mode Protocol",
+      "type": "Protocol",
+      "domain": "PROTOCOLS",
+      "description": "Two-wire 400kHz synchronous serial bus communicating with SH1106 OLED controller.",
+      "file": "esp32_wled_lite/esp32_wled_lite.ino",
+      "lines": "886-888",
+      "properties": {
+        "sda": "GPIO 8",
+        "scl": "GPIO 6",
+        "clock_speed": "400 kHz Fast-Mode",
+        "timeout_ms": 25
+      }
+    },
+    {
+      "id": "proto:mpris_dbus",
+      "label": "Linux MPRIS D-Bus Protocol",
+      "type": "Protocol",
+      "domain": "PROTOCOLS",
+      "description": "Media Player Remote Interfacing Specification on session D-Bus capturing track metadata and playback state.",
+      "file": "media_sync.py",
+      "lines": "22-55",
+      "properties": {
+        "bus": "org.mpris.MediaPlayer2.*",
+        "interface": "org.mpris.MediaPlayer2.Player",
+        "properties": [
+          "Metadata",
+          "PlaybackStatus",
+          "Position"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "hw:esp32_s3_soc",
+      "target": "hw:ws2812b_strip",
+      "relation": "DRIVES_PIN",
+      "description": "GPIO 1 output pin driving WS2812B data in line",
+      "port": "GPIO 1"
+    },
+    {
+      "source": "hw:esp32_s3_soc",
+      "target": "hw:oled_display",
+      "relation": "COMMUNICATES_VIA",
+      "description": "I2C master bus on SDA GPIO 8 & SCL GPIO 6",
+      "port": "I2C (8, 6)"
+    },
+    {
+      "source": "hw:hw040_encoder",
+      "target": "hw:esp32_s3_soc",
+      "relation": "SIGNALS_PIN",
+      "description": "CLK on GPIO 4, DT on GPIO 5, SW on GPIO 7",
+      "port": "GPIO (4, 5, 7)"
+    },
+    {
+      "source": "hw:usb_vbus_rail",
+      "target": "hw:esp32_s3_soc",
+      "relation": "POWERS",
+      "description": "Supplies 5V to ESP32-S3 internal 3.3V LDO regulator"
+    },
+    {
+      "source": "hw:usb_vbus_rail",
+      "target": "hw:ws2812b_strip",
+      "relation": "POWERS",
+      "description": "Direct 5V supply line for 59 WS2812B LEDs"
+    },
+    {
+      "source": "hw:usb_vbus_rail",
+      "target": "hw:oled_display",
+      "relation": "POWERS",
+      "description": "Provides 5V/3.3V power to OLED module"
+    },
+    {
+      "source": "fw:freertos_loop",
+      "target": "fw:websocket_server_81",
+      "relation": "POLLS",
+      "description": "Executes webSocket.loop() on every iteration"
+    },
+    {
+      "source": "fw:freertos_loop",
+      "target": "fw:webserver_80",
+      "relation": "POLLS",
+      "description": "Executes server.handleClient() for HTTP requests"
+    },
+    {
+      "source": "fw:freertos_loop",
+      "target": "fw:rotary_encoder_engine",
+      "relation": "DISPATCHES",
+      "description": "Calls handleRotaryEncoder() to apply delta & clicks"
+    },
+    {
+      "source": "fw:freertos_loop",
+      "target": "fw:effects_engine",
+      "relation": "TRIGGERS",
+      "description": "Calls updateLEDs() to step background procedural animations"
+    },
+    {
+      "source": "fw:freertos_loop",
+      "target": "fw:oled_hud_engine",
+      "relation": "TRIGGERS",
+      "description": "Calls updateOLED() with dynamic FPS throttling"
+    },
+    {
+      "source": "hw:hw040_encoder",
+      "target": "fw:rotary_encoder_engine",
+      "relation": "TRIGGERS_INTERRUPT",
+      "description": "Falling edge on GPIO 4 fires isrClk() ISR"
+    },
+    {
+      "source": "fw:rotary_encoder_engine",
+      "target": "fw:rmt_neopixel_driver",
+      "relation": "UPDATES_BRIGHTNESS",
+      "description": "Sets strip.setBrightness() and shows OSD toast"
+    },
+    {
+      "source": "fw:websocket_server_81",
+      "target": "fw:seg_i_stream_parser",
+      "relation": "PASSES_PAYLOAD",
+      "description": "Routes incoming WStype_TEXT JSON string to parseJsonState()"
+    },
+    {
+      "source": "fw:seg_i_stream_parser",
+      "target": "fw:rmt_neopixel_driver",
+      "relation": "TRANSMITS_FRAME",
+      "description": "Calls strip.setPixelColor() and strip.show() at max 60 FPS"
+    },
+    {
+      "source": "fw:seg_i_stream_parser",
+      "target": "fw:effects_engine",
+      "relation": "SUPPRESSES",
+      "description": "Flags isLiveStreaming = true to silence background effects"
+    },
+    {
+      "source": "fw:seg_i_stream_parser",
+      "target": "fw:oled_hud_engine",
+      "relation": "THROTTLES",
+      "description": "Drops OLED refresh to 400ms to eliminate I2C bus collision"
+    },
+    {
+      "source": "fw:rmt_neopixel_driver",
+      "target": "hw:ws2812b_strip",
+      "relation": "CONTROLS",
+      "description": "Generates 800kHz RMT pulses on GPIO 1 with GPIO_DRIVE_CAP_3"
+    },
+    {
+      "source": "fw:oled_hud_engine",
+      "target": "hw:oled_display",
+      "relation": "WRITES_BUFFER",
+      "description": "Transmits 1024-byte framebuffer via u8g2.sendBuffer()"
+    },
+    {
+      "source": "web:chaos_light_app",
+      "target": "web:wled_client",
+      "relation": "USES_CLIENT",
+      "description": "Main UI dispatches user actions and stream loops to WLEDClient"
+    },
+    {
+      "source": "web:wled_client",
+      "target": "fw:websocket_server_81",
+      "relation": "CONNECTS_WEBSOCKET",
+      "description": "Full-duplex WebSocket connection on ws://10.142.252.233:81/"
+    },
+    {
+      "source": "web:wled_client",
+      "target": "fw:webserver_80",
+      "relation": "FALLBACK_REST",
+      "description": "Queries /json/state, /json/info, and /json/eff via HTTP"
+    },
+    {
+      "source": "web:local_storage_store",
+      "target": "web:wled_client",
+      "relation": "CONFIGURES",
+      "description": "Supplies target IP (sanitizing 0.0.0.0 to 10.142.252.233)"
+    },
+    {
+      "source": "web:movie_sync_engine",
+      "target": "web:wled_client",
+      "relation": "STREAMS_AMBILIGHT",
+      "description": "Pushes 4-edge perimeter color packets at 30-60 FPS"
+    },
+    {
+      "source": "web:music_reactive_engine",
+      "target": "web:wled_client",
+      "relation": "STREAMS_AUDIO_EQ",
+      "description": "Pushes 60-LED spectrum audio array packets at 30 FPS"
+    },
+    {
+      "source": "web:division_controller",
+      "target": "web:movie_sync_engine",
+      "relation": "ALLOCATES_ZONES",
+      "description": "Supplies exact zone counts per edge based on selected ratio"
+    },
+    {
+      "source": "web:color_wheel_canvas",
+      "target": "web:wled_client",
+      "relation": "SETS_COLOR",
+      "description": "Sends { seg: { col: ..., fx: 0 } } to set solid color"
+    },
+    {
+      "source": "web:movie_sync_engine",
+      "target": "web:virtual_strip_mirror",
+      "relation": "MIRRORS_LOCALLY",
+      "description": "Renders ambilight colors to virtual canvas mirror"
+    },
+    {
+      "source": "web:music_reactive_engine",
+      "target": "web:virtual_strip_mirror",
+      "relation": "MIRRORS_LOCALLY",
+      "description": "Renders audio EQ colors to virtual canvas mirror"
+    },
+    {
+      "source": "comp:media_sync_daemon",
+      "target": "proto:mpris_dbus",
+      "relation": "QUERIES_BUS",
+      "description": "Monitors active Linux media player metadata"
+    },
+    {
+      "source": "comp:media_sync_daemon",
+      "target": "fw:webserver_80",
+      "relation": "UPLOADS_METADATA",
+      "description": "Sends /media telemetry & 48x48 dithered /art via HTTP"
+    },
+    {
+      "source": "comp:build_bundle_system",
+      "target": "web:chaos_light_app",
+      "relation": "INLINES",
+      "description": "Bundles index.html, style.css, and main.js into dist/index.htm"
+    },
+    {
+      "source": "comp:build_bundle_system",
+      "target": "fw:webserver_80",
+      "relation": "GENERATES_HEADER",
+      "description": "Compresses to chaos_html_gz.h served by WebServer on /"
+    },
+    {
+      "source": "comp:arduino_cli_toolchain",
+      "target": "hw:esp32_s3_soc",
+      "relation": "FLASHES_FIRMWARE",
+      "description": "Uploads compiled binary to /dev/ttyACM0 @ 921600 baud"
+    },
+    {
+      "source": "fw:webserver_80",
+      "target": "proto:wled_json_api",
+      "relation": "IMPLEMENTS",
+      "description": "Implements WLED REST schema v0.14.0"
+    },
+    {
+      "source": "fw:websocket_server_81",
+      "target": "proto:wled_ws_streaming",
+      "relation": "IMPLEMENTS",
+      "description": "Implements WLED seg.i WebSocket protocol"
+    },
+    {
+      "source": "fw:rmt_neopixel_driver",
+      "target": "proto:ws2812b_timing",
+      "relation": "GENERATES",
+      "description": "Generates 800kHz NRZ waveform with 400ns/800ns pulses"
+    },
+    {
+      "source": "fw:oled_hud_engine",
+      "target": "proto:i2c_bus_protocol",
+      "relation": "TRANSMITS_ON",
+      "description": "Sends I2C packets on GPIO 8 and GPIO 6 @ 400kHz"
+    }
+  ]
+}
+  </script>
+
+  <script>
+    // --- Application State ---
+    const DOMAIN_CONFIG = {
+      "HARDWARE": { label: "Hardware", color: "#ef4444", bg: "#450a0a" },
+      "FIRMWARE": { label: "Firmware", color: "#3b82f6", bg: "#172554" },
+      "WEB_STUDIO": { label: "Web Studio", color: "#10b981", bg: "#022c22" },
+      "COMPANION": { label: "Companion", color: "#8b5cf6", bg: "#2e1065" },
+      "PROTOCOLS": { label: "Protocols", color: "#f59e0b", bg: "#451a03" },
+      "STATE_AND_CONFIG": { label: "State & Config", color: "#06b6d4", bg: "#083344" }
+    };
+
+    let rawData = {};
+    try {
+      const rawText = document.getElementById("graphData").textContent.trim();
+      rawData = JSON.parse(rawText);
+    } catch (e) {
+      console.error("Failed to parse graphData:", e);
+    }
+
+    const nodes = (rawData.nodes || []).map(n => ({
+      ...n,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      radius: n.domain === "HARDWARE" ? 22 : 18,
+      visible: true
+    }));
+
+    const nodeMap = new Map();
+    nodes.forEach(n => nodeMap.set(n.id, n));
+
+    const edges = (rawData.edges || [])
+      .filter(e => nodeMap.has(e.source) && nodeMap.has(e.target))
+      .map(e => ({
+        ...e,
+        sourceNode: nodeMap.get(e.source),
+        targetNode: nodeMap.get(e.target)
+      }));
+
+    // Viewport Transform
+    let transform = { x: 0, y: 0, scale: 0.9 };
+    let isPanning = false;
+    let startPan = { x: 0, y: 0 };
+    let draggedNode = null;
+    let hoveredNode = null;
+    let selectedNode = null;
+    let activeDomain = "ALL";
+    let searchQuery = "";
+
+    // Canvas Setup
+    const container = document.getElementById("graph-container");
+    const canvas = document.getElementById("graphCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      const rect = container.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.scale(dpr, dpr);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // Initial Layout - Circular per domain
+    const domains = Object.keys(DOMAIN_CONFIG);
+    const domainAngle = (2 * Math.PI) / domains.length;
+    domains.forEach((dom, dIdx) => {
+      const domNodes = nodes.filter(n => n.domain === dom);
+      const centerAngle = dIdx * domainAngle;
+      const clusterDist = 340;
+      const cx = Math.cos(centerAngle) * clusterDist;
+      const cy = Math.sin(centerAngle) * clusterDist;
+
+      domNodes.forEach((n, i) => {
+        const subAngle = (2 * Math.PI * i) / (domNodes.length || 1);
+        const subDist = 90 + (i % 2) * 35;
+        n.x = cx + Math.cos(subAngle) * subDist;
+        n.y = cy + Math.sin(subAngle) * subDist;
+      });
+    });
+
+    // Reset transform to screen center
+    function centerView() {
+      const rect = container.getBoundingClientRect();
+      transform.x = rect.width / 2;
+      transform.y = rect.height / 2;
+      transform.scale = 0.9;
+    }
+    centerView();
+
+    // --- Physics Simulation (Verlet / Spring) ---
+    function stepSimulation() {
+      // Repulsion between nodes
+      const kRepel = 2400;
+      for (let i = 0; i < nodes.length; i++) {
+        const n1 = nodes[i];
+        if (!n1.visible) continue;
+        for (let j = i + 1; j < nodes.length; j++) {
+          const n2 = nodes[j];
+          if (!n2.visible) continue;
+          const dx = n2.x - n1.x;
+          const dy = n2.y - n1.y;
+          const distSq = dx * dx + dy * dy || 1;
+          const dist = Math.sqrt(distSq);
+          if (dist < 450) {
+            const force = kRepel / (distSq + 100);
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+            n1.vx -= fx;
+            n1.vy -= fy;
+            n2.vx += fx;
+            n2.vy += fy;
+          }
+        }
+      }
+
+      // Spring attraction along edges
+      const kSpring = 0.04;
+      const targetLen = 140;
+      edges.forEach(e => {
+        if (!e.sourceNode.visible || !e.targetNode.visible) return;
+        const dx = e.targetNode.x - e.sourceNode.x;
+        const dy = e.targetNode.y - e.sourceNode.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const force = (dist - targetLen) * kSpring;
+        const fx = (dx / dist) * force;
+        const fy = (dy / dist) * force;
+        e.sourceNode.vx += fx;
+        e.sourceNode.vy += fy;
+        e.targetNode.vx -= fx;
+        e.targetNode.vy -= fy;
+      });
+
+      // Gravity towards domain clusters
+      domains.forEach((dom, dIdx) => {
+        const centerAngle = dIdx * domainAngle;
+        const cx = Math.cos(centerAngle) * 320;
+        const cy = Math.sin(centerAngle) * 320;
+        nodes.filter(n => n.domain === dom && n.visible).forEach(n => {
+          n.vx += (cx - n.x) * 0.005;
+          n.vy += (cy - n.y) * 0.005;
+        });
+      });
+
+      // Damping & Position Update
+      const damping = 0.82;
+      nodes.forEach(n => {
+        if (n === draggedNode) {
+          n.vx = 0;
+          n.vy = 0;
+          return;
+        }
+        n.vx *= damping;
+        n.vy *= damping;
+        n.x += n.vx;
+        n.y += n.vy;
+      });
+    }
+
+    // --- Drawing Loop ---
+    function draw() {
+      stepSimulation();
+
+      const rect = container.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      ctx.save();
+      ctx.translate(transform.x, transform.y);
+      ctx.scale(transform.scale, transform.scale);
+
+      // Subtle Background Grid
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
+      ctx.lineWidth = 1;
+      const gridSize = 80;
+      const viewLeft = -transform.x / transform.scale - 100;
+      const viewRight = (rect.width - transform.x) / transform.scale + 100;
+      const viewTop = -transform.y / transform.scale - 100;
+      const viewBottom = (rect.height - transform.y) / transform.scale + 100;
+
+      ctx.beginPath();
+      for (let gx = Math.floor(viewLeft / gridSize) * gridSize; gx <= viewRight; gx += gridSize) {
+        ctx.moveTo(gx, viewTop);
+        ctx.lineTo(gx, viewBottom);
+      }
+      for (let gy = Math.floor(viewTop / gridSize) * gridSize; gy <= viewBottom; gy += gridSize) {
+        ctx.moveTo(viewLeft, gy);
+        ctx.lineTo(viewRight, gy);
+      }
+      ctx.stroke();
+
+      // Determine active highlight set
+      let activeNodeSet = null;
+      let activeEdgeSet = null;
+      const focus = hoveredNode || selectedNode;
+      if (focus) {
+        activeNodeSet = new Set([focus.id]);
+        activeEdgeSet = new Set();
+        edges.forEach(e => {
+          if (e.source === focus.id || e.target === focus.id) {
+            activeEdgeSet.add(e);
+            activeNodeSet.add(e.source);
+            activeNodeSet.add(e.target);
+          }
+        });
+      }
+
+      // Draw Edges
+      edges.forEach(e => {
+        if (!e.sourceNode.visible || !e.targetNode.visible) return;
+        const isHighlighted = activeEdgeSet && activeEdgeSet.has(e);
+        const isDimmed = activeEdgeSet && !isHighlighted;
+
+        const s = e.sourceNode;
+        const t = e.targetNode;
+        const dx = t.x - s.x;
+        const dy = t.y - s.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist === 0) return;
+
+        const ux = dx / dist;
+        const uy = dy / dist;
+
+        const startX = s.x + ux * s.radius;
+        const startY = s.y + uy * s.radius;
+        const endX = t.x - ux * (t.radius + 6);
+        const endY = t.y - uy * (t.radius + 6);
+
+        // Edge line
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(endX, endY);
+        ctx.strokeStyle = isHighlighted ? "#fbbf24" : (isDimmed ? "rgba(75, 85, 99, 0.2)" : "rgba(100, 116, 139, 0.45)");
+        ctx.lineWidth = isHighlighted ? 2.5 : 1.2;
+        ctx.stroke();
+
+        // Arrow head
+        const arrowLen = 7;
+        const arrowAngle = Math.atan2(dy, dx);
+        ctx.beginPath();
+        ctx.moveTo(endX, endY);
+        ctx.lineTo(endX - arrowLen * Math.cos(arrowAngle - Math.PI / 6), endY - arrowLen * Math.sin(arrowAngle - Math.PI / 6));
+        ctx.lineTo(endX - arrowLen * Math.cos(arrowAngle + Math.PI / 6), endY - arrowLen * Math.sin(arrowAngle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fillStyle = isHighlighted ? "#fbbf24" : (isDimmed ? "rgba(75, 85, 99, 0.25)" : "rgba(100, 116, 139, 0.6)");
+        ctx.fill();
+
+        // Edge label (on highlight)
+        if (isHighlighted || (transform.scale > 1.3 && !isDimmed)) {
+          const midX = (startX + endX) / 2;
+          const midY = (startY + endY) / 2;
+          ctx.font = "9px ui-monospace, monospace";
+          ctx.fillStyle = isHighlighted ? "#fef3c7" : "#94a3b8";
+          ctx.textAlign = "center";
+          ctx.fillText(e.relation + (e.port ? ` [${e.port}]` : ""), midX, midY - 4);
+        }
+      });
+
+      // Draw Nodes
+      nodes.forEach(n => {
+        if (!n.visible) return;
+        const isFocus = n === focus;
+        const isNeighbor = activeNodeSet && activeNodeSet.has(n.id);
+        const isDimmed = activeNodeSet && !isNeighbor;
+        const color = DOMAIN_CONFIG[n.domain]?.color || "#94a3b8";
+
+        // Outer Glow / Selection Halo
+        if (isFocus || isNeighbor) {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius + 8, 0, Math.PI * 2);
+          ctx.fillStyle = isFocus ? "rgba(59, 130, 246, 0.35)" : "rgba(245, 158, 11, 0.25)";
+          ctx.fill();
+        }
+
+        // Node Circle
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+        ctx.fillStyle = isDimmed ? "#1f2937" : (DOMAIN_CONFIG[n.domain]?.bg || "#1e293b");
+        ctx.fill();
+        ctx.strokeStyle = isDimmed ? "#374151" : color;
+        ctx.lineWidth = isFocus ? 3 : (isNeighbor ? 2.5 : 1.8);
+        ctx.stroke();
+
+        // Node Label
+        ctx.font = isFocus ? "bold 12px sans-serif" : "11px sans-serif";
+        ctx.fillStyle = isDimmed ? "#4b5563" : "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        // Truncate or short label inside or below
+        const label = n.label || n.id;
+        ctx.fillText(label, n.x, n.y + n.radius + 14);
+
+        // Inner domain badge dot
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = isDimmed ? "#4b5563" : color;
+        ctx.fill();
+      });
+
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+
+    // --- Interaction & Event Handlers ---
+    function screenToWorld(sx, sy) {
+      return {
+        x: (sx - transform.x) / transform.scale,
+        y: (sy - transform.y) / transform.scale
+      };
+    }
+
+    function getNodeAt(sx, sy) {
+      const pos = screenToWorld(sx, sy);
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        if (!n.visible) continue;
+        const dx = n.x - pos.x;
+        const dy = n.y - pos.y;
+        if (dx * dx + dy * dy <= (n.radius + 6) * (n.radius + 6)) {
+          return n;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener("mousedown", e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const hit = getNodeAt(sx, sy);
+
+      if (hit) {
+        draggedNode = hit;
+      } else {
+        isPanning = true;
+        startPan = { x: sx - transform.x, y: sy - transform.y };
+      }
+    });
+
+    window.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+
+      if (draggedNode) {
+        const worldPos = screenToWorld(sx, sy);
+        draggedNode.x = worldPos.x;
+        draggedNode.y = worldPos.y;
+      } else if (isPanning) {
+        transform.x = sx - startPan.x;
+        transform.y = sy - startPan.y;
+      } else {
+        hoveredNode = getNodeAt(sx, sy);
+      }
+    });
+
+    window.addEventListener("mouseup", e => {
+      if (draggedNode) {
+        draggedNode = null;
+      }
+      if (isPanning) {
+        isPanning = false;
+      }
+    });
+
+    canvas.addEventListener("click", e => {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const hit = getNodeAt(sx, sy);
+      selectNode(hit);
+    });
+
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.88;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      const newScale = Math.min(Math.max(transform.scale * zoomFactor, 0.25), 4.0);
+      transform.x = mx - (mx - transform.x) * (newScale / transform.scale);
+      transform.y = my - (my - transform.y) * (newScale / transform.scale);
+      transform.scale = newScale;
+    }, { passive: false });
+
+    // --- Sidebar Details Panel ---
+    function selectNode(node) {
+      selectedNode = node;
+      const emptyNotice = document.getElementById("emptyNotice");
+      const detailPanel = document.getElementById("detailPanel");
+
+      if (!node) {
+        emptyNotice.style.display = "flex";
+        detailPanel.style.display = "none";
+        return;
+      }
+
+      emptyNotice.style.display = "none";
+      detailPanel.style.display = "flex";
+
+      const domCfg = DOMAIN_CONFIG[node.domain] || { label: node.domain, color: "#94a3b8" };
+      const dBadge = document.getElementById("dBadge");
+      dBadge.textContent = domCfg.label;
+      dBadge.style.background = domCfg.color;
+
+      document.getElementById("tBadge").textContent = node.type || "Component";
+      document.getElementById("dTitle").textContent = node.label || node.id;
+      document.getElementById("dId").textContent = node.id;
+      document.getElementById("dDesc").textContent = node.description || "No description provided.";
+
+      // File
+      const fileSec = document.getElementById("fileSection");
+      if (node.file) {
+        fileSec.style.display = "block";
+        document.getElementById("dFile").innerHTML = `📄 ${node.file} ${node.lines ? `(Lines ${node.lines})` : ""}`;
+      } else {
+        fileSec.style.display = "none";
+      }
+
+      // Properties Table
+      const propsSec = document.getElementById("propsSection");
+      const tbody = document.querySelector("#dPropsTable tbody");
+      tbody.innerHTML = "";
+      if (node.properties && Object.keys(node.properties).length > 0) {
+        propsSec.style.display = "block";
+        Object.entries(node.properties).forEach(([k, v]) => {
+          const tr = document.createElement("tr");
+          const valStr = typeof v === "object" ? JSON.stringify(v) : String(v);
+          tr.innerHTML = `<td class="key">${k}</td><td class="val">${valStr}</td>`;
+          tbody.appendChild(tr);
+        });
+      } else {
+        propsSec.style.display = "none";
+      }
+
+      // Outgoing
+      const outEdges = edges.filter(e => e.source === node.id);
+      document.getElementById("dOutCount").textContent = outEdges.length;
+      const outList = document.getElementById("dOutList");
+      outList.innerHTML = "";
+      outEdges.forEach(e => {
+        const item = document.createElement("div");
+        item.className = "rel-item";
+        item.innerHTML = `
+          <div class="rel-meta">
+            <span class="rel-name">── ${e.relation} ──></span>
+            ${e.port ? `<span class="rel-port">${e.port}</span>` : ""}
+          </div>
+          <div>Target: <span class="rel-target" data-id="${e.target}">${e.targetNode ? e.targetNode.label : e.target}</span></div>
+          ${e.description ? `<div style="font-size: 11px; color: #94a3b8;">${e.description}</div>` : ""}
+        `;
+        outList.appendChild(item);
+      });
+
+      // Incoming
+      const inEdges = edges.filter(e => e.target === node.id);
+      document.getElementById("dInCount").textContent = inEdges.length;
+      const inList = document.getElementById("dInList");
+      inList.innerHTML = "";
+      inEdges.forEach(e => {
+        const item = document.createElement("div");
+        item.className = "rel-item";
+        item.innerHTML = `
+          <div class="rel-meta">
+            <span class="rel-name"><── ${e.relation} ──</span>
+            ${e.port ? `<span class="rel-port">${e.port}</span>` : ""}
+          </div>
+          <div>Source: <span class="rel-target" data-id="${e.source}">${e.sourceNode ? e.sourceNode.label : e.source}</span></div>
+          ${e.description ? `<div style="font-size: 11px; color: #94a3b8;">${e.description}</div>` : ""}
+        `;
+        inList.appendChild(item);
+      });
+
+      // Target links click handler
+      detailPanel.querySelectorAll(".rel-target").forEach(el => {
+        el.addEventListener("click", () => {
+          const targetId = el.getAttribute("data-id");
+          const targetNode = nodeMap.get(targetId);
+          if (targetNode) {
+            selectNode(targetNode);
+            focusOnNode(targetNode);
+          }
+        });
+      });
+    }
+
+    function focusOnNode(n) {
+      const rect = container.getBoundingClientRect();
+      transform.x = rect.width / 2 - n.x * transform.scale;
+      transform.y = rect.height / 2 - n.y * transform.scale;
+    }
+
+    // --- Toolbar & Filters ---
+    const toolbar = document.getElementById("domainToolbar");
+    
+    // "All" Pill
+    const allPill = document.createElement("div");
+    allPill.className = "pill active";
+    allPill.innerHTML = `<span>All</span> <span style="opacity:0.6; font-size:10px;">(${nodes.length})</span>`;
+    allPill.addEventListener("click", () => setDomainFilter("ALL"));
+    toolbar.appendChild(allPill);
+
+    // Domain Pills
+    domains.forEach(d => {
+      const count = nodes.filter(n => n.domain === d).length;
+      const pill = document.createElement("div");
+      pill.className = "pill";
+      pill.dataset.domain = d;
+      pill.innerHTML = `
+        <span class="dot" style="background:${DOMAIN_CONFIG[d].color}"></span>
+        <span>${DOMAIN_CONFIG[d].label}</span>
+        <span style="opacity:0.6; font-size:10px;">(${count})</span>
+      `;
+      pill.addEventListener("click", () => setDomainFilter(d));
+      toolbar.appendChild(pill);
+    });
+
+    function setDomainFilter(dom) {
+      activeDomain = dom;
+      document.querySelectorAll(".domain-toolbar .pill").forEach(p => {
+        if (dom === "ALL" && !p.dataset.domain) p.classList.add("active");
+        else if (p.dataset.domain === dom) p.classList.add("active");
+        else p.classList.remove("active");
+      });
+      applyFilters();
+    }
+
+    // Search Input
+    const searchInput = document.getElementById("searchInput");
+    searchInput.addEventListener("input", e => {
+      searchQuery = e.target.value.toLowerCase().trim();
+      applyFilters();
+    });
+
+    function applyFilters() {
+      nodes.forEach(n => {
+        const matchesDomain = activeDomain === "ALL" || n.domain === activeDomain;
+        const matchesSearch = !searchQuery ||
+          n.id.toLowerCase().includes(searchQuery) ||
+          (n.label && n.label.toLowerCase().includes(searchQuery)) ||
+          (n.description && n.description.toLowerCase().includes(searchQuery)) ||
+          (n.file && n.file.toLowerCase().includes(searchQuery));
+        n.visible = matchesDomain && matchesSearch;
+      });
+    }
+
+    // Button Controls
+    document.getElementById("btnReset").addEventListener("click", () => {
+      centerView();
+      setDomainFilter("ALL");
+      searchInput.value = "";
+      searchQuery = "";
+      applyFilters();
+      selectNode(null);
+    });
+
+    document.getElementById("btnFit").addEventListener("click", () => {
+      const visNodes = nodes.filter(n => n.visible);
+      if (visNodes.length === 0) return;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      visNodes.forEach(n => {
+        if (n.x < minX) minX = n.x;
+        if (n.x > maxX) maxX = n.x;
+        if (n.y < minY) minY = n.y;
+        if (n.y > maxY) maxY = n.y;
+      });
+
+      const rect = container.getBoundingClientRect();
+      const pad = 120;
+      const w = maxX - minX + pad * 2;
+      const h = maxY - minY + pad * 2;
+      const scaleX = rect.width / w;
+      const scaleY = rect.height / h;
+      transform.scale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.3), 1.5);
+      transform.x = rect.width / 2 - ((minX + maxX) / 2) * transform.scale;
+      transform.y = rect.height / 2 - ((minY + maxY) / 2) * transform.scale;
+    });
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => {
+      const rect = container.getBoundingClientRect();
+      const mx = rect.width / 2;
+      const my = rect.height / 2;
+      const newScale = Math.min(transform.scale * 1.25, 4.0);
+      transform.x = mx - (mx - transform.x) * (newScale / transform.scale);
+      transform.y = my - (my - transform.y) * (newScale / transform.scale);
+      transform.scale = newScale;
+    });
+
+    document.getElementById("btnZoomOut").addEventListener("click", () => {
+      const rect = container.getBoundingClientRect();
+      const mx = rect.width / 2;
+      const my = rect.height / 2;
+      const newScale = Math.max(transform.scale / 1.25, 0.25);
+      transform.x = mx - (mx - transform.x) * (newScale / transform.scale);
+      transform.y = my - (my - transform.y) * (newScale / transform.scale);
+      transform.scale = newScale;
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "esp32_s3_knowledge_graph.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    });
+
+    // Start Animation Loop
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

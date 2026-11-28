@@ -19,20 +19,18 @@ static bool           _connected = false;
 namespace NetworkManager {
 
 static void registerWebRoutes() {
-    // 1. Root & index.html: Instant, single-flight response stream from PROGMEM (gzipped)
+    // 1. Root & index.html: Flash PROGMEM gzip response
     _server.on("/", HTTP_GET, [](AsyncWebServerRequest* req) {
-        AsyncResponseStream* res = req->beginResponseStream("text/html", INDEX_HTML_GZ_LEN + 64);
+        AsyncWebServerResponse* res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_len);
         res->addHeader("Content-Encoding", "gzip");
         res->addHeader("Access-Control-Allow-Origin", "*");
-        res->write(INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
         req->send(res);
     });
 
     _server.on("/index.html", HTTP_GET, [](AsyncWebServerRequest* req) {
-        AsyncResponseStream* res = req->beginResponseStream("text/html", INDEX_HTML_GZ_LEN + 64);
+        AsyncWebServerResponse* res = req->beginResponse_P(200, "text/html", INDEX_HTML_GZ, INDEX_HTML_GZ_len);
         res->addHeader("Content-Encoding", "gzip");
         res->addHeader("Access-Control-Allow-Origin", "*");
-        res->write(INDEX_HTML_GZ, INDEX_HTML_GZ_LEN);
         req->send(res);
     });
 
@@ -86,6 +84,7 @@ static void registerWebRoutes() {
             doc["brightness"]    = g_cfg.brightness;
             doc["pomWork"]       = g_cfg.pomWorkMin;
             doc["pomBreak"]      = g_cfg.pomBreakMin;
+            doc["appMask"]       = g_cfg.appVisibleMask;
 
             JsonArray tArr = doc["tasks"].to<JsonArray>();
             for (uint8_t i = 0; i < g_cfg.taskCount; i++) {
@@ -137,6 +136,7 @@ static void registerWebRoutes() {
             }
             if (doc["pomWork"].is<uint16_t>()) g_cfg.pomWorkMin = doc["pomWork"];
             if (doc["pomBreak"].is<uint16_t>()) g_cfg.pomBreakMin = doc["pomBreak"];
+            if (doc["appMask"].is<uint16_t>()) g_cfg.appVisibleMask = doc["appMask"];
 
             if (doc["tasks"].is<JsonArray>()) {
                 g_cfg.taskCount = 0;
@@ -168,6 +168,92 @@ static void registerWebRoutes() {
         req->send(res);
     };
     _server.on("/api/config", HTTP_POST, [](AsyncWebServerRequest* req){}, nullptr, onConfigBody);
+
+    // REST: POST /api/control
+    auto onControlBody = [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t index, size_t total) {
+        JsonDocument doc;
+        DeserializationError err = deserializeJson(doc, data, len);
+        if (!err) {
+            const char* act = doc["action"] | "";
+            if (strcmp(act, "theme") == 0 && doc["val"].is<uint8_t>()) {
+                g_cfg.theme = (ThemeId)(uint8_t)doc["val"];
+                g_activeTheme = g_cfg.theme;
+                StorageManager::saveConfig(g_cfg);
+            } else if (strcmp(act, "brightness") == 0 && doc["val"].is<uint8_t>()) {
+                g_cfg.brightness = doc["val"];
+                DisplayManager::setBrightness(g_cfg.brightness);
+                StorageManager::saveConfig(g_cfg);
+            } else if (strcmp(act, "oledMode") == 0 && doc["val"].is<uint8_t>()) {
+                g_cfg.oledMode = (OledMode)(uint8_t)doc["val"];
+                DisplayManager::requestOledUpdate();
+                StorageManager::saveConfig(g_cfg);
+            } else if (strcmp(act, "iconStyle") == 0 && doc["val"].is<uint8_t>()) {
+                g_cfg.iconStyle = (IconStyle)(uint8_t)doc["val"];
+                StorageManager::saveConfig(g_cfg);
+            } else if (strcmp(act, "media") == 0) {
+                const char* cmd = doc["cmd"] | "";
+                if (strcmp(cmd, "play") == 0) BleMedia::playPause();
+                else if (strcmp(cmd, "next") == 0) BleMedia::nextTrack();
+                else if (strcmp(cmd, "prev") == 0) BleMedia::prevTrack();
+                else if (strcmp(cmd, "volUp") == 0) BleMedia::volumeUp();
+                else if (strcmp(cmd, "volDown") == 0) BleMedia::volumeDown();
+                else if (strcmp(cmd, "mute") == 0) BleMedia::mute();
+            } else if (strcmp(act, "reboot") == 0) {
+                AsyncWebServerResponse *res = req->beginResponse(200, "application/json", "{\"status\":\"rebooting\"}");
+                res->addHeader("Access-Control-Allow-Origin", "*");
+                req->send(res);
+                delay(500);
+                ESP.restart();
+                return;
+            }
+        }
+        AsyncWebServerResponse *res = req->beginResponse(200, "application/json", "{\"status\":\"ok\"}");
+        res->addHeader("Access-Control-Allow-Origin", "*");
+        req->send(res);
+    };
+    _server.on("/api/control", HTTP_POST, [](AsyncWebServerRequest* req){}, nullptr, onControlBody);
+
+    // REST: GET /api/quotes
+    _server.on("/api/quotes", HTTP_GET, [](AsyncWebServerRequest* req) {
+        if (!SPIFFS.exists("/quotes.json")) {
+            req->send(200, "text/plain", "Focus on\nprogress,\nnot perfection.\n\nDone is better\nthan perfect.");
+            return;
+        }
+        File f = SPIFFS.open("/quotes.json", "r");
+        req->send(f, "text/plain", f.size());
+    });
+
+    // REST: POST /api/quotes
+    auto onQuotesBody = [](AsyncWebServerRequest* req, uint8_t* data, size_t len, size_t index, size_t total) {
+        if (index == 0) {
+            req->_tempFile = SPIFFS.open("/quotes.json", "w");
+        }
+        if (req->_tempFile) {
+            req->_tempFile.write(data, len);
+        }
+        if (index + len == total) {
+            if (req->_tempFile) req->_tempFile.close();
+            req->send(200, "text/plain", "OK");
+        }
+    };
+    _server.on("/api/quotes", HTTP_POST, [](AsyncWebServerRequest* req){}, nullptr, onQuotesBody);
+
+    // REST: POST /api/upload
+    _server.on("/api/upload", HTTP_POST, [](AsyncWebServerRequest* req){
+        req->send(200, "text/plain", "Upload OK");
+    }, [](AsyncWebServerRequest* req, const String& filename, size_t index, uint8_t* data, size_t len, bool final) {
+        if (!index) {
+            String path = "/" + filename;
+            if(!path.startsWith("/note")) path = "/note.txt"; // enforce name
+            req->_tempFile = SPIFFS.open(path, "w");
+        }
+        if (req->_tempFile) {
+            req->_tempFile.write(data, len);
+        }
+        if (final) {
+            if (req->_tempFile) req->_tempFile.close();
+        }
+    });
 
     // REST: GET /api/sensors
     _server.on("/api/sensors", HTTP_GET, [](AsyncWebServerRequest* req) {

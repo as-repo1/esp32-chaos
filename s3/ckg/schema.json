@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CodeKnowledgeGraphSchema",
+  "description": "Ontological schema for the ESP32-S3 Smart Cinema & Ambient Studio Code Knowledge Graph (CKG)",
+  "type": "object",
+  "required": ["metadata", "domains", "node_types", "edge_types", "nodes", "edges"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": ["project", "version", "generated_at", "total_nodes", "total_edges"],
+      "properties": {
+        "project": { "type": "string" },
+        "version": { "type": "string" },
+        "generated_at": { "type": "string" },
+        "total_nodes": { "type": "integer" },
+        "total_edges": { "type": "integer" }
+      }
+    },
+    "domains": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "node_types": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "domain": { "type": "string" },
+          "description": { "type": "string" },
+          "color": { "type": "string" }
+        }
+      }
+    },
+    "edge_types": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "description": { "type": "string" },
+          "color": { "type": "string" }
+        }
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "type", "domain", "description"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "type": { "type": "string" },
+          "domain": { "type": "string" },
+          "description": { "type": "string" },
+          "file": { "type": "string" },
+          "lines": { "type": "string" },
+          "properties": { "type": "object" }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "relation", "description"],
+        "properties": {
+          "source": { "type": "string" },
+          "target": { "type": "string" },
+          "relation": { "type": "string" },
+          "description": { "type": "string" },
+          "weight": { "type": "number" },
+          "port": { "type": "string" }
+        }
+      }
+    }
+  }
+}
