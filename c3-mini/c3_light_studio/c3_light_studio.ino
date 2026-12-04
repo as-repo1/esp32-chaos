@@ -663,7 +663,13 @@ void checkClockAutomations() {
 // NVS PERSISTENCE
 // ====================================================================
 bool isTouchPinConflict(int8_t p) {
-  return (p < 0 || p > 21 || p == OLED_SDA_PIN || p == OLED_SCL_PIN || p == BAT_ADC_PIN || p == ledPin || p == inputBtnPin || p == 8);
+  if (p < 0 || p > MAX_GPIO_PIN) return true;
+  if (p == OLED_SDA_PIN || p == OLED_SCL_PIN || p == BAT_ADC_PIN || p == ledPin || p == inputBtnPin || (BTN2_PIN >= 0 && p == BTN2_PIN)) return true;
+#ifdef CONFIG_IDF_TARGET_ESP32C3
+  return (p == 8);
+#else
+  return ((p >= 6 && p <= 11) || p >= 34); // SPI flash & input-only pins without internal pulldown
+#endif
 }
 
 void loadSettings() {
@@ -680,7 +686,7 @@ void loadSettings() {
     zonesOn      = prefs.getBool("zn", false);
     paintOn      = prefs.getBool("pt", false);
     ledCount     = constrain(prefs.getUShort("cnt", DEFAULT_LED_COUNT), 1, MAX_LEDS);
-    ledPin       = constrain(prefs.getChar("pin", DEFAULT_LED_PIN), 0, 21);
+    ledPin       = constrain(prefs.getChar("pin", DEFAULT_LED_PIN), 0, MAX_GPIO_PIN);
     colorOrder   = prefs.getString("ord", "RGB");
     maxMa        = prefs.getUShort("ma", DEFAULT_MAX_MA);
     proxEn         = prefs.getBool("proxEn", false);
@@ -703,9 +709,9 @@ void loadSettings() {
     oledSaverSec   = constrain(prefs.getUShort("osvr", 0), 0, 3600);
     oledSaverKind  = constrain(prefs.getUChar("osvrk", 0), 0, 3);
     inputMode      = constrain(prefs.getUChar("inmode", 0), 0, 2);
-    inputBtnPin    = constrain(prefs.getChar("btnpin", JOY_SW_PIN), 0, 21);
+    inputBtnPin    = constrain(prefs.getChar("btnpin", JOY_SW_PIN), 0, MAX_GPIO_PIN);
     touchEn        = prefs.getBool("ten", true);
-    touchPin       = constrain(prefs.getChar("tpin", DEFAULT_TOUCH_PIN), 0, 21);
+    touchPin       = constrain(prefs.getChar("tpin", DEFAULT_TOUCH_PIN), 0, MAX_GPIO_PIN);
     if (isTouchPinConflict(touchPin)) {
       touchPin = DEFAULT_TOUCH_PIN;
       nvsDirty = true; lastChangeMs = millis();
@@ -1023,7 +1029,7 @@ void handleCfg() {
     if (nc != ledCount) { ledCount = nc; reinit = true; }
   }
   if (server.hasArg("pin")) {
-    int8_t np = constrain(server.arg("pin").toInt(), 0, 21);
+    int8_t np = constrain(server.arg("pin").toInt(), 0, MAX_GPIO_PIN);
     if (np != ledPin) { ledPin = np; reinit = true; }
   }
   if (server.hasArg("order")) {
@@ -1045,14 +1051,14 @@ void handleCfg() {
     if (nm != inputMode) { inputMode = nm; reinitIn = true; }
   }
   if (server.hasArg("btnPin")) {
-    int8_t np = constrain(server.arg("btnPin").toInt(), 0, 21);
+    int8_t np = constrain(server.arg("btnPin").toInt(), 0, MAX_GPIO_PIN);
     if (np != inputBtnPin) { inputBtnPin = np; reinitIn = true; }
   }
   if (reinitIn) setupJoystick();
   bool reinitTouch = false;
   if (server.hasArg("tEn"))  { touchEn = (server.arg("tEn") == "1" || server.arg("tEn") == "true"); reinitTouch = true; }
   if (server.hasArg("tPin")) {
-    int8_t nt = constrain(server.arg("tPin").toInt(), 0, 21);
+    int8_t nt = constrain(server.arg("tPin").toInt(), 0, MAX_GPIO_PIN);
     if (!isTouchPinConflict(nt) && nt != touchPin) {
       touchPin = nt; reinitTouch = true;
     }
@@ -1132,7 +1138,9 @@ void tryNextWifi() {
     targetSsid = DEFAULT_SSIDS[defIdx]; targetPass = DEFAULT_PASSWORDS[defIdx];
   }
   Serial.printf("[WiFi] Probing %s...\n", targetSsid);
+#ifdef CONFIG_IDF_TARGET_ESP32C3
   WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
   WiFi.begin(targetSsid, targetPass);
   lastWifiProbeMs = millis();
 }
@@ -1151,7 +1159,9 @@ void setup() {
 
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
+#ifdef CONFIG_IDF_TARGET_ESP32C3
   WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
   WiFi.setHostname(MDNS_HOST);
 
   tryNextWifi();
@@ -1163,7 +1173,9 @@ void setup() {
     Serial.printf("[WiFi] Connected to %s -> http://%s/\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
   } else {
     WiFi.mode(WIFI_AP_STA);
+#ifdef CONFIG_IDF_TARGET_ESP32C3
     WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#endif
     WiFi.softAP(AP_SSID, AP_PASS, 1, 0, 4);
     Serial.printf("[WiFi] Fallback SoftAP ready at http://%s/\n", WiFi.softAPIP().toString().c_str());
   }
@@ -1343,7 +1355,12 @@ void setupJoystick() {
     Serial.println("[INPUT] Disabled");
     return;
   }
+  if (BTN2_PIN >= 0 && inputBtnPin == BTN2_PIN) inputBtnPin = JOY_SW_PIN;
   pinMode(inputBtnPin, INPUT_PULLUP);
+  if (BTN2_PIN >= 0) {
+    pinMode(BTN2_PIN, INPUT_PULLUP);
+    Serial.printf("[BTN] Dual Push Buttons ready on GPIO %d & GPIO %d\n", inputBtnPin, BTN2_PIN);
+  }
   if (inputMode == 0) {
     analogReadResolution(12);
     bool okX = probeJoystickAxis(JOY_X_PIN, joyCenterX);
@@ -1351,12 +1368,12 @@ void setupJoystick() {
     joyConnected = okX && okY;
     if (joyConnected) {
       Serial.printf("[JOY] HW-504 ready (X=%d Y=%d SW=%d center=%d,%d)\n", JOY_X_PIN, JOY_Y_PIN, inputBtnPin, joyCenterX, joyCenterY);
-    } else {
+    } else if (BTN2_PIN < 0) {
       Serial.printf("[JOY] Not detected (SW button still active on GPIO %d)\n", inputBtnPin);
     }
   } else {
     joyConnected = false;
-    Serial.printf("[BTN] Single Push Button ready on GPIO %d\n", inputBtnPin);
+    if (BTN2_PIN < 0) Serial.printf("[BTN] Single Push Button ready on GPIO %d\n", inputBtnPin);
   }
 }
 
@@ -1779,6 +1796,56 @@ void handleJoystick() {
       joyPresetCursor = (joyPresetCursor + 1) % NUM_PRESETS;
       dirtyRender = true; markDirty(); notifyBleState();
       showOledToast(tbuf);
+    }
+  }
+
+  // Secondary Push Button (ESP32-WROOM D5 / BTN2_PIN >= 0, active LOW to GND)
+  // 1x = Next OLED Page (or Prev Setting on Page 6) | 2x = Next Sub-Style / Pet | Hold = Pet Mochi
+  if (BTN2_PIN >= 0) {
+    static bool b2LastRaw = false, b2State = false, b2LongFired = false;
+    static unsigned long b2DebMs = 0, b2PressMs = 0, b2RelMs = 0;
+    static uint8_t b2Taps = 0;
+
+    bool raw2 = (digitalRead(BTN2_PIN) == LOW);
+    if (raw2 != b2LastRaw) { b2LastRaw = raw2; b2DebMs = now; }
+    if ((now - b2DebMs) > 35 && raw2 != b2State) {
+      b2State = raw2;
+      if (b2State) {
+        oledLastActivityMs = now;
+        if (oledSaverActive) { oledSaverActive = false; oledForceFullFlush = true; }
+        oledDirty = true;
+        b2PressMs = now;
+        b2LongFired = false;
+      } else if (b2LongFired) {
+        if (oledPetUntil > now + 800UL) oledPetUntil = now + 800UL;
+        b2Taps = 0;
+      } else {
+        b2Taps++;
+        b2RelMs = now;
+        if (b2Taps >= 2) {
+          b2Taps = 0;
+          if (oledPage >= 1 && oledPage <= 3) cycleOledSubStyle(1);
+          else triggerMochiPet(950, true);
+        }
+      }
+    }
+    if (b2State) {
+      if (!b2LongFired && (now - b2PressMs >= 450)) {
+        b2LongFired = true;
+        b2Taps = 0;
+        triggerMochiPet(850, true);
+      } else if (b2LongFired) {
+        triggerMochiPet(800, true);
+      }
+    }
+    if (b2Taps == 1 && !b2State && (now - b2RelMs >= 290)) {
+      b2Taps = 0;
+      if (oledPage == 6) {
+        stepSettingItem(-1);
+      } else {
+        stepOledPage(1);
+        showOledToast(pgN[oledPage]);
+      }
     }
   }
 
