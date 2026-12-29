@@ -1,0 +1,9 @@
+{
+  "name": "chaos_oled_studio",
+  "build": { "libArchive": false },
+  "dependencies": {
+    "U8g2": "~2.34.4",
+    "ricmoo/QRCode": "^0.0.1",
+    "Wire": ""
+  }
+}

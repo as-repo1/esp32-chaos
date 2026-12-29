@@ -55,6 +55,28 @@
   .sc { padding: 10px 6px; font-size: 12px; font-weight: 500; text-align: center; }
   .sc.active { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 700; }
   .note { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.45; }
+  .inp {
+    width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--card2); color: var(--text); font: inherit; font-size: 13px;
+  }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm { padding: 9px 12px; font-size: 12px; font-weight: 600; flex: 1; }
+  .btn-accent { background: var(--accent); color: #111; border-color: var(--accent); }
+  .oled-sim {
+    display: flex; align-items: stretch; gap: 10px; padding: 8px; border-radius: 12px;
+    background: #020408; border: 1px solid #263145; font-family: ui-monospace, monospace;
+  }
+  #artCanvas {
+    width: 84px; height: 84px; border: 1px solid #334155; image-rendering: pixelated;
+    background: #000; flex-shrink: 0; border-radius: 4px;
+  }
+  .sim-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; color: #e2e8f0; }
+  .sim-t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sim-a { color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sim-bar { height: 4px; background: #1e293b; border-radius: 2px; overflow: hidden; }
+  .sim-fill { height: 100%; background: #f8fafc; width: 35%; }
+  .sim-time { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; }
 </style>
 </head>
 <body>
@@ -98,21 +120,59 @@
     </div>
   </div>
 
+  <div class="card disabled" id="mediaCard">
+    <div class="row">
+      <span class="lbl">Now Playing &rarr; OLED</span>
+      <span id="mediaBleStat" style="font-size:11px;color:var(--muted)">64&times;64 Left Art + Meta</span>
+    </div>
+
+    <div class="oled-sim">
+      <canvas id="artCanvas" width="64" height="64"></canvas>
+      <div class="sim-meta">
+        <div>
+          <div class="sim-t" id="simTitle">No Track</div>
+          <div class="sim-a" id="simArtist">Fetch or pick cover art</div>
+        </div>
+        <div class="sim-bar"><div class="sim-fill" id="simFill"></div></div>
+        <div class="sim-time"><span id="simPos">00:00</span><span id="simDur">03:30</span></div>
+      </div>
+    </div>
+
+    <input class="inp" id="mTitle" placeholder="Track Name (e.g. Blinding Lights)" oninput="updateSim()">
+    <input class="inp" id="mArtist" placeholder="Artist (e.g. The Weeknd)" oninput="updateSim()">
+    <div class="g2">
+      <input class="inp" id="mPos" value="00:00" placeholder="Pos (mm:ss)" oninput="updateSim()">
+      <input class="inp" id="mDur" value="03:20" placeholder="Dur (mm:ss)" oninput="updateSim()">
+    </div>
+    <div class="btn-row">
+      <button class="btn-sm" id="btnPlayState" onclick="togglePlayState()">&#9654; Playing</button>
+      <button class="btn-sm" onclick="fetchItunesArt()">Fetch Cover Art</button>
+      <button class="btn-sm" onclick="document.getElementById('artFile').click()">Pick Image</button>
+      <input type="file" id="artFile" accept="image/*" style="display:none" onchange="loadArtFile(this)">
+    </div>
+    <div class="btn-row">
+      <button class="btn-sm btn-accent" id="btnPushMedia" onclick="pushMediaToBle()">Push Art + Track to OLED</button>
+      <button class="btn-sm" style="flex:0 0 auto" onclick="clearBleArt()">Clear</button>
+    </div>
+  </div>
+
   <div class="note">
-    Works offline via Web Bluetooth (Chrome / Edge / Bluefy) — no Wi-Fi required.
+    Works offline via Web Bluetooth (Chrome / Edge / Bluefy) &mdash; no Wi-Fi required.
   </div>
 </div>
 
 <script>
-const SVC_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
-const CHR_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+const SVC_UUID   = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+const CHR_UUID   = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+const MEDIA_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a9';
 const SCENES = [
   'Solid','Rainbow','Aurora','Meteor','Breathe','Fire',
   'Twinkle','Ocean','Comet','Confetti','Sunset','Scanner',
   'Candle','Theater','Cyber','Lightning','Lava','Matrix'
 ];
 
-let dev = null, ch = null, writeTimer = 0;
+let dev = null, ch = null, mCh = null, writeTimer = 0;
+let mPlaying = true, artBytes = new Uint8Array(512), hasArt = false;
 const st = { on: true, bri: 70, fx: 0, r: 255, g: 180, b: 84 };
 
 const scBox = document.getElementById('scenes');
@@ -122,6 +182,154 @@ SCENES.forEach((n, i) => {
   b.onclick = () => { st.fx = i; st.on = true; render(); queueWrite(); };
   scBox.appendChild(b);
 });
+
+function parseSec(v) {
+  v = String(v || '').trim();
+  if (!v) return 0;
+  if (v.includes(':')) {
+    const p = v.split(':');
+    return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0);
+  }
+  return parseInt(v, 10) || 0;
+}
+function fmtSec(s) {
+  s = Math.max(0, s | 0);
+  return String((s / 60) | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function updateSim() {
+  const t = document.getElementById('mTitle').value.trim() || 'No Track';
+  const a = document.getElementById('mArtist').value.trim() || 'Phone BLE';
+  const pos = parseSec(document.getElementById('mPos').value);
+  const dur = Math.max(pos, parseSec(document.getElementById('mDur').value));
+  document.getElementById('simTitle').textContent = t;
+  document.getElementById('simArtist').textContent = a;
+  document.getElementById('simPos').textContent = fmtSec(pos);
+  document.getElementById('simDur').textContent = fmtSec(dur);
+  document.getElementById('simFill').style.width = dur > 0 ? Math.min(100, (pos * 100 / dur)) + '%' : '0%';
+}
+function togglePlayState() {
+  mPlaying = !mPlaying;
+  document.getElementById('btnPlayState').innerHTML = mPlaying ? '&#9654; Playing' : '&#10074;&#10074; Paused';
+}
+
+function drawPlaceholderArt() {
+  const ctx = document.getElementById('artCanvas').getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 64, 64);
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+  ctx.strokeRect(3, 3, 58, 58);
+  ctx.beginPath(); ctx.arc(32, 32, 16, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(32, 32, 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+}
+
+function ditherToXbm(img) {
+  const cvs = document.getElementById('artCanvas');
+  const ctx = cvs.getContext('2d');
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 64, 64);
+  const side = Math.min(img.width, img.height);
+  const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, 64, 64);
+  const id = ctx.getImageData(0, 0, 64, 64);
+  const gray = new Float32Array(64 * 64);
+  for (let i = 0; i < 64 * 64; i++) {
+    let l = 0.299 * id.data[i * 4] + 0.587 * id.data[i * 4 + 1] + 0.114 * id.data[i * 4 + 2];
+    l = Math.max(0, Math.min(255, (l - 128) * 1.25 + 128));
+    gray[i] = l;
+  }
+  const out = new Uint8Array(512);
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 64; x++) {
+      const idx = y * 64 + x;
+      const old = gray[idx];
+      const nv = old >= 128 ? 255 : 0;
+      const err = old - nv;
+      if (x + 1 < 64) gray[idx + 1] += err * 7 / 16;
+      if (y + 1 < 64) {
+        if (x > 0) gray[idx + 63] += err * 3 / 16;
+        gray[idx + 64] += err * 5 / 16;
+        if (x + 1 < 64) gray[idx + 65] += err * 1 / 16;
+      }
+      if (nv > 0) out[y * 8 + (x >> 3)] |= (1 << (x & 7));
+      const p = idx * 4;
+      id.data[p] = id.data[p + 1] = id.data[p + 2] = nv; id.data[p + 3] = 255;
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+  artBytes = out;
+  hasArt = true;
+}
+
+async function fetchItunesArt() {
+  const q = (document.getElementById('mTitle').value + ' ' + document.getElementById('mArtist').value).trim();
+  if (!q) { alert('Enter a Track Name or Artist first'); return; }
+  const stat = document.getElementById('mediaBleStat');
+  stat.textContent = 'Searching cover art...';
+  try {
+    const r = await fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&media=music&limit=1');
+    const j = await r.json();
+    if (!j.results || !j.results.length) { stat.textContent = 'No artwork found'; return; }
+    const tr = j.results[0];
+    if (!document.getElementById('mTitle').value.trim() && tr.trackName) document.getElementById('mTitle').value = tr.trackName;
+    if (!document.getElementById('mArtist').value.trim() && tr.artistName) document.getElementById('mArtist').value = tr.artistName;
+    if (tr.trackTimeMillis) document.getElementById('mDur').value = fmtSec(Math.round(tr.trackTimeMillis / 1000));
+    updateSim();
+    const url = (tr.artworkUrl100 || '').replace('100x100bb', '300x300bb');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { ditherToXbm(img); stat.textContent = 'Artwork ready'; };
+    img.onerror = () => { stat.textContent = 'Image CORS blocked — use Pick Image'; };
+    img.src = url;
+  } catch (e) {
+    stat.textContent = 'Art search failed (offline?)';
+  }
+}
+
+function loadArtFile(inp) {
+  const f = inp.files && inp.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => { ditherToXbm(img); URL.revokeObjectURL(img.src); document.getElementById('mediaBleStat').textContent = 'Custom art ready'; };
+  img.src = URL.createObjectURL(f);
+}
+
+async function writeTarget(target, data) {
+  try { await target.writeValue(data); } catch (_) { await target.writeValueWithoutResponse(data); }
+}
+
+async function pushMediaToBle() {
+  const target = mCh || ch;
+  if (!target) return;
+  const stat = document.getElementById('mediaBleStat');
+  const t = (document.getElementById('mTitle').value.trim() || 'No Track').replace(/\|/g, ' ');
+  const a = (document.getElementById('mArtist').value.trim() || 'Phone BLE').replace(/\|/g, ' ');
+  const pos = parseSec(document.getElementById('mPos').value);
+  const dur = Math.max(pos, parseSec(document.getElementById('mDur').value));
+
+  try {
+    if (hasArt) {
+      stat.textContent = 'Sending art 0/32...';
+      for (let i = 0; i < 32; i++) {
+        const pkt = new Uint8Array(18);
+        pkt[0] = 0xA1; pkt[1] = i;
+        pkt.set(artBytes.subarray(i * 16, i * 16 + 16), 2);
+        await writeTarget(target, pkt);
+        if ((i & 7) === 7) stat.textContent = `Sending art ${i + 1}/32...`;
+      }
+    }
+    const meta = `M|${t}|${a}|${pos}|${dur}|${mPlaying ? 1 : 0}|ble`;
+    await writeTarget(target, new TextEncoder().encode(meta));
+    stat.textContent = 'Synced to OLED via BLE';
+  } catch (e) {
+    stat.textContent = 'BLE send failed';
+  }
+}
+
+async function clearBleArt() {
+  const target = mCh || ch;
+  if (!target) return;
+  hasArt = false; drawPlaceholderArt();
+  await writeTarget(target, new Uint8Array([0xA3]));
+  document.getElementById('mediaBleStat').textContent = 'Cleared OLED artwork';
+}
 
 function render() {
   const p = document.getElementById('btnPwr');
@@ -137,6 +345,7 @@ function render() {
 function setConnected(ok, label) {
   document.getElementById('dot').classList.toggle('on', ok);
   document.getElementById('ctrl').classList.toggle('disabled', !ok);
+  document.getElementById('mediaCard').classList.toggle('disabled', !ok);
   const btn = document.getElementById('btnConn');
   btn.textContent = ok ? 'Disconnect' : 'Connect';
   btn.classList.toggle('connected', ok);
@@ -163,15 +372,16 @@ async function toggleConnect() {
       filters: [{ name: 'Chaos Light' }],
       optionalServices: [SVC_UUID]
     });
-    dev.addEventListener('gattserverdisconnected', () => { ch = null; setConnected(false, 'Disconnected'); });
+    dev.addEventListener('gattserverdisconnected', () => { ch = null; mCh = null; setConnected(false, 'Disconnected'); });
     const srv = await dev.gatt.connect();
     const svc = await srv.getPrimaryService(SVC_UUID);
     ch = await svc.getCharacteristic(CHR_UUID);
+    try { mCh = await svc.getCharacteristic(MEDIA_UUID); } catch (_) { mCh = null; }
     const val = await ch.readValue();
     parsePkt(val);
     await ch.startNotifications();
     ch.addEventListener('characteristicvaluechanged', e => parsePkt(e.target.value));
-    setConnected(true, 'Connected via BLE');
+    setConnected(true, mCh ? 'Connected via BLE (Art Ready)' : 'Connected via BLE');
   } catch (e) {
     setConnected(false, e && e.name === 'NotFoundError' ? 'Cancelled' : 'Connection failed');
   }
@@ -196,6 +406,8 @@ function pickColor(hex) {
   render(); queueWrite();
 }
 
+drawPlaceholderArt();
+updateSim();
 render();
 </script>
 </body>

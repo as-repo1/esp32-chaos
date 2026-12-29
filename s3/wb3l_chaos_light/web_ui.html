@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5,viewport-fit=cover">
+<meta name="theme-color" content="#080a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230b0f1a'/><circle cx='32' cy='32' r='18' fill='url(%23g)'/><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop stop-color='%23ffb454'/><stop offset='1' stop-color='%2338bdf8'/></linearGradient></defs></svg>">
+<title>Chaos Light</title>
+<style>
+  :root {
+    --bg: #080a0f;
+    --surface: #111520;
+    --surface-2: #181e2d;
+    --border: rgba(255,255,255,0.08);
+    --text: #f3f5f9;
+    --muted: #8a94a6;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56,189,248,0.16);
+    --btn-fg: #080a0f;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 18px;
+    --well: #0a0d14;
+  }
+  [data-theme="amoled"] {
+    --bg: #000000; --surface: #0b0b0e; --surface-2: #15151b;
+    --border: rgba(255,255,255,0.1); --text: #fafafa; --muted: #9ca3af;
+    --accent: #22d3ee; --accent-soft: rgba(34,211,238,0.16); --btn-fg: #000000; --well: #050507;
+  }
+  [data-theme="sunset"] {
+    --bg: #110b10; --surface: #1c1219; --surface-2: #281a24;
+    --border: rgba(255,190,150,0.12); --text: #fff3eb; --muted: #bfa3a8;
+    --accent: #fb923c; --accent-soft: rgba(251,146,60,0.18); --btn-fg: #180c08; --well: #0d080c;
+  }
+  [data-theme="emerald"] {
+    --bg: #06100d; --surface: #0d1d18; --surface-2: #142a23;
+    --border: rgba(110,231,183,0.12); --text: #ecfdf5; --muted: #8ab3a5;
+    --accent: #34d399; --accent-soft: rgba(52,211,153,0.16); --btn-fg: #04130d; --well: #050b09;
+  }
+  [data-theme="daylight"] {
+    --bg: #eef2f6; --surface: #ffffff; --surface-2: #e2e8f0;
+    --border: rgba(15,23,42,0.1); --text: #0f172a; --muted: #475569;
+    --accent: #0284c7; --accent-soft: rgba(2,132,199,0.14); --btn-fg: #ffffff; --well: #cbd5e1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    display: flex; justify-content: center;
+    transition: background 0.2s, color 0.2s;
+  }
+  .shell { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Header */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 2px; gap: 8px; }
+  .brand h1 { font-size: 1.22rem; font-weight: 700; letter-spacing: -0.02em; }
+  .meta { font-size: 0.74rem; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); flex-shrink: 0; }
+  .dot.off { background: #64748b; box-shadow: none; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 1rem;
+    display: grid; place-items: center; cursor: pointer; transition: 0.15s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: var(--accent); }
+  .power-btn {
+    height: 36px; padding: 0 15px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-weight: 700; font-size: 0.83rem;
+    cursor: pointer; transition: 0.18s;
+  }
+  .power-btn.on { background: var(--text); color: var(--btn-fg); border-color: transparent; box-shadow: 0 0 18px var(--accent-soft); }
+  .theme-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .theme-chip {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 7px 4px;
+    color: var(--muted); font-size: 0.67rem; font-weight: 600; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 5px; transition: 0.15s;
+  }
+  .theme-chip.active { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+  .theme-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.35); }
+  .res-row { display: flex; flex-direction: column; gap: 4px; }
+  .res-bar { height: 7px; border-radius: 999px; background: var(--well); overflow: hidden; border: 1px solid var(--border); }
+  .res-bar > div { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.35s ease; }
+  .res-bar > div.ok { background: var(--good); }
+  .res-bar > div.warn { background: var(--warn); }
+  .res-bar > div.low { background: var(--danger); }
+
+  /* Badges */
+  .badge {
+    font-size: 0.69rem; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56,189,248,0.14); color: #7dd3fc; display: none;
+  }
+  .badge.show { display: inline-block; }
+  .badge.tele { display: inline-block; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); cursor: pointer; }
+  .badge.warn { background: rgba(245,158,11,0.18); color: #fcd34d; cursor: pointer; }
+  .badge.bat-ok { display: inline-block; background: rgba(34,197,94,0.16); color: #86efac; border: 1px solid rgba(34,197,94,0.28); cursor: pointer; }
+  .badge.bat-warn { display: inline-block; background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.32); cursor: pointer; }
+  .badge.bat-low { display: inline-block; background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); cursor: pointer; animation: pulseLow 1.4s infinite; }
+  @keyframes pulseLow { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+  .warn-box { background: rgba(239,68,68,0.11); border: 1px solid rgba(239,68,68,0.35); color: #fecaca; border-radius: 12px; padding: 9px 11px; font-size: 0.72rem; line-height: 1.42; }
+  .ota-prog { height: 7px; border-radius: 999px; background: var(--bg); overflow: hidden; border: 1px solid var(--border); display: none; }
+  .ota-prog > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s; }
+  .scene-star { margin-left: auto; font-size: 0.9rem; color: #475569; padding: 0 2px; line-height: 1; }
+  .scene-star.on { color: #facc15; }
+  .spec-wrap { position: relative; width: 100%; height: 152px; border-radius: 13px; overflow: hidden; border: 1px solid var(--border); touch-action: none; cursor: crosshair; user-select: none; }
+  .spec-wrap canvas { width: 100%; height: 100%; display: block; }
+  .spec-reticle { position: absolute; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.5); transform: translate(-50%, -50%); pointer-events: none; left: 10%; top: 67%; }
+  .hex-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hex-swatch { width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.35); display: inline-block; }
+
+  /* Live Virtual Strip */
+  .strip-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .strip-dots {
+    display: flex; align-items: center; gap: 2px; height: 12px; width: 100%;
+    background: var(--well); padding: 3px 4px; border-radius: 999px; overflow: hidden;
+  }
+  .led-dot { flex: 1; height: 100%; border-radius: 2px; transition: background 0.12s; }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+    background: var(--surface); padding: 4px; border-radius: 14px; border: 1px solid var(--border);
+  }
+  .tab {
+    background: transparent; border: none; color: var(--muted); padding: 9px 2px;
+    border-radius: 10px; font-size: 0.77rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  .tab.active { background: var(--surface-2); color: var(--text); }
+
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+
+  /* Cards & Drawers */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 16px; display: flex; flex-direction: column; gap: 13px;
+  }
+  .row-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .label { font-size: 0.84rem; font-weight: 600; color: var(--text); }
+  .val { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .drawer-head { cursor: pointer; user-select: none; }
+  .chev { font-size: 0.78rem; color: var(--muted); transition: transform 0.2s; display: inline-block; }
+  .drawer.open .chev { transform: rotate(180deg); }
+  .drawer-body { display: none; flex-direction: column; gap: 12px; padding-top: 4px; }
+  .drawer.open .drawer-body { display: flex; }
+
+  /* Sliders */
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 7px;
+    background: var(--surface-2); border-radius: 999px; outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+    border-radius: 50%; background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.55); cursor: pointer;
+  }
+  .kelvin-bar { background: linear-gradient(90deg, #ff8c3b, #ffd7b3, #e6f2ff) !important; }
+
+  /* Colors */
+  .color-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .swatch {
+    width: 31px; height: 31px; border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+  }
+  .swatch.active { border-color: #ffffff; transform: scale(1.1); }
+  .picker-wrap {
+    position: relative; width: 31px; height: 31px; border-radius: 50%; overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.28);
+    background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+    cursor: pointer; margin-left: auto;
+  }
+  .picker-wrap input[type=color] { position: absolute; inset: -8px; width: 52px; height: 52px; opacity: 0; cursor: pointer; }
+  .dual-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tri-pickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .color-chip-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--surface-2); border: 1px solid var(--border); padding: 8px 10px;
+    border-radius: 11px; font-size: 0.79rem; color: var(--muted); position: relative; overflow: hidden; cursor: pointer;
+  }
+  .color-chip-btn span.c-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); flex-shrink: 0; }
+  .color-chip-btn input[type=color] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+  /* Pixel Painter Canvas */
+  .paint-grid {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px;
+    background: #0a0d14; padding: 8px; border-radius: 12px; border: 1px solid var(--border);
+    touch-action: none; user-select: none;
+  }
+  .px-cell {
+    aspect-ratio: 1; border-radius: 5px; background: #1a2133;
+    border: 1px solid rgba(255,255,255,0.06); cursor: crosshair;
+  }
+
+  /* Presets & Scenes */
+  .presets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .preset-btn {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 10px 8px; color: var(--text); font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: 0.15s;
+  }
+  .preset-bar { width: 28px; height: 6px; border-radius: 999px; }
+
+  .scenes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .scene {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 10px 12px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 9px;
+  }
+  .scene:hover { color: var(--text); }
+  .scene.active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.35); color: #ffffff; }
+  .scene-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Pills & Switches */
+  .pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    flex: 1; min-width: 60px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 10px; border-radius: 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .pill.on { background: rgba(56,189,248,0.16); border-color: var(--accent); color: #bae6fd; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .switch {
+    width: 44px; height: 25px; background: var(--surface-2); border-radius: 999px;
+    position: relative; cursor: pointer; border: 1px solid var(--border); transition: 0.2s; flex-shrink: 0;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2.5px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--muted); transition: 0.2s;
+  }
+  .switch.on { background: var(--good); border-color: transparent; }
+  .switch.on::after { left: 21px; background: #ffffff; }
+
+  /* Zones */
+  .zone-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px;
+    padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .zone-info { display: flex; flex-direction: column; gap: 2px; }
+  .zone-name { font-size: 0.86rem; font-weight: 600; }
+  .zone-range { font-size: 0.74rem; color: var(--muted); }
+  .zone-ctrl { display: flex; align-items: center; gap: 10px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 0.75rem; color: var(--muted); }
+  .field input, .field select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 11px; border-radius: 10px; font-size: 0.86rem; outline: none; width: 100%;
+  }
+
+  /* Modal & Stats */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+    display: none; align-items: flex-end; justify-content: center; padding: 14px; z-index: 50;
+  }
+  @media (min-width: 500px) { .modal-bg { align-items: center; } }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 430px; max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 13px;
+  }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .stat-k { font-size: 0.7rem; color: var(--muted); }
+  .stat-v { font-size: 0.88rem; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; padding: 10px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.85rem; cursor: pointer;
+  }
+  .btn.primary { background: #ffffff; color: #080a0f; border-color: transparent; }
+  .btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+  .toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; border: 1px solid rgba(255,255,255,0.2); color: #fff;
+    padding: 7px 16px; border-radius: 999px; font-size: 0.81rem; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+  .sep { height: 1px; background: var(--border); margin: 2px 0; }
+
+  /* Responsive iPad / Tablet (768px+) */
+  @media (min-width: 768px) {
+    body { padding-top: max(22px, env(safe-area-inset-top)); }
+    .shell { max-width: 900px; gap: 14px; }
+    .strip-dots { height: 16px; gap: 3px; }
+    .tabs { max-width: 560px; align-self: center; width: 100%; }
+    .panel.active { gap: 14px; }
+    #panel-light.active, #panel-sync.active {
+      display: grid; grid-template-columns: 1fr 1fr; align-items: start;
+    }
+    #panel-light #painterDrawer { grid-column: 1 / -1; }
+    #panel-light > .card:last-child { grid-column: 1 / -1; }
+    #panel-scenes .scenes { grid-template-columns: repeat(3, 1fr); }
+    #panel-zones > .card {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    }
+    #panel-zones > .card > .toggle-row { grid-column: 1 / -1; }
+    .zone-card { flex-direction: column; align-items: stretch; gap: 12px; }
+    .zone-ctrl { justify-content: space-between; }
+    .spec-wrap { height: 190px; }
+    .paint-grid { grid-template-columns: repeat(15, 1fr); }
+    .presets-grid { grid-template-columns: repeat(6, 1fr); }
+    .modal { max-width: 680px; padding: 22px; }
+    .stat-grid { grid-template-columns: repeat(4, 1fr); }
+    .card { padding: 18px 20px; }
+  }
+
+  /* Responsive Laptop / Desktop (1080px+) */
+  @media (min-width: 1080px) {
+    .shell { max-width: 1120px; gap: 16px; }
+    .brand h1 { font-size: 1.4rem; }
+    #panel-scenes .scenes { grid-template-columns: repeat(4, 1fr); }
+    .paint-grid { grid-template-columns: repeat(20, 1fr); }
+    .spec-wrap { height: 210px; }
+    .modal { max-width: 760px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Header -->
+  <div class="top">
+    <div class="brand">
+      <h1>Chaos Light</h1>
+      <div class="meta">
+        <span class="dot" id="connDot"></span>
+        <span id="metaText">Connecting...</span>
+        <span class="badge tele" id="telePill" onclick="openSettings(true)">-- mA</span>
+        <span class="badge bat-ok" id="batBadge" onclick="openSettings(false)" style="display:none">--%</span>
+        <span class="badge" id="timerBadge"></span>
+        <span class="badge warn" id="extBadge" onclick="onExtBadgeClick()">Live Sync</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="cycleTheme()" title="Switch Theme">&#9680;</button>
+      <button class="icon-btn" onclick="openSettings(false)" title="Setup">&#9881;</button>
+      <button class="power-btn on" id="pwrBtn" onclick="togglePower()">ON</button>
+    </div>
+  </div>
+
+  <!-- Live Virtual Strip -->
+  <div class="strip-card">
+    <div class="strip-dots" id="stripDots"></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" id="tab-light" onclick="openTab('light')">Light</button>
+    <button class="tab" id="tab-scenes" onclick="openTab('scenes')">Scenes</button>
+    <button class="tab" id="tab-zones" onclick="openTab('zones')">Zones</button>
+    <button class="tab" id="tab-sync" onclick="openTab('sync')">Sync</button>
+  </div>
+
+  <!-- TAB 1: LIGHT -->
+  <div class="panel active" id="panel-light">
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Brightness</span>
+        <span class="val"><span id="briVal">70%</span> &bull; <span id="briRtVal" style="color:#86efac;">--</span></span>
+      </div>
+      <input type="range" id="briSlider" min="2" max="100" value="70" oninput="onBri(this.value)">
+
+      <div class="row-head" style="margin-top:4px;">
+        <span class="label">Color Richness</span>
+        <span class="val" id="satVal">100%</span>
+      </div>
+      <input type="range" id="satSlider" min="0" max="100" value="100" oninput="onSat(this.value)">
+
+      <div class="row-head" style="margin-top:4px;">
+        <span class="label">Warmth</span>
+        <span class="val" id="kelvinVal">Warm</span>
+      </div>
+      <input type="range" class="kelvin-bar" id="kelvinSlider" min="2000" max="6500" step="100" value="2800" oninput="onKelvin(this.value)">
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Color Spectrum</span>
+        <span class="hex-chip"><span class="hex-swatch" id="hexSwatch" style="background:#ffb454"></span><span id="hexVal">#FFB454</span></span>
+      </div>
+      <div class="pill-row">
+        <button class="pill on" id="tgtPrimaryBtn" onclick="setColorTarget(1)">Edit Primary</button>
+        <button class="pill" id="tgtSecondaryBtn" onclick="setColorTarget(2)">Edit Secondary</button>
+        <button class="pill" id="specFlipBtn" style="flex:0 0 88px;" onclick="toggleSpecFlip()" title="Flip Spectrum L/R">&#8644; L&rarr;R</button>
+      </div>
+      <div class="spec-wrap" id="specWrap">
+        <canvas id="specCanvas" width="320" height="152"></canvas>
+        <div class="spec-reticle" id="specReticle"></div>
+      </div>
+      <div class="color-row" id="swatches">
+        <div class="swatch" style="background:#ffb454" data-hex="#ffb454" onclick="pickSwatch('#ffb454')"></div>
+        <div class="swatch" style="background:#fff1e0" data-hex="#fff1e0" onclick="pickSwatch('#fff1e0')"></div>
+        <div class="swatch" style="background:#ff3b30" data-hex="#ff3b30" onclick="pickSwatch('#ff3b30')"></div>
+        <div class="swatch" style="background:#10b981" data-hex="#10b981" onclick="pickSwatch('#10b981')"></div>
+        <div class="swatch" style="background:#00e5ff" data-hex="#00e5ff" onclick="pickSwatch('#00e5ff')"></div>
+        <div class="swatch" style="background:#3b82f6" data-hex="#3b82f6" onclick="pickSwatch('#3b82f6')"></div>
+        <div class="swatch" style="background:#a855f7" data-hex="#a855f7" onclick="pickSwatch('#a855f7')"></div>
+        <div class="swatch" style="background:#ec4899" data-hex="#ec4899" onclick="pickSwatch('#ec4899')"></div>
+        <label class="picker-wrap" title="Hex / Native Picker">
+          <input type="color" id="colorInput" value="#ffb454" oninput="pickFromTarget(this.value)">
+        </label>
+      </div>
+      <div class="dual-pickers">
+        <label class="color-chip-btn">
+          <span>Primary</span>
+          <span class="c-dot" id="dotC1" style="background:#ffb454"></span>
+          <input type="color" id="c1Input" value="#ffb454" oninput="pickPrimary(this.value)">
+        </label>
+        <label class="color-chip-btn">
+          <span>Secondary</span>
+          <span class="c-dot" id="dotC2" style="background:#3b82f6"></span>
+          <input type="color" id="c2Input" value="#3b82f6" oninput="pickSecondary(this.value)">
+        </label>
+      </div>
+      <div class="pill-row">
+        <button class="pill" onclick="swapColors()">&#8644; Swap Colors</button>
+        <button class="pill" id="revQuickBtn" onclick="toggleRev()">Strip: L&rarr;R</button>
+        <button class="pill" id="gammaBtn" onclick="toggleGamma()">Exact Match</button>
+      </div>
+      <div class="drawer" id="calDrawer">
+        <div class="row-head drawer-head" onclick="toggleDrawer('calDrawer')" style="background:var(--bg);padding:9px 11px;border-radius:11px;border:1px solid var(--border);">
+          <span class="label" style="font-size:0.79rem;">Color Calibration &amp; Order Test</span>
+          <span class="chev">&#9662;</span>
+        </div>
+        <div class="drawer-body">
+          <div class="row-head"><span class="val">Red Balance</span><span class="val" id="calRVal">100%</span></div>
+          <input type="range" id="calRSlider" min="50" max="100" value="100" oninput="onCalSlider('R', this.value)">
+          <div class="row-head"><span class="val">Green Balance</span><span class="val" id="calGVal">100%</span></div>
+          <input type="range" id="calGSlider" min="50" max="100" value="100" oninput="onCalSlider('G', this.value)">
+          <div class="row-head"><span class="val">Blue Balance</span><span class="val" id="calBVal">100%</span></div>
+          <input type="range" id="calBSlider" min="50" max="100" value="100" oninput="onCalSlider('B', this.value)">
+          <div class="btn-row">
+            <button class="btn" onclick="resetCal()">Reset 100%</button>
+            <button class="btn primary" onclick="runRgbTest()">Test R&rarr;G&rarr;B Order</button>
+          </div>
+          <div class="val" style="font-size:0.71rem;line-height:1.35;">If <b>Test R&rarr;G&rarr;B</b> doesn't flash Red, then Green, then Blue, change <b>Color Order</b> in Settings. For exact hex color matching, keep <b>Exact Match</b> selected (Gamma off).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Expandable Pixel Painter & Gradient Drawer -->
+    <div class="card drawer" id="painterDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('painterDrawer')">
+        <div>
+          <div class="label">Pixel Painter &amp; Gradient</div>
+          <div class="val" style="font-size:0.74rem;margin-top:2px;">Paint individual LEDs or build 3-stop gradients</div>
+        </div>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="tri-pickers">
+          <label class="color-chip-btn">
+            <span>Start</span>
+            <span class="c-dot" id="dotG0" style="background:#ff5e3a"></span>
+            <input type="color" id="g0Input" value="#ff5e3a" oninput="document.getElementById('dotG0').style.background=this.value">
+          </label>
+          <label class="color-chip-btn">
+            <span>Mid</span>
+            <span class="c-dot" id="dotG1" style="background:#a855f7"></span>
+            <input type="color" id="g1Input" value="#a855f7" oninput="document.getElementById('dotG1').style.background=this.value">
+          </label>
+          <label class="color-chip-btn">
+            <span>End</span>
+            <span class="c-dot" id="dotG2" style="background:#00e5ff"></span>
+            <input type="color" id="g2Input" value="#00e5ff" oninput="document.getElementById('dotG2').style.background=this.value">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="applyGradient()">Apply 3-Stop Gradient</button>
+        </div>
+
+        <div class="sep"></div>
+
+        <div class="row-head">
+          <label class="color-chip-btn" style="flex:0 0 115px;">
+            <span>Brush</span>
+            <span class="c-dot" id="dotBrush" style="background:#38bdf8"></span>
+            <input type="color" id="brushInput" value="#38bdf8" oninput="setBrush(this.value)">
+          </label>
+          <div class="pill-row" style="flex:1;justify-content:flex-end;">
+            <button class="pill" id="eraserBtn" onclick="toggleEraser()">Eraser</button>
+            <button class="pill" onclick="clearPaint()">Clear</button>
+            <button class="pill" onclick="savePaintToFlash()">Save</button>
+          </div>
+        </div>
+        <div class="paint-grid" id="paintGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Presets</span>
+        <div style="display:flex;gap:6px;">
+          <button class="pill" style="flex:0;padding:5px 10px;font-size:0.74rem;" id="cycleBtn" onclick="togglePlaylist()">Auto Cycle</button>
+          <button class="pill" style="flex:0;padding:5px 10px;font-size:0.74rem;" id="savePresetModeBtn" onclick="toggleSavePresetMode()">Save</button>
+        </div>
+      </div>
+      <div class="presets-grid" id="presetGrid"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SCENES -->
+  <div class="panel" id="panel-scenes">
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Scenes (32)</span>
+        <span class="val" id="fxName">Solid</span>
+      </div>
+      <div class="pill-row">
+        <button class="pill on" id="scAllBtn" onclick="setSceneFilter(false)">All Scenes</button>
+        <button class="pill" id="scFavBtn" onclick="setSceneFilter(true)">&#9733; Favorites</button>
+      </div>
+      <div class="scenes" id="sceneGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Speed</span>
+        <span class="val" id="spdVal">50%</span>
+      </div>
+      <input type="range" id="spdSlider" min="5" max="100" value="50" oninput="onSpd(this.value)">
+
+      <div class="row-head">
+        <span class="label">Intensity / Spread</span>
+        <span class="val" id="intVal">50%</span>
+      </div>
+      <input type="range" id="intSlider" min="5" max="100" value="50" oninput="onInt(this.value)">
+
+      <div class="pill-row">
+        <button class="pill" id="revBtn" onclick="toggleRev()">&#8644; Reverse</button>
+        <button class="pill" id="mirBtn" onclick="toggleMir()">&#9672; Mirror Center</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ZONES -->
+  <div class="panel" id="panel-zones">
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <div class="label">3-Zone Split</div>
+          <div class="val" style="font-size:0.75rem;margin-top:2px;">Control Left, Center &amp; Right independently</div>
+        </div>
+        <div class="switch" id="zoneSwitch" onclick="toggleZones()"></div>
+      </div>
+
+      <div class="zone-card">
+        <div class="zone-info">
+          <span class="zone-name">Left Zone</span>
+          <span class="zone-range" id="z0Range">LEDs 1 – 19</span>
+        </div>
+        <div class="zone-ctrl">
+          <label class="picker-wrap" style="margin:0;background:none;" id="z0Wrap">
+            <input type="color" id="z0Col" value="#ffb454" oninput="setZoneCol(0, this.value)">
+          </label>
+          <div class="switch on" id="z0Sw" onclick="toggleZoneEn(0)"></div>
+        </div>
+      </div>
+
+      <div class="zone-card">
+        <div class="zone-info">
+          <span class="zone-name">Center Zone</span>
+          <span class="zone-range" id="z1Range">LEDs 20 – 39</span>
+        </div>
+        <div class="zone-ctrl">
+          <label class="picker-wrap" style="margin:0;background:none;" id="z1Wrap">
+            <input type="color" id="z1Col" value="#38bdf8" oninput="setZoneCol(1, this.value)">
+          </label>
+          <div class="switch on" id="z1Sw" onclick="toggleZoneEn(1)"></div>
+        </div>
+      </div>
+
+      <div class="zone-card">
+        <div class="zone-info">
+          <span class="zone-name">Right Zone</span>
+          <span class="zone-range" id="z2Range">LEDs 40 – 59</span>
+        </div>
+        <div class="zone-ctrl">
+          <label class="picker-wrap" style="margin:0;background:none;" id="z2Wrap">
+            <input type="color" id="z2Col" value="#a855f7" oninput="setZoneCol(2, this.value)">
+          </label>
+          <div class="switch on" id="z2Sw" onclick="toggleZoneEn(2)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: SYNC & AUTOMATION -->
+  <div class="panel" id="panel-sync">
+    <div class="card">
+      <div class="row-head">
+        <div>
+          <div class="label">Live Sync</div>
+          <div class="val" style="font-size:0.75rem;margin-top:2px;">Music Reactive or Screen Ambilight</div>
+        </div>
+        <button class="pill" style="flex:0;padding:7px 14px;" id="syncStartBtn" onclick="toggleLiveSync()">Start</button>
+      </div>
+      <div class="pill-row">
+        <button class="pill on" id="sm-music" onclick="setSyncType('music')">Music Sync</button>
+        <button class="pill" id="sm-screen" onclick="setSyncType('screen')">Screen Ambilight</button>
+      </div>
+      <div id="musicOpts" class="pill-row">
+        <button class="pill on" id="ms-spectrum" onclick="setMusicMode('spectrum')">Spectrum</button>
+        <button class="pill" id="ms-pulse" onclick="setMusicMode('pulse')">Center Pulse</button>
+        <button class="pill" id="ms-beat" onclick="setMusicMode('beat')">Beat Flash</button>
+      </div>
+      <div class="field" id="musicSrcWrap">
+        <label>Audio Source</label>
+        <select id="musicSource">
+          <option value="demo">Built-in Beat Synth (Works anywhere)</option>
+          <option value="mic">Microphone (Requires localhost / HTTPS)</option>
+        </select>
+      </div>
+      <div class="val" style="font-size:0.74rem;line-height:1.4;">
+        SignalRGB, Hyperion, LedFX, WLED &amp; Home Assistant can connect via DDP (UDP 4048) or WLED UDP (21324).
+      </div>
+      <button class="btn" onclick="testNotify()">Test Edge Notify Pulse</button>
+    </div>
+
+    <div class="card drawer" id="ambDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('ambDrawer')">
+        <div>
+          <div class="label">Monitor &amp; Wall Split Mode</div>
+          <div class="val" style="font-size:0.74rem;margin-top:2px;">Ambilight LED range, black-bar crop &amp; independent wall</div>
+        </div>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="grid-2">
+          <div class="field"><label>Monitor Start LED</label><input type="number" id="cfgMonS" min="1" max="60" value="1"></div>
+          <div class="field"><label>Monitor End LED</label><input type="number" id="cfgMonE" min="1" max="60" value="36"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Screen Zones</label>
+            <select id="cfgAmbZ">
+              <option value="1">1 Zone (Average)</option>
+              <option value="2">2 Zones (Left / Right)</option>
+              <option value="3" selected>3 Zones (L / C / R)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Wall Background</label>
+            <select id="cfgAmbBgM">
+              <option value="0">Extend Screen Colors</option>
+              <option value="1">Solid Wall Color</option>
+              <option value="2">Off (Monitor Only)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" onclick="useFullStripAmb()">Use Full Strip (1 &ndash; <span id="fullStripEndLbl">59</span>)</button>
+        <div class="toggle-row">
+          <span class="val" style="color:var(--text);">Always Keep Split Mode Active</span>
+          <div class="switch" id="ambAlwSw" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="val" style="color:var(--text);">Independent Wall Rainbow Glow</span>
+          <div class="switch" id="swFxSw" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="val" style="color:var(--text);">Cinema Black-Bar Crop (12%)</span>
+          <div class="switch on" id="ambCropSw" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="val" style="color:var(--text);">Flip Monitor Direction</span>
+          <div class="switch" id="monFlipSw" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Smoothness (0–95)</label><input type="number" id="cfgAmbSm" min="0" max="95" value="45"></div>
+          <div class="field"><label>Color Boost (100–220)</label><input type="number" id="cfgAmbBst" min="100" max="220" value="135"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Wall Brightness (%)</label><input type="number" id="cfgAmbBgBri" min="0" max="100" value="75"></div>
+          <label class="color-chip-btn" style="align-self:end;">
+            <span>Wall Color</span>
+            <span class="c-dot" id="dotAmbBg" style="background:#ffa550"></span>
+            <input type="color" id="ambBgCol" value="#ffa550" oninput="document.getElementById('dotAmbBg').style.background=this.value">
+          </label>
+        </div>
+        <button class="btn primary" onclick="saveAmbCfg()">Save Split &amp; Ambilight Config</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Focus &amp; Sleep Timer</span>
+        <span class="val" id="timerStatus">Off</span>
+      </div>
+      <div class="pill-row">
+        <button class="pill on" id="tm-0" onclick="setTimer(0)">Off</button>
+        <button class="pill" id="tm-15" onclick="setTimer(15)">15m</button>
+        <button class="pill" id="tm-30" onclick="setTimer(30)">30m</button>
+        <button class="pill" id="tm-60" onclick="setTimer(60)">60m</button>
+      </div>
+      <div class="sep"></div>
+      <div class="row-head">
+        <div>
+          <div class="label" style="font-size:0.82rem;">Pomodoro Focus (25m / 5m)</div>
+          <div class="val" id="pomoStatus" style="font-size:0.74rem;">Steady focus glow, pulses cyan on break</div>
+        </div>
+        <button class="pill" style="flex:0;padding:7px 14px;" id="pomoBtn" onclick="togglePomo()">Start</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <div class="label">Sunrise Wake Alarm</div>
+          <div class="val" style="font-size:0.74rem;">Gradual warm dawn ramp before wake time</div>
+        </div>
+        <div class="switch" id="srSwitch" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Wake Time</label><input type="time" id="srTime" value="07:00"></div>
+        <div class="field"><label>Ramp (Mins)</label><input type="number" id="srMins" min="5" max="45" value="15"></div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="label">Daily Auto On / Off</div>
+          <div class="val" style="font-size:0.74rem;">Automatic evening turn-on &amp; bedtime off</div>
+        </div>
+        <div class="switch" id="schSwitch" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Turn On At</label><input type="time" id="schOnTime" value="18:30"></div>
+        <div class="field"><label>Turn Off At</label><input type="time" id="schOffTime" value="23:30"></div>
+      </div>
+      <button class="btn" onclick="saveAutomations()">Save Schedules</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings & Telemetry Modal -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="row-head">
+      <h2 style="font-size:1.05rem;">Chaos Light Setup</h2>
+      <button class="icon-btn" style="width:32px;height:32px;" onclick="closeSettings()">&times;</button>
+    </div>
+
+    <!-- Theme Selector -->
+    <div class="card" style="padding:11px 12px;gap:8px;background:var(--bg);">
+      <span class="label" style="font-size:0.79rem;">Appearance Theme</span>
+      <div class="theme-grid">
+        <button class="theme-chip" data-th="midnight" onclick="setTheme('midnight')"><span class="theme-dot" style="background:linear-gradient(135deg,#080a0f,#38bdf8)"></span>Midnight</button>
+        <button class="theme-chip" data-th="amoled" onclick="setTheme('amoled')"><span class="theme-dot" style="background:linear-gradient(135deg,#000000,#22d3ee)"></span>AMOLED</button>
+        <button class="theme-chip" data-th="sunset" onclick="setTheme('sunset')"><span class="theme-dot" style="background:linear-gradient(135deg,#1c1219,#fb923c)"></span>Sunset</button>
+        <button class="theme-chip" data-th="emerald" onclick="setTheme('emerald')"><span class="theme-dot" style="background:linear-gradient(135deg,#06100d,#34d399)"></span>Emerald</button>
+        <button class="theme-chip" data-th="daylight" onclick="setTheme('daylight')"><span class="theme-dot" style="background:linear-gradient(135deg,#eef2f6,#0284c7)"></span>Light</button>
+      </div>
+    </div>
+
+    <!-- Battery Monitor Card -->
+    <div class="card" style="padding:12px 13px;gap:9px;background:var(--bg);">
+      <div class="row-head">
+        <span class="label" style="font-size:0.84rem;">LiPo Battery Monitor</span>
+        <span class="val" id="batStatTxt" style="font-weight:700;">--</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box" style="background:var(--surface);"><div class="stat-k">Voltage</div><div class="stat-v" id="stBatMv">--</div></div>
+        <div class="stat-box" style="background:var(--surface);"><div class="stat-k">Raw ADC</div><div class="stat-v" id="stBatRaw">--</div></div>
+        <div class="stat-box" style="background:var(--surface);"><div class="stat-k">Est. Runtime</div><div class="stat-v" id="stBatRt" style="color:#86efac;">--</div></div>
+        <div class="stat-box" style="background:var(--surface);"><div class="stat-k">Total Draw</div><div class="stat-v" id="stBatLoad">--</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>ADC Source</label>
+          <select id="cfgBatMode">
+            <option value="0">Internal Rail (ADC0)</option>
+            <option value="1">External P23 Divider (ADC3)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Scale Multiplier</label>
+          <input type="number" id="cfgBatScale" step="0.01" min="0.5" max="5.0" value="2.00">
+        </div>
+      </div>
+      <div class="field">
+        <label>Battery Capacity (mAh) — for Runtime Estimate</label>
+        <input type="number" id="cfgBatCap" step="50" min="100" max="20000" value="1000">
+      </div>
+      <div class="warn-box">
+        <b>&#9888; Hardware Safety:</b> WB3L max supply is <b>3.6 V</b>. A fully charged 1S LiPo (<b>4.2 V</b>) directly on 3V3 can damage the chip. Use a 3.3 V LDO (HT7333 / ME6211) — and wire a <b>100k&Omega; + 100k&Omega;</b> divider to <b>P23 (ADC3)</b> for true 4.2&rarr;3.3 V tracking.
+      </div>
+    </div>
+
+    <!-- Expandable Specs & Resource Usage -->
+    <div class="drawer" id="teleDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('teleDrawer')" style="background:var(--bg);padding:10px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.82rem;">System Specs &amp; Resource Usage</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="res-row">
+          <div class="row-head"><span class="val">RAM Usage</span><span class="val" id="resRamTxt">--</span></div>
+          <div class="res-bar"><div id="resRamBar" style="width:0%"></div></div>
+        </div>
+        <div class="res-row">
+          <div class="row-head"><span class="val">Flash App Slot</span><span class="val" id="resFlashTxt">--</span></div>
+          <div class="res-bar"><div id="resFlashBar" style="width:0%"></div></div>
+        </div>
+        <div class="res-row">
+          <div class="row-head"><span class="val">Power Budget</span><span class="val" id="resPwrTxt">--</span></div>
+          <div class="res-bar"><div id="resPwrBar" style="width:0%"></div></div>
+        </div>
+        <div class="res-row">
+          <div class="row-head"><span class="val">Wi-Fi Signal</span><span class="val" id="resWifiTxt">--</span></div>
+          <div class="res-bar"><div id="resWifiBar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-k">MCU / Clock</div><div class="stat-v" id="stCpu">BK7231T • 120MHz</div></div>
+          <div class="stat-box"><div class="stat-k">Flash Chip</div><div class="stat-v" id="stFlashChip">2.0 MB</div></div>
+          <div class="stat-box"><div class="stat-k">Free / Min RAM</div><div class="stat-v" id="stHeap">--</div></div>
+          <div class="stat-box"><div class="stat-k">Loop / Render</div><div class="stat-v" id="stPerf">--</div></div>
+          <div class="stat-box"><div class="stat-k">Wi-Fi / IP</div><div class="stat-v" id="stRssi">--</div></div>
+          <div class="stat-box"><div class="stat-k">Est. Power</div><div class="stat-v" id="stMa">--</div></div>
+          <div class="stat-box"><div class="stat-k">Uptime</div><div class="stat-v" id="stUp">--</div></div>
+          <div class="stat-box"><div class="stat-k">MAC Address</div><div class="stat-v" id="stMac" style="font-size:0.75rem;">--</div></div>
+        </div>
+        <div class="val" style="font-size:0.72rem;line-height:1.45;">
+          <b>Shortcuts:</b> Space = Power &bull; &uarr;/&darr; = Brightness &bull; &larr;/&rarr; = Scenes &bull; 1–6 = Presets
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>LED Count (1–60)</label><input type="number" id="cfgCount" min="1" max="60" value="59"></div>
+      <div class="field"><label>Data Pin (Fixed P16 SPI)</label><input type="number" id="cfgPin" value="16" readonly style="opacity:0.7;"></div>
+      <div class="field">
+        <label>Color Order</label>
+        <select id="cfgOrder">
+          <option value="RGB">RGB</option><option value="GRB">GRB</option>
+          <option value="BRG">BRG</option><option value="GBR">GBR</option>
+          <option value="RBG">RBG</option><option value="BGR">BGR</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Power Limit</label>
+        <select id="cfgMaxMa">
+          <option value="750">750 mA (USB Safe)</option>
+          <option value="800">800 mA (Low)</option>
+          <option value="1200">1200 mA (Balanced)</option>
+          <option value="2000">2000 mA (High)</option>
+          <option value="0">Unlimited</option>
+        </select>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Physical Control</label>
+        <select id="cfgInMode" onchange="updateInHelp()">
+          <option value="1">Dual Push Buttons (L/R)</option>
+          <option value="2">Disabled</option>
+        </select>
+      </div>
+      <div class="field"><label>Left Button Pin (P8)</label><input type="number" id="cfgBtnPin" min="0" max="26" value="8"></div>
+    </div>
+    <div class="val" id="inHelp" style="font-size:0.72rem;line-height:1.4;"></div>
+    <div class="drawer open" id="btnMapDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('btnMapDrawer')" style="background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.8rem;">Dual Button Actions (Left / Right)</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="grid-2">
+          <div class="field"><label>Right Button Pin (P9, -1=Off)</label><input type="number" id="cfgBtn2Pin" min="-1" max="26" value="9"></div>
+          <div class="field"><label>Both (L+R) Combo</label><select id="cfgBCmb"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Tap (1x)</label><select id="cfgB1S"></select></div>
+          <div class="field"><label>Right Tap (1x)</label><select id="cfgB2S"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Double (2x)</label><select id="cfgB1D"></select></div>
+          <div class="field"><label>Right Double (2x)</label><select id="cfgB2D"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Hold (0.45s+)</label><select id="cfgB1L"></select></div>
+          <div class="field"><label>Right Hold (0.45s+)</label><select id="cfgB2L"></select></div>
+        </div>
+        <div class="val" style="font-size:0.71rem;line-height:1.35;">3x Tap = Brightness Cycle • 4x Tap = Next Preset</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="grid-2">
+      <div class="field"><label>Timezone (UTC Offset Hr)</label><input type="number" id="cfgTz" step="0.5" min="-12" max="14" value="5.5"></div>
+      <div class="field"><label>Custom Wi-Fi SSID (Optional)</label><input type="text" id="cfgSsid" placeholder="v20p"></div>
+    </div>
+    <div class="field"><label>Wi-Fi Password</label><input type="password" id="cfgPass" placeholder="••••••••"></div>
+    <div class="drawer" id="otaDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('otaDrawer')" style="background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.8rem;">Wireless Firmware Update (OTA)</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="val" style="font-size:0.72rem;line-height:1.4;">Upload LibreTiny <code>.uf2</code> firmware directly over Wi-Fi (no USB cable needed).</div>
+        <input type="file" id="otaFile" accept=".uf2,.bin,.rbl" style="font-size:0.78rem;color:var(--muted);">
+        <div class="ota-prog" id="otaProg"><div id="otaBar"></div></div>
+        <div class="val" id="otaStatus" style="font-size:0.72rem;"></div>
+        <button class="btn primary" id="otaBtn" onclick="uploadOta()">Upload &amp; Reboot</button>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="runTest()">Test LEDs</button>
+      <button class="btn danger" style="flex:0 0 88px;" onclick="rebootDevice()">Reboot</button>
+      <button class="btn primary" onclick="saveSettings()">Save</button>
+    </div>
+    <div class="val" style="font-size:0.72rem;line-height:1.4;">
+      <b>Home Assistant / Sync:</b> Auto-discovers as WLED on local Wi-Fi (DDP :4048, WLED UDP :21324).
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCENES = [
+  { id: 0,  name: 'Solid',         dot: '#ffb454' },
+  { id: 1,  name: 'Rainbow',       dot: 'linear-gradient(135deg,#f59e0b,#3b82f6,#ec4899)' },
+  { id: 2,  name: 'Aurora',        dot: '#2dd4bf' },
+  { id: 3,  name: 'Candle',        dot: '#f97316' },
+  { id: 4,  name: 'Breathing',     dot: '#818cf8' },
+  { id: 5,  name: 'Comet',         dot: '#38bdf8' },
+  { id: 6,  name: 'Scanner',       dot: '#ef4444' },
+  { id: 7,  name: 'Twinkle',       dot: '#e0e7ff' },
+  { id: 8,  name: 'Ocean',         dot: '#0ea5e9' },
+  { id: 9,  name: 'Color Fade',    dot: '#f43f5e' },
+  { id: 10, name: 'Sunset Glow',   dot: 'linear-gradient(135deg,#f97316,#ec4899)' },
+  { id: 11, name: 'Dual Chase',    dot: 'linear-gradient(135deg,#38bdf8,#a855f7)' },
+  { id: 12, name: 'Lightning',     dot: '#e2e8f0' },
+  { id: 13, name: 'Meteor',        dot: '#60a5fa' },
+  { id: 14, name: 'Bouncing',      dot: '#fb7185' },
+  { id: 15, name: 'Confetti',      dot: 'linear-gradient(135deg,#facc15,#ec4899,#22d3ee)' },
+  { id: 16, name: 'Plasma',        dot: 'linear-gradient(135deg,#06b6d4,#8b5cf6)' },
+  { id: 17, name: 'Party Strobe',  dot: '#ffffff' },
+  { id: 18, name: 'Cozy Fire',     dot: 'linear-gradient(135deg,#dc2626,#f97316,#facc15)' },
+  { id: 19, name: 'Cyberpunk',     dot: 'linear-gradient(135deg,#ec4899,#00f0ff)' },
+  { id: 20, name: 'Matrix',        dot: '#22c55e' },
+  { id: 21, name: 'Lava Lamp',     dot: 'linear-gradient(135deg,#ef4444,#f59e0b)' },
+  { id: 22, name: 'Glitter',       dot: 'linear-gradient(135deg,#f8fafc,#a855f7)' },
+  { id: 23, name: 'Dual Breathe',  dot: 'linear-gradient(135deg,#fb923c,#3b82f6)' },
+  { id: 24, name: 'Theater Chase', dot: '#fde047' },
+  { id: 25, name: 'Fireflies',     dot: '#eab308' },
+  { id: 26, name: 'Raindrops',     dot: '#38bdf8' },
+  { id: 27, name: 'Ping-Pong',     dot: 'linear-gradient(135deg,#f43f5e,#2dd4bf)' },
+  { id: 28, name: 'Vaporwave',     dot: 'linear-gradient(135deg,#ec4899,#38bdf8)' },
+  { id: 29, name: 'Binary Pulse',  dot: '#a855f7' },
+  { id: 30, name: 'Plasma Ripple', dot: 'linear-gradient(135deg,#14b8a6,#8b5cf6,#ec4899)' },
+  { id: 31, name: 'Police Siren',  dot: 'linear-gradient(90deg,#ef4444,#3b82f6)' }
+];
+const PRESET_NAMES = ['Warm Cozy', 'Focus', 'Aurora', 'Sunset', 'Night', 'Party'];
+
+let s = {
+  on: true, bri: 70, spd: 50, inten: 50, sat: 100, gam: true, fx: 0,
+  r: 255, g: 180, b: 84, r2: 59, g2: 130, b2: 246,
+  rev: false, mir: false, zonesOn: false, paintOn: false, playlist: false,
+  z: [{ en:true, r:255, g:180, b:84 }, { en:true, r:56, g:189, b:248 }, { en:true, r:168, g:85, b:247 }],
+  count: 59, pin: 16, order: 'GRB', maxMa: 750, tz: 5.5,
+  timerRem: 0, pomoMode: 0, pomoRem: 0, extSync: false, extRx: false, extMute: false, wsStream: false, timeStr: '',
+  rssi: -50, estMa: 0, uptime: 0, freeHeap: 0,
+  srEn: false, srH: 7, srM: 0, srDur: 15,
+  schEn: false, schOnH: 18, schOnM: 30, schOffH: 23, schOffM: 30,
+  inMode: 1, btnPin: 8, btn2Pin: 9, b1s: 1, b1d: 3, b1l: 6, b2s: 2, b2d: 4, b2l: 7, bcmb: 13,
+  monS: 1, monE: 36, monFlip: false, ambZ: 3, ambBgM: 0, ambBgR: 255, ambBgG: 165, ambBgB: 80, ambBgBri: 75,
+  ambSm: 45, ambBst: 135, ambAlw: 0, swFx: 0, ambCrop: true, favMask: 0,
+  batOk: false, batRaw: 0, batMv: 0, batPct: 0, batLow: false, batMode: 0, batScale: 2.0, batCapMah: 1000, batLoadMa: 122, batRemMin: 0,
+  calR: 100, calG: 100, calB: 100,
+  presets: []
+};
+let showFavOnly = false, ambSmBuf = [], colorTarget = 1, calTimer = null;
+let specFlip = localStorage.getItem('chaos_spec_flip') === '1';
+const THEMES = ['midnight', 'amoled', 'sunset', 'emerald', 'daylight'];
+function setTheme(name) {
+  if (!THEMES.includes(name)) name = 'midnight';
+  document.documentElement.setAttribute('data-theme', name);
+  localStorage.setItem('chaos_theme', name);
+  document.querySelectorAll('.theme-chip').forEach(el => el.classList.toggle('active', el.dataset.th === name));
+}
+function cycleTheme() {
+  const cur = localStorage.getItem('chaos_theme') || 'midnight';
+  const nxt = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+  setTheme(nxt);
+  toast('Theme: ' + nxt.charAt(0).toUpperCase() + nxt.slice(1));
+}
+function toggleSpecFlip() {
+  specFlip = !specFlip;
+  localStorage.setItem('chaos_spec_flip', specFlip ? '1' : '0');
+  drawSpectrum();
+  syncSpectrumReticle();
+  updateSpecFlipBtn();
+  toast(specFlip ? 'Spectrum: Right → Left' : 'Spectrum: Left → Right');
+}
+function updateSpecFlipBtn() {
+  const b = document.getElementById('specFlipBtn');
+  if (b) { b.classList.toggle('on', specFlip); b.innerHTML = specFlip ? '&#8644; R&rarr;L' : '&#8644; L&rarr;R'; }
+}
+
+let ws = null, pendingTimer = null, lastInteraction = 0, savePresetMode = false;
+let syncActive = false, syncType = 'music', musicMode = 'spectrum', syncTimer = null;
+let audioCtx = null, analyser = null, micStream = null, screenStream = null, screenVid = null;
+let screenCanvas = document.createElement('canvas'), screenCtx = screenCanvas.getContext('2d', { willReadFrequently: true });
+screenCanvas.width = 64; screenCanvas.height = 36;
+let animTick = 0, liveFrameRgb = null;
+
+// Pixel Painter state
+let paintBuf = new Uint8Array(60 * 3);
+let brushCol = '#38bdf8', eraserMode = false, isPainting = false, paintThrottle = null;
+
+function toast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  clearTimeout(t._id); t._id = setTimeout(() => t.classList.remove('show'), 2100);
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(x => Number(x).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  return { r: parseInt(hex.slice(0,2),16), g: parseInt(hex.slice(2,4),16), b: parseInt(hex.slice(4,6),16) };
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtUp(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m ${sec%60}s`;
+}
+function fmtRt(mins) {
+  if (!mins || mins <= 0) return '--';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? `~${h}h ${m}m` : `~${m}m`;
+}
+function rgbToHsv(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return { h, s: max === 0 ? 0 : d / max, v: max };
+}
+function hsvToRgb255(h, s, v) {
+  const i = Math.floor(h * 6), f = h * 6 - i;
+  const p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  let r, g, b;
+  switch (i % 6) {
+    case 0: r=v; g=t; b=p; break; case 1: r=q; g=v; b=p; break;
+    case 2: r=p; g=v; b=t; break; case 3: r=p; g=q; b=v; break;
+    case 4: r=t; g=p; b=v; break; default: r=v; g=p; b=q;
+  }
+  return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+}
+function drawSpectrum() {
+  const cv = document.getElementById('specCanvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  const hg = ctx.createLinearGradient(specFlip ? w : 0, 0, specFlip ? 0 : w, 0);
+  [
+    [0,'#ff0000'],[1/6,'#ffff00'],[2/6,'#00ff00'],
+    [3/6,'#00ffff'],[4/6,'#0000ff'],[5/6,'#ff00ff'],[1,'#ff0000']
+  ].forEach(([p, c]) => hg.addColorStop(p, c));
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, 0, w, h);
+  const vg = ctx.createLinearGradient(0, 0, 0, h);
+  vg.addColorStop(0, 'rgba(255,255,255,1)');
+  vg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, w, h);
+}
+function initSpectrumPicker() {
+  const wrap = document.getElementById('specWrap');
+  if (!wrap || wrap._bound) return;
+  wrap._bound = true;
+  drawSpectrum();
+  updateSpecFlipBtn();
+  let dragging = false;
+  const pickAt = (e) => {
+    const rect = wrap.getBoundingClientRect();
+    const xRaw = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const y = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    const hue = specFlip ? (1 - xRaw) : xRaw;
+    const rgb = hsvToRgb255(hue, y, 1.0);
+    const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+    const ret = document.getElementById('specReticle');
+    ret.style.left = (xRaw * 100) + '%';
+    ret.style.top = (y * 100) + '%';
+    ret.style.background = hex;
+    pickFromTarget(hex, true);
+  };
+  wrap.addEventListener('pointerdown', (e) => { dragging = true; wrap.setPointerCapture(e.pointerId); pickAt(e); });
+  wrap.addEventListener('pointermove', (e) => { if (dragging) pickAt(e); });
+  wrap.addEventListener('pointerup', () => { dragging = false; });
+  wrap.addEventListener('pointercancel', () => { dragging = false; });
+}
+function setColorTarget(t) {
+  colorTarget = t;
+  document.getElementById('tgtPrimaryBtn').classList.toggle('on', t === 1);
+  document.getElementById('tgtSecondaryBtn').classList.toggle('on', t === 2);
+  syncSpectrumReticle();
+}
+function syncSpectrumReticle() {
+  const ret = document.getElementById('specReticle');
+  if (!ret) return;
+  const r = colorTarget === 2 ? s.r2 : s.r;
+  const g = colorTarget === 2 ? s.g2 : s.g;
+  const b = colorTarget === 2 ? s.b2 : s.b;
+  const hsv = rgbToHsv(r, g, b);
+  const px = specFlip ? (1 - hsv.h) : hsv.h;
+  ret.style.left = (px * 100) + '%';
+  ret.style.top = (hsv.s * 100) + '%';
+  ret.style.background = rgbToHex(r, g, b);
+}
+function kelvinToRgb(k) {
+  const t = k / 100;
+  let r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  let g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  let b = t >= 66 ? 255 : (t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307);
+  return { r: Math.max(0,Math.min(255,Math.round(r))), g: Math.max(0,Math.min(255,Math.round(g))), b: Math.max(0,Math.min(255,Math.round(b))) };
+}
+
+function toggleDrawer(id) { document.getElementById(id).classList.toggle('open'); }
+function openTab(name) {
+  ['light','scenes','zones','sync'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+    document.getElementById('panel-' + t).classList.toggle('active', t === name);
+  });
+}
+
+function buildStripDots() {
+  const box = document.getElementById('stripDots');
+  const n = Math.min(60, Math.max(10, s.count));
+  if (box.children.length !== n) {
+    box.innerHTML = Array.from({length: n}, () => '<span class="led-dot"></span>').join('');
+  }
+}
+
+function buildPaintGrid() {
+  const grid = document.getElementById('paintGrid');
+  if (grid.children.length === s.count) return;
+  grid.innerHTML = Array.from({length: s.count}, (_, i) =>
+    `<div class="px-cell" data-idx="${i}" title="LED ${i+1}"></div>`
+  ).join('');
+  const paintAt = (e) => {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if (!el || !el.classList.contains('px-cell')) return;
+    const i = parseInt(el.dataset.idx, 10);
+    const c = eraserMode ? { r: 0, g: 0, b: 0 } : hexToRgb(brushCol);
+    paintBuf[i*3] = c.r; paintBuf[i*3+1] = c.g; paintBuf[i*3+2] = c.b;
+    el.style.background = eraserMode ? '#1a2133' : brushCol;
+    s.paintOn = true; s.on = true; s.zonesOn = false;
+    sendPaintFrame();
+  };
+  grid.onpointerdown = (e) => { isPainting = true; grid.setPointerCapture(e.pointerId); paintAt(e); };
+  grid.onpointermove = (e) => { if (isPainting) paintAt(e); };
+  grid.onpointerup = grid.onpointercancel = () => { isPainting = false; };
+}
+
+function sendPaintFrame(save = false) {
+  lastInteraction = Date.now();
+  clearTimeout(paintThrottle);
+  paintThrottle = setTimeout(() => {
+    if (ws && ws.readyState === 1 && !save) {
+      const f = new Uint8Array(1 + s.count * 3);
+      f[0] = 0xAB; // Paint frame header
+      f.set(paintBuf.subarray(0, s.count * 3), 1);
+      ws.send(f.buffer);
+    } else {
+      const hexList = [];
+      for (let i = 0; i < s.count; i++) {
+        hexList.push(rgbToHex(paintBuf[i*3], paintBuf[i*3+1], paintBuf[i*3+2]).slice(1));
+      }
+      fetch('/api/paint', { method: 'POST', body: (save ? 'SAVE:' : '') + hexList.join(',') });
+    }
+  }, save ? 0 : 28);
+}
+
+function setBrush(hex) {
+  brushCol = hex; eraserMode = false;
+  document.getElementById('dotBrush').style.background = hex;
+  document.getElementById('eraserBtn').classList.remove('on');
+}
+function toggleEraser() {
+  eraserMode = !eraserMode;
+  document.getElementById('eraserBtn').classList.toggle('on', eraserMode);
+}
+function clearPaint() {
+  paintBuf.fill(0);
+  document.querySelectorAll('.px-cell').forEach(el => el.style.background = '#1a2133');
+  s.paintOn = true; sendPaintFrame(false);
+}
+function savePaintToFlash() { sendPaintFrame(true); toast('Custom pixel pattern saved'); }
+
+function applyGradient() {
+  const c0 = hexToRgb(document.getElementById('g0Input').value);
+  const c1 = hexToRgb(document.getElementById('g1Input').value);
+  const c2 = hexToRgb(document.getElementById('g2Input').value);
+  const cells = document.getElementById('paintGrid').children;
+  for (let i = 0; i < s.count; i++) {
+    const t = s.count > 1 ? i / (s.count - 1) : 0;
+    let r, g, b;
+    if (t < 0.5) {
+      const k = t * 2;
+      r = Math.round(c0.r*(1-k) + c1.r*k); g = Math.round(c0.g*(1-k) + c1.g*k); b = Math.round(c0.b*(1-k) + c1.b*k);
+    } else {
+      const k = (t - 0.5) * 2;
+      r = Math.round(c1.r*(1-k) + c2.r*k); g = Math.round(c1.g*(1-k) + c2.g*k); b = Math.round(c1.b*(1-k) + c2.b*k);
+    }
+    paintBuf[i*3] = r; paintBuf[i*3+1] = g; paintBuf[i*3+2] = b;
+    if (cells[i]) cells[i].style.background = `rgb(${r},${g},${b})`;
+  }
+  s.paintOn = true; s.on = true; s.zonesOn = false;
+  sendPaintFrame(false);
+  renderVirtualStrip();
+  toast('Gradient applied');
+}
+
+function renderVirtualStrip() {
+  buildStripDots();
+  const dots = document.getElementById('stripDots').children;
+  const n = dots.length;
+  animTick += 0.14;
+  for (let i = 0; i < n; i++) {
+    const src = s.rev ? (n - 1 - i) : i;
+    if (!s.on) { dots[i].style.background = 'var(--surface-2)'; continue; }
+    if (syncActive && liveFrameRgb && liveFrameRgb.length >= n * 3) {
+      dots[i].style.background = `rgb(${liveFrameRgb[src*3]},${liveFrameRgb[src*3+1]},${liveFrameRgb[src*3+2]})`;
+      continue;
+    }
+    if (s.paintOn) {
+      dots[i].style.background = `rgb(${paintBuf[src*3]},${paintBuf[src*3+1]},${paintBuf[src*3+2]})`;
+      continue;
+    }
+    let r = s.r, g = s.g, b = s.b;
+    if (s.zonesOn) {
+      const zi = src < n/3 ? 0 : (src < 2*n/3 ? 1 : 2);
+      const zn = s.z[zi];
+      r = zn.en ? zn.r : 20; g = zn.en ? zn.g : 24; b = zn.en ? zn.b : 34;
+    } else if ([1,16,22,30].includes(s.fx)) {
+      dots[i].style.background = `hsl(${((src * 360 / n) + animTick * 40) % 360},95%,55%)`; continue;
+    } else if (s.fx === 2) {
+      dots[i].style.background = `hsl(${155 + Math.sin(src * 0.25 + animTick) * 65},90%,50%)`; continue;
+    } else if (s.fx === 3 || s.fx === 18 || s.fx === 21) {
+      dots[i].style.background = `hsl(${14 + (src%5)*5},95%,${36 + Math.sin(src * 0.7 + animTick * 3) * 18}%)`; continue;
+    } else if (s.fx === 19 || s.fx === 28) {
+      const t = (Math.sin(src * 0.2 + animTick) + 1) * 0.5;
+      r = Math.round(255*(1-t) + 40*t); g = Math.round(45*(1-t) + 215*t); b = Math.round(180*(1-t) + 255*t);
+    } else if (s.fx === 20) {
+      const lit = Math.sin(src * 0.9 + animTick * 2.5) > 0.35 ? 1 : 0.14;
+      r = Math.round(20 * lit); g = Math.round(255 * lit); b = Math.round(70 * lit);
+    } else if (s.fx === 25) {
+      const lit = Math.sin(src * 1.7 + animTick * 1.4) > 0.75 ? 1 : 0.08;
+      r = Math.round(255 * lit); g = Math.round(215 * lit); b = Math.round(65 * lit);
+    } else if (s.fx === 26) {
+      const lit = Math.sin(src * 1.3 - animTick * 2.1) > 0.65 ? 1 : 0.08;
+      r = Math.round(50 * lit); g = Math.round(170 * lit); b = Math.round(255 * lit);
+    } else if (s.fx === 31) {
+      const left = src < n / 2;
+      const hi = Math.floor(animTick * 2) % 2 === (left ? 0 : 1);
+      r = left && hi ? 255 : 0; g = 0; b = !left && hi ? 255 : 0;
+    } else if (s.fx === 10) {
+      const t = src / (n - 1);
+      r = Math.round(s.r*(1-t) + s.r2*t); g = Math.round(s.g*(1-t) + s.g2*t); b = Math.round(s.b*(1-t) + s.b2*t);
+    } else if ([5,6,11,13,14,23,24,27,29].includes(s.fx)) {
+      const t = (Math.sin(src * 0.35 + animTick) + 1) * 0.5;
+      r = Math.round(s.r*(1-t) + s.r2*t); g = Math.round(s.g*(1-t) + s.g2*t); b = Math.round(s.b*(1-t) + s.b2*t);
+    }
+    dots[i].style.background = `rgb(${r},${g},${b})`;
+  }
+}
+
+function setSceneFilter(fav) {
+  showFavOnly = fav;
+  document.getElementById('scAllBtn').classList.toggle('on', !fav);
+  document.getElementById('scFavBtn').classList.toggle('on', fav);
+  buildScenes();
+}
+function toggleFav(e, id) {
+  e.stopPropagation();
+  s.favMask ^= (1 << id);
+  fetch(`/api/set?fav=${id}`);
+  buildScenes();
+}
+function buildScenes() {
+  const list = showFavOnly ? SCENES.filter(sc => ((s.favMask >>> sc.id) & 1) === 1) : SCENES;
+  document.getElementById('sceneGrid').innerHTML = list.length ? list.map(sc => {
+    const isFav = ((s.favMask >>> sc.id) & 1) === 1;
+    return `
+    <button class="scene ${!s.paintOn && s.fx === sc.id ? 'active' : ''}" onclick="setFx(${sc.id})">
+      <span class="scene-dot" style="background:${sc.dot}"></span>
+      <span>${sc.name}</span>
+      <span class="scene-star ${isFav ? 'on' : ''}" onclick="toggleFav(event,${sc.id})" title="Favorite">${isFav ? '&#9733;' : '&#9734;'}</span>
+    </button>`;
+  }).join('') : `<div class="val" style="grid-column:1/-1;padding:12px 0;text-align:center;">No favorite scenes yet — tap &#9734; on any scene!</div>`;
+}
+
+function buildPresets() {
+  document.getElementById('presetGrid').innerHTML = Array.from({length: 6}, (_, idx) => {
+    const p = s.presets[idx] || { fx: 0, r: 255, g: 180, b: 84 };
+    const col = p.fx === 1 ? 'linear-gradient(90deg,#f59e0b,#3b82f6,#ec4899)' : rgbToHex(p.r, p.g, p.b);
+    return `
+      <button class="preset-btn" onclick="clickPreset(${idx})">
+        <span class="preset-bar" style="background:${col}"></span>
+        <span>${savePresetMode ? 'Save #' + (idx+1) : PRESET_NAMES[idx]}</span>
+      </button>
+    `;
+  }).join('');
+}
+
+function render() {
+  const h1 = rgbToHex(s.r, s.g, s.b);
+  const h2 = rgbToHex(s.r2, s.g2, s.b2);
+  const pb = document.getElementById('pwrBtn');
+  pb.classList.toggle('on', s.on); pb.textContent = s.on ? 'ON' : 'OFF';
+
+  document.getElementById('briSlider').value = s.bri;
+  document.getElementById('briVal').textContent = s.bri + '%';
+  document.getElementById('satSlider').value = s.sat !== undefined ? s.sat : 100;
+  document.getElementById('satVal').textContent = (s.sat !== undefined ? s.sat : 100) + '%';
+  const gBtn = document.getElementById('gammaBtn');
+  gBtn.classList.toggle('on', s.gam !== false);
+  gBtn.textContent = (s.gam !== false) ? '• Gamma Rich' : 'Exact Match';
+  const rqBtn = document.getElementById('revQuickBtn');
+  if (rqBtn) { rqBtn.classList.toggle('on', !!s.rev); rqBtn.textContent = s.rev ? 'Strip: R→L' : 'Strip: L→R'; }
+  document.getElementById('spdSlider').value = s.spd;
+  document.getElementById('spdVal').textContent = s.spd + '%';
+  document.getElementById('intSlider').value = s.inten;
+  document.getElementById('intVal').textContent = s.inten + '%';
+  const activeHex = colorTarget === 2 ? h2 : h1;
+  document.getElementById('hexVal').textContent = activeHex;
+  document.getElementById('hexSwatch').style.background = activeHex;
+  document.getElementById('colorInput').value = activeHex.toLowerCase();
+  document.getElementById('c1Input').value = h1.toLowerCase();
+  document.getElementById('c2Input').value = h2.toLowerCase();
+  document.getElementById('dotC1').style.background = h1;
+  document.getElementById('dotC2').style.background = h2;
+  syncSpectrumReticle();
+  if (document.activeElement.tagName !== 'INPUT') {
+    document.getElementById('calRSlider').value = s.calR !== undefined ? s.calR : 100;
+    document.getElementById('calGSlider').value = s.calG !== undefined ? s.calG : 100;
+    document.getElementById('calBSlider').value = s.calB !== undefined ? s.calB : 100;
+  }
+  document.getElementById('calRVal').textContent = (s.calR !== undefined ? s.calR : 100) + '%';
+  document.getElementById('calGVal').textContent = (s.calG !== undefined ? s.calG : 100) + '%';
+  document.getElementById('calBVal').textContent = (s.calB !== undefined ? s.calB : 100) + '%';
+
+  const sc = SCENES.find(x => x.id === s.fx) || SCENES[0];
+  document.getElementById('fxName').textContent = s.paintOn ? 'Custom Pixels' : sc.name;
+  document.getElementById('revBtn').classList.toggle('on', s.rev);
+  document.getElementById('mirBtn').classList.toggle('on', s.mir);
+  document.getElementById('zoneSwitch').classList.toggle('on', s.zonesOn);
+  document.getElementById('cycleBtn').classList.toggle('on', s.playlist);
+
+  const z1End = Math.floor(s.count / 3);
+  const z2End = Math.floor((s.count * 2) / 3);
+  document.getElementById('z0Range').textContent = `LEDs 1 – ${z1End}`;
+  document.getElementById('z1Range').textContent = `LEDs ${z1End+1} – ${z2End}`;
+  document.getElementById('z2Range').textContent = `LEDs ${z2End+1} – ${s.count}`;
+
+  [0,1,2].forEach(i => {
+    const zc = rgbToHex(s.z[i].r, s.z[i].g, s.z[i].b);
+    document.getElementById(`z${i}Col`).value = zc.toLowerCase();
+    document.getElementById(`z${i}Wrap`).style.background = zc;
+    document.getElementById(`z${i}Sw`).classList.toggle('on', s.z[i].en);
+  });
+
+  document.querySelectorAll('.swatch').forEach(el => {
+    el.classList.toggle('active', el.dataset.hex.toUpperCase() === activeHex);
+  });
+
+  document.getElementById('telePill').textContent = `${s.estMa} mA`;
+  const bb = document.getElementById('batBadge');
+  const brtEl = document.getElementById('briRtVal');
+  if (s.batOk) {
+    const rtStr = fmtRt(s.batRemMin);
+    bb.style.display = 'inline-block';
+    bb.textContent = `${(s.batMv/1000).toFixed(2)}V · ${s.batPct}% · ${rtStr}`;
+    bb.className = 'badge ' + (s.batLow ? 'bat-low' : (s.batPct <= 40 ? 'bat-warn' : 'bat-ok'));
+    brtEl.textContent = `${rtStr} left`;
+    brtEl.style.color = s.batLow ? '#fca5a5' : (s.batPct <= 40 ? '#fcd34d' : '#86efac');
+    document.getElementById('batStatTxt').textContent = s.batLow ? `${s.batPct}% (LOW!)` : `${s.batPct}%`;
+    document.getElementById('stBatMv').textContent = `${(s.batMv/1000).toFixed(3)} V`;
+    document.getElementById('stBatRaw').textContent = `${s.batRaw}`;
+    document.getElementById('stBatRt').textContent = rtStr;
+    document.getElementById('stBatRt').style.color = s.batLow ? '#fca5a5' : (s.batPct <= 40 ? '#fcd34d' : '#86efac');
+    document.getElementById('stBatLoad').textContent = `${s.batLoadMa || (s.estMa + 75)} mA`;
+  } else {
+    bb.style.display = 'none';
+    brtEl.textContent = '--';
+    document.getElementById('batStatTxt').textContent = 'Check ADC';
+    document.getElementById('stBatMv').textContent = '--';
+    document.getElementById('stBatRaw').textContent = `${s.batRaw || '--'}`;
+    document.getElementById('stBatRt').textContent = '--';
+    document.getElementById('stBatLoad').textContent = '--';
+  }
+  const totRam = s.totalRam || 262144;
+  const freeH = s.freeHeap || 0;
+  const usedH = Math.max(0, totRam - freeH);
+  const ramPct = Math.min(100, Math.round((usedH / totRam) * 100));
+  document.getElementById('resRamTxt').textContent = `${Math.round(usedH/1024)} / ${Math.round(totRam/1024)} KB (${ramPct}%)`;
+  const rrb = document.getElementById('resRamBar'); rrb.style.width = ramPct + '%'; rrb.className = ramPct > 85 ? 'low' : (ramPct > 70 ? 'warn' : 'ok');
+
+  const appUsed = s.appUsed || 625000, appLim = s.appLimit || 1083136;
+  const flPct = Math.min(100, Math.round((appUsed / appLim) * 100));
+  document.getElementById('resFlashTxt').textContent = `${Math.round(appUsed/1024)} / ${Math.round(appLim/1024)} KB (${flPct}%)`;
+  document.getElementById('resFlashBar').style.width = flPct + '%';
+
+  const maxP = s.maxMa > 0 ? s.maxMa : 2000;
+  const pwrPct = Math.min(100, Math.round((s.estMa / maxP) * 100));
+  document.getElementById('resPwrTxt').textContent = `${s.estMa} / ${s.maxMa || '∞'} mA (${(s.estMa*0.005).toFixed(2)}W)`;
+  const rpb = document.getElementById('resPwrBar'); rpb.style.width = pwrPct + '%'; rpb.className = pwrPct > 85 ? 'warn' : 'ok';
+
+  const sigPct = Math.max(0, Math.min(100, Math.round((s.rssi + 100) * 2)));
+  document.getElementById('resWifiTxt').textContent = `${s.rssi} dBm (${sigPct}%)`;
+  const rwb = document.getElementById('resWifiBar'); rwb.style.width = sigPct + '%'; rwb.className = sigPct < 35 ? 'low' : (sigPct < 60 ? 'warn' : 'ok');
+
+  document.getElementById('stCpu').textContent = `${s.chip || 'BK7231T'} • ${s.cpuMhz || 120}MHz`;
+  document.getElementById('stFlashChip').textContent = `${((s.flashTotal || 2097152) / 1048576).toFixed(1)} MB`;
+  document.getElementById('stHeap').textContent = `${Math.round(freeH/1024)} KB (min ${Math.round((s.minHeap || freeH)/1024)})`;
+  document.getElementById('stPerf').textContent = `${s.loopHz || '--'} Hz • ${s.renderUs || '--'} µs`;
+  document.getElementById('stRssi').textContent = `${s.ip || location.hostname}`;
+  document.getElementById('stMa').textContent = `${s.estMa} mA (${(s.estMa*0.005).toFixed(2)}W)`;
+  document.getElementById('stUp').textContent = fmtUp(s.uptime);
+  document.getElementById('stMac').textContent = s.mac || '--';
+
+  const tb = document.getElementById('timerBadge');
+  const ts = document.getElementById('timerStatus');
+  if (s.pomoMode > 0) {
+    const m = Math.ceil(s.pomoRem / 60);
+    tb.classList.add('show'); tb.textContent = (s.pomoMode === 1 ? 'Focus ' : 'Break ') + m + 'm';
+    document.getElementById('pomoBtn').classList.add('on');
+    document.getElementById('pomoBtn').textContent = 'Stop';
+    document.getElementById('pomoStatus').textContent = (s.pomoMode === 1 ? 'Focusing: ' : 'Break: ') + m + ' min left';
+  } else {
+    document.getElementById('pomoBtn').classList.remove('on');
+    document.getElementById('pomoBtn').textContent = 'Start';
+    document.getElementById('pomoStatus').textContent = 'Steady focus glow, pulses cyan on break';
+    if (s.timerRem > 0) {
+      const m = Math.ceil(s.timerRem / 60);
+      tb.classList.add('show'); tb.textContent = `${m}m`;
+      ts.textContent = `${m} min left`;
+    } else {
+      tb.classList.remove('show'); ts.textContent = 'Off';
+    }
+  }
+  const eb = document.getElementById('extBadge');
+  if (s.wsStream) {
+    eb.classList.add('show'); eb.textContent = 'Web Sync (Stop)';
+  } else if (s.extSync) {
+    eb.classList.add('show'); eb.textContent = 'UDP Sync (Pause)';
+  } else if (s.extRx && s.extMute) {
+    eb.classList.add('show'); eb.textContent = 'UDP Paused (Resume)';
+  } else {
+    eb.classList.remove('show');
+  }
+
+  if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+    document.getElementById('srSwitch').classList.toggle('on', s.srEn);
+    document.getElementById('srTime').value = `${pad2(s.srH)}:${pad2(s.srM)}`;
+    document.getElementById('srMins').value = s.srDur;
+    document.getElementById('schSwitch').classList.toggle('on', s.schEn);
+    document.getElementById('schOnTime').value = `${pad2(s.schOnH)}:${pad2(s.schOnM)}`;
+    document.getElementById('schOffTime').value = `${pad2(s.schOffH)}:${pad2(s.schOffM)}`;
+    document.getElementById('cfgMonS').value = s.monS || 1;
+    document.getElementById('cfgMonE').value = s.monE || s.count;
+    const fse = document.getElementById('fullStripEndLbl');
+    if (fse) fse.textContent = s.count;
+    document.getElementById('cfgAmbZ').value = s.ambZ || 3;
+    document.getElementById('cfgAmbBgM').value = s.ambBgM || 0;
+    document.getElementById('ambAlwSw').classList.toggle('on', !!s.ambAlw);
+    document.getElementById('swFxSw').classList.toggle('on', !!s.swFx);
+    document.getElementById('ambCropSw').classList.toggle('on', s.ambCrop !== false);
+    document.getElementById('monFlipSw').classList.toggle('on', !!s.monFlip);
+    document.getElementById('cfgAmbSm').value = s.ambSm !== undefined ? s.ambSm : 45;
+    document.getElementById('cfgAmbBst').value = s.ambBst !== undefined ? s.ambBst : 135;
+    document.getElementById('cfgAmbBgBri').value = s.ambBgBri !== undefined ? s.ambBgBri : 75;
+    const bgHex = rgbToHex(s.ambBgR || 255, s.ambBgG || 165, s.ambBgB || 80);
+    document.getElementById('ambBgCol').value = bgHex.toLowerCase();
+    document.getElementById('dotAmbBg').style.background = bgHex;
+  }
+
+  buildPaintGrid();
+  buildScenes();
+  buildPresets();
+  renderVirtualStrip();
+}
+
+function pushState(immediate = false) {
+  lastInteraction = Date.now();
+  const send = async () => {
+    const q = `/api/set?on=${s.on?1:0}&bri=${s.bri}&spd=${s.spd}&int=${s.inten}&sat=${s.sat!==undefined?s.sat:100}&gam=${s.gam!==false?1:0}&fx=${s.fx}` +
+              `&r=${s.r}&g=${s.g}&b=${s.b}&r2=${s.r2}&g2=${s.g2}&b2=${s.b2}` +
+              `&rev=${s.rev?1:0}&mir=${s.mir?1:0}&zn=${s.zonesOn?1:0}&pl=${s.playlist?1:0}&pt=${s.paintOn?1:0}`;
+    try {
+      await fetch(q);
+      document.getElementById('connDot').classList.remove('off');
+    } catch {
+      document.getElementById('connDot').classList.add('off');
+    }
+  };
+  if (immediate) { clearTimeout(pendingTimer); send(); }
+  else { clearTimeout(pendingTimer); pendingTimer = setTimeout(send, 45); }
+}
+
+function togglePower() { s.on = !s.on; render(); pushState(true); }
+function onBri(v) { s.bri = parseInt(v,10); render(); pushState(false); }
+function onSat(v) { s.sat = parseInt(v,10); render(); pushState(false); }
+function toggleGamma() { s.gam = (s.gam === false); render(); pushState(true); }
+function swapColors() {
+  const tr = s.r, tg = s.g, tb = s.b;
+  s.r = s.r2; s.g = s.g2; s.b = s.b2; s.r2 = tr; s.g2 = tg; s.b2 = tb;
+  render(); pushState(true);
+}
+function onSpd(v) { s.spd = parseInt(v,10); render(); pushState(false); }
+function onInt(v) { s.inten = parseInt(v,10); render(); pushState(false); }
+function onKelvin(k) {
+  k = parseInt(k, 10);
+  document.getElementById('kelvinVal').textContent = k < 3200 ? 'Warm' : (k < 4800 ? 'Neutral' : 'Cool');
+  const c = kelvinToRgb(k);
+  s.r = c.r; s.g = c.g; s.b = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.fx = 0; s.playlist = false;
+  render(); pushState(false);
+}
+function pickSolid(hex) {
+  const c = hexToRgb(hex);
+  s.r = c.r; s.g = c.g; s.b = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.fx = 0; s.playlist = false;
+  render(); pushState(false);
+}
+function pickSwatch(hex) { pickFromTarget(hex, false); }
+function pickFromTarget(hex, fromSpec = false) {
+  if (colorTarget === 2) { pickSecondary(hex); }
+  else {
+    const c = hexToRgb(hex);
+    s.r = c.r; s.g = c.g; s.b = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.fx = 0; s.playlist = false;
+    render(); pushState(fromSpec ? false : true);
+  }
+}
+function onCalSlider(ch, v) {
+  const val = parseInt(v, 10);
+  if (ch === 'R') s.calR = val;
+  else if (ch === 'G') s.calG = val;
+  else s.calB = val;
+  document.getElementById('cal' + ch + 'Val').textContent = val + '%';
+  lastInteraction = Date.now();
+  clearTimeout(calTimer);
+  calTimer = setTimeout(() => fetch(`/api/cfg?calR=${s.calR}&calG=${s.calG}&calB=${s.calB}`), 60);
+}
+function resetCal() {
+  s.calR = 100; s.calG = 100; s.calB = 100;
+  fetch('/api/cfg?calR=100&calG=100&calB=100').then(() => { toast('RGB balance reset to 100%'); render(); });
+}
+function runRgbTest() {
+  fetch('/api/test?mode=rgb');
+  toast('Flashing Red → Green → Blue...');
+}
+function pickPrimary(hex) {
+  const c = hexToRgb(hex);
+  s.r = c.r; s.g = c.g; s.b = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false;
+  if (![0,4,5,6,7,10,11,13,14].includes(s.fx)) s.fx = 0;
+  render(); pushState(false);
+}
+function pickSecondary(hex) {
+  const c = hexToRgb(hex);
+  s.r2 = c.r; s.g2 = c.g; s.b2 = c.b; s.on = true; s.paintOn = false;
+  render(); pushState(false);
+}
+function setFx(id) { s.fx = id; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false; render(); pushState(true); }
+function toggleRev() { s.rev = !s.rev; render(); pushState(true); }
+function toggleMir() { s.mir = !s.mir; render(); pushState(true); }
+function togglePlaylist() { s.playlist = !s.playlist; s.on = true; s.zonesOn = false; s.paintOn = false; render(); pushState(true); toast(s.playlist ? 'Preset cycle active' : 'Cycle stopped'); }
+
+function toggleZones() { s.zonesOn = !s.zonesOn; s.on = true; s.playlist = false; s.paintOn = false; render(); pushState(true); }
+function setZoneCol(idx, hex) {
+  const c = hexToRgb(hex);
+  s.z[idx].r = c.r; s.z[idx].g = c.g; s.z[idx].b = c.b;
+  s.z[idx].en = true; s.zonesOn = true; s.on = true; s.paintOn = false;
+  render();
+  lastInteraction = Date.now();
+  clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(() => fetch(`/api/zone?id=${idx}&en=1&r=${c.r}&g=${c.g}&b=${c.b}`), 45);
+}
+function toggleZoneEn(idx) {
+  s.z[idx].en = !s.z[idx].en; s.zonesOn = true; s.on = true; s.paintOn = false;
+  render();
+  fetch(`/api/zone?id=${idx}&en=${s.z[idx].en?1:0}&r=${s.z[idx].r}&g=${s.z[idx].g}&b=${s.z[idx].b}`);
+}
+
+function toggleSavePresetMode() {
+  savePresetMode = !savePresetMode;
+  const b = document.getElementById('savePresetModeBtn');
+  b.classList.toggle('on', savePresetMode);
+  b.textContent = savePresetMode ? 'Cancel' : 'Save';
+  buildPresets();
+}
+async function clickPreset(idx) {
+  if (savePresetMode) {
+    await fetch(`/api/preset?act=save&id=${idx}`);
+    savePresetMode = false;
+    document.getElementById('savePresetModeBtn').classList.remove('on');
+    document.getElementById('savePresetModeBtn').textContent = 'Save';
+    toast(`Saved to ${PRESET_NAMES[idx]}`);
+    fetchStatus();
+  } else {
+    s.paintOn = false;
+    await fetch(`/api/preset?act=load&id=${idx}`);
+    toast(`Loaded ${PRESET_NAMES[idx]}`);
+    setTimeout(fetchStatus, 100);
+  }
+}
+
+function setTimer(mins) {
+  [0,15,30,60].forEach(m => document.getElementById('tm-' + m).classList.toggle('on', m === mins));
+  fetch(`/api/timer?min=${mins}`).then(() => { toast(mins > 0 ? `Sleep timer: ${mins} min` : 'Timer off'); fetchStatus(); });
+}
+
+function togglePomo() {
+  const next = s.pomoMode > 0 ? 0 : 1;
+  fetch(`/api/pomo?en=${next}`).then(() => { toast(next ? 'Focus session started (25m)' : 'Focus stopped'); fetchStatus(); });
+}
+
+async function saveAutomations() {
+  const srEn = document.getElementById('srSwitch').classList.contains('on') ? 1 : 0;
+  const [srH, srM] = document.getElementById('srTime').value.split(':').map(Number);
+  const srDur = parseInt(document.getElementById('srMins').value, 10) || 15;
+  const schEn = document.getElementById('schSwitch').classList.contains('on') ? 1 : 0;
+  const [onH, onM] = document.getElementById('schOnTime').value.split(':').map(Number);
+  const [offH, offM] = document.getElementById('schOffTime').value.split(':').map(Number);
+  await fetch(`/api/auto?srEn=${srEn}&srH=${srH}&srM=${srM}&srDur=${srDur}&schEn=${schEn}&onH=${onH}&onM=${onM}&offH=${offH}&offM=${offM}`);
+  toast('Schedules saved');
+  fetchStatus();
+}
+
+function onExtBadgeClick() {
+  if (s.wsStream) { stopLiveSync(); }
+  else if (s.extSync) { fetch('/api/stream/stop').then(() => { toast('UDP Sync paused'); fetchStatus(); }); }
+  else if (s.extRx && s.extMute) { fetch('/api/stream/resume').then(() => { toast('UDP Sync resumed'); fetchStatus(); }); }
+}
+async function testNotify() {
+  await fetch('/api/notify?r=56&g=225&b=130&ms=800');
+  toast('Sent edge notify pulse');
+}
+async function useFullStripAmb() {
+  document.getElementById('cfgMonS').value = 1;
+  document.getElementById('cfgMonE').value = s.count;
+  await fetch(`/api/cfg?monS=1&monE=${s.count}`);
+  toast(`Ambilight set to full strip (1–${s.count})`);
+  fetchStatus();
+}
+async function saveAmbCfg() {
+  const bg = hexToRgb(document.getElementById('ambBgCol').value);
+  const v = (id) => document.getElementById(id).value;
+  const numOr = (id, fb) => { const n = parseInt(v(id), 10); return Number.isNaN(n) ? fb : n; };
+  const on = (id) => document.getElementById(id).classList.contains('on') ? 1 : 0;
+  const q = `/api/cfg?monS=${numOr('cfgMonS',1)}&monE=${numOr('cfgMonE',s.count)}` +
+            `&ambZ=${numOr('cfgAmbZ',3)}&ambBgM=${numOr('cfgAmbBgM',0)}` +
+            `&ambAlw=${on('ambAlwSw')}&swFx=${on('swFxSw')}&ambCrop=${on('ambCropSw')}&monFlip=${on('monFlipSw')}` +
+            `&ambSm=${numOr('cfgAmbSm',45)}&ambBst=${numOr('cfgAmbBst',135)}` +
+            `&ambBgBri=${numOr('cfgAmbBgBri',75)}&ambBgR=${bg.r}&ambBgG=${bg.g}&ambBgB=${bg.b}`;
+  try {
+    const res = await fetch(q);
+    if (!res.ok) throw new Error();
+    toast('Split & Ambilight config saved');
+    fetchStatus();
+  } catch {
+    toast('Failed to save Ambilight config');
+  }
+}
+
+// WebSocket Streaming
+function connectWs() {
+  try {
+    ws = new WebSocket(`ws://${location.hostname}:81/`);
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string' && ev.data.includes('streamStop')) {
+        if (syncActive) stopLiveSync(false);
+      }
+    };
+    ws.onclose = () => setTimeout(connectWs, 3000);
+  } catch {}
+}
+
+function setSyncType(t) {
+  syncType = t;
+  document.getElementById('sm-music').classList.toggle('on', t === 'music');
+  document.getElementById('sm-screen').classList.toggle('on', t === 'screen');
+  document.getElementById('musicOpts').style.display = t === 'music' ? 'flex' : 'none';
+  document.getElementById('musicSrcWrap').style.display = t === 'music' ? 'flex' : 'none';
+}
+
+function setMusicMode(m) {
+  musicMode = m;
+  ['spectrum','pulse','beat'].forEach(k => document.getElementById('ms-' + k).classList.toggle('on', k === m));
+}
+
+function stopLiveSync(sendStop = true) {
+  syncActive = false; liveFrameRgb = null;
+  clearInterval(syncTimer);
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+  const btn = document.getElementById('syncStartBtn');
+  btn.classList.remove('on'); btn.textContent = 'Start';
+  if (sendStop) fetch('/api/stream/stop');
+}
+
+async function toggleLiveSync() {
+  if (syncActive) { stopLiveSync(); return; }
+  const btn = document.getElementById('syncStartBtn');
+
+  if (syncType === 'screen') {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      toast('Screen capture requires HTTPS or localhost'); return;
+    }
+    try {
+      screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+      screenVid = document.createElement('video'); screenVid.srcObject = screenStream;
+      await screenVid.play();
+      screenStream.getVideoTracks()[0].onended = () => stopLiveSync();
+    } catch { toast('Screen share cancelled'); return; }
+  } else if (document.getElementById('musicSource').value === 'mic') {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast('Mic requires HTTPS/localhost — using Beat Synth');
+      } else {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 128;
+        audioCtx.createMediaStreamSource(micStream).connect(analyser);
+      }
+    } catch { toast('Mic blocked — using Beat Synth'); }
+  }
+
+  syncActive = true; btn.classList.add('on'); btn.textContent = 'Stop';
+  if (ws && ws.readyState === 1) ws.send('{"streamStart":1}');
+  ambSmBuf = [];
+  let t = 0;
+  const freqBins = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+
+  syncTimer = setInterval(() => {
+    if (!syncActive || !ws || ws.readyState !== 1) return;
+    if (ws.bufferedAmount > 512) return; // Wi-Fi backpressure guard
+    const count = s.count;
+    const frame = new Uint8Array(1 + count * 3);
+    frame[0] = 0xAA;
+    liveFrameRgb = new Uint8Array(count * 3);
+
+    if (syncType === 'screen' && screenVid && screenVid.readyState >= 2) {
+      screenCtx.drawImage(screenVid, 0, 0, 64, 36);
+      const img = screenCtx.getImageData(0, 0, 64, 36).data;
+      const y0 = s.ambCrop !== false ? 4 : 0;
+      const y1 = s.ambCrop !== false ? 32 : 36;
+      const sampleRect = (x0, x1) => {
+        let sr = 0, sg = 0, sb = 0, sw = 0;
+        for (let y = y0; y < y1; y += 2) {
+          for (let x = x0; x < x1; x += 2) {
+            const idx = (y * 64 + x) * 4;
+            const r = img[idx], g = img[idx+1], b = img[idx+2];
+            const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+            const w = 0.25 + (chroma / 255) * 1.4;
+            sr += r * w; sg += g * w; sb += b * w; sw += w;
+          }
+        }
+        return sw > 0 ? [sr / sw, sg / sw, sb / sw] : [0, 0, 0];
+      };
+      const zones = Math.max(1, Math.min(3, s.ambZ || 3));
+      const zCols = [];
+      for (let z = 0; z < zones; z++) {
+        zCols.push(sampleRect(Math.floor((z * 64) / zones), Math.floor(((z + 1) * 64) / zones)));
+      }
+      const ms = Math.max(0, Math.min(count - 1, (s.monS || 1) - 1));
+      const me = Math.max(ms, Math.min(count - 1, (s.monE || count) - 1));
+      const span = Math.max(1, me - ms + 1);
+      const smooth = Math.max(0, Math.min(0.92, (s.ambSm !== undefined ? s.ambSm : 45) / 100));
+      const boost = Math.max(1.0, Math.min(2.2, (s.ambBst !== undefined ? s.ambBst : 135) / 100));
+      if (ambSmBuf.length !== count * 3) ambSmBuf = new Array(count * 3).fill(0);
+      for (let i = 0; i < count; i++) {
+        let tr = 0, tg = 0, tb = 0;
+        if (i >= ms && i <= me) {
+          let rel = (i - ms) / span;
+          if (s.monFlip) rel = 1 - rel;
+          const zi = Math.min(zones - 1, Math.floor(rel * zones));
+          tr = Math.min(255, zCols[zi][0] * boost);
+          tg = Math.min(255, zCols[zi][1] * boost);
+          tb = Math.min(255, zCols[zi][2] * boost);
+        } else if (s.ambBgM === 1) {
+          const bk = (s.ambBgBri !== undefined ? s.ambBgBri : 75) / 100;
+          tr = (s.ambBgR || 255) * bk; tg = (s.ambBgG || 165) * bk; tb = (s.ambBgB || 80) * bk;
+        } else if (s.ambBgM === 0) {
+          const edgeIdx = (i < ms) ? (s.monFlip ? zones - 1 : 0) : (s.monFlip ? 0 : zones - 1);
+          tr = Math.min(255, zCols[edgeIdx][0] * boost);
+          tg = Math.min(255, zCols[edgeIdx][1] * boost);
+          tb = Math.min(255, zCols[edgeIdx][2] * boost);
+        }
+        const k = 1 - smooth;
+        ambSmBuf[i*3]   = ambSmBuf[i*3]   * smooth + tr * k;
+        ambSmBuf[i*3+1] = ambSmBuf[i*3+1] * smooth + tg * k;
+        ambSmBuf[i*3+2] = ambSmBuf[i*3+2] * smooth + tb * k;
+        const r = Math.min(255, Math.round(ambSmBuf[i*3]));
+        const g = Math.min(255, Math.round(ambSmBuf[i*3+1]));
+        const b = Math.min(255, Math.round(ambSmBuf[i*3+2]));
+        frame[1+i*3] = r; frame[2+i*3] = g; frame[3+i*3] = b;
+        liveFrameRgb[i*3] = r; liveFrameRgb[i*3+1] = g; liveFrameRgb[i*3+2] = b;
+      }
+    } else {
+      t += 0.22;
+      let bass = (Math.sin(t * 2.4) * 0.5 + 0.5);
+      bass = bass > 0.75 ? 1.0 : bass * 0.55;
+      if (analyser && micStream) {
+        analyser.getByteFrequencyData(freqBins);
+        bass = (freqBins[1] + freqBins[2] + freqBins[3]) / (3 * 255);
+      }
+      for (let i = 0; i < count; i++) {
+        let r = 0, g = 0, b = 0;
+        if (musicMode === 'spectrum') {
+          const lvl = (analyser && micStream) ? freqBins[Math.min(freqBins.length-1, Math.floor(i * 32 / count))] / 255 : Math.max(0, Math.sin(i*0.25 - t*2)*0.5 + 0.5) * bass;
+          const rgb = hslToRgb(((i * 360 / count + t * 25) % 360) / 360, 1.0, 0.45 * lvl);
+          r = rgb[0]; g = rgb[1]; b = rgb[2];
+        } else if (musicMode === 'pulse') {
+          const dist = Math.abs(i - count / 2) / (count / 2);
+          const lit = dist <= bass ? (1.0 - dist * 0.5) : 0.04;
+          r = Math.round(s.r * lit); g = Math.round(s.g * lit); b = Math.round(s.b * lit);
+        } else {
+          const flash = bass > 0.78 ? 1.0 : 0.08;
+          r = Math.round(s.r * flash); g = Math.round(s.g * flash); b = Math.round(s.b * flash);
+        }
+        frame[1+i*3] = r; frame[2+i*3] = g; frame[3+i*3] = b;
+        liveFrameRgb[i*3] = r; liveFrameRgb[i*3+1] = g; liveFrameRgb[i*3+2] = b;
+      }
+    }
+    ws.send(frame.buffer);
+  }, 33);
+}
+
+function hslToRgb(h, s, l) {
+  let r, g, b;
+  if (s === 0) { r = g = b = l; }
+  else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const h2 = (p, q, t) => { if(t<0)t+=1; if(t>1)t-=1; if(t<1/6)return p+(q-p)*6*t; if(t<1/2)return q; if(t<2/3)return p+(q-p)*(2/3-t)*6; return p; };
+    r = h2(p, q, h + 1/3); g = h2(p, q, h); b = h2(p, q, h - 1/3);
+  }
+  return [Math.round(r*255), Math.round(g*255), Math.round(b*255)];
+}
+
+const BTN_ACTS = [
+  'Off / None',
+  'Power ON / OFF',
+  'Next LED Scene',
+  'Prev LED Scene',
+  'Next Preset (#1–#6)',
+  'Prev Preset (#1–#6)',
+  'Dim Down (Smooth)',
+  'Brighten Up (Smooth)',
+  'Speed Up (+15%)',
+  'Speed Down (-15%)',
+  'Toggle Playlist',
+  'Toggle Mirror',
+  'Toggle Reverse',
+  'Sleep Timer 30m',
+  'Pomodoro Focus (25m)',
+  'Warm White Solid',
+  'Next Favorite Scene',
+  'Toggle Split Mode'
+];
+const BTN_ACT_HTML = BTN_ACTS.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+['cfgB1S','cfgB1D','cfgB1L','cfgB2S','cfgB2D','cfgB2L','cfgBCmb'].forEach(id => {
+  document.getElementById(id).innerHTML = BTN_ACT_HTML;
+});
+
+function updateInHelp() {
+  const m = parseInt(document.getElementById('cfgInMode').value, 10);
+  const b2 = parseInt(document.getElementById('cfgBtn2Pin').value, 10);
+  const el = document.getElementById('inHelp');
+  if (m === 2) el.textContent = 'Physical buttons are disabled.';
+  else if (b2 >= 0) el.textContent = `Left (P${document.getElementById('cfgBtnPin').value}) & Right (P${b2}) active — customize actions below.`;
+  else el.textContent = `Single Button on P${document.getElementById('cfgBtnPin').value} (active LOW to GND).`;
+}
+
+function openSettings(openTele) {
+  document.getElementById('cfgCount').value = s.count;
+  document.getElementById('cfgPin').value = s.pin;
+  document.getElementById('cfgOrder').value = s.order;
+  document.getElementById('cfgMaxMa').value = s.maxMa;
+  document.getElementById('cfgBatMode').value = (s.batMode === 1) ? 1 : 0;
+  document.getElementById('cfgBatScale').value = (s.batScale !== undefined ? Number(s.batScale).toFixed(2) : '2.00');
+  document.getElementById('cfgBatCap').value = s.batCapMah || 1000;
+  document.getElementById('cfgInMode').value = (s.inMode === 2) ? 2 : 1;
+  document.getElementById('cfgBtnPin').value = (s.btnPin !== undefined) ? s.btnPin : 8;
+  document.getElementById('cfgBtn2Pin').value = (s.btn2Pin !== undefined) ? s.btn2Pin : 9;
+  document.getElementById('cfgB1S').value = (s.b1s !== undefined) ? s.b1s : 1;
+  document.getElementById('cfgB1D').value = (s.b1d !== undefined) ? s.b1d : 3;
+  document.getElementById('cfgB1L').value = (s.b1l !== undefined) ? s.b1l : 6;
+  document.getElementById('cfgB2S').value = (s.b2s !== undefined) ? s.b2s : 2;
+  document.getElementById('cfgB2D').value = (s.b2d !== undefined) ? s.b2d : 4;
+  document.getElementById('cfgB2L').value = (s.b2l !== undefined) ? s.b2l : 7;
+  document.getElementById('cfgBCmb').value = (s.bcmb !== undefined) ? s.bcmb : 13;
+  document.getElementById('btnMapDrawer').classList.toggle('open', !openTele);
+  updateInHelp();
+  document.getElementById('cfgTz').value = s.tz;
+  document.getElementById('teleDrawer').classList.toggle('open', !!openTele);
+  document.getElementById('modalBg').classList.add('open');
+}
+function closeSettings() { document.getElementById('modalBg').classList.remove('open'); }
+
+async function saveSettings() {
+  const numOr = (id, fb) => { const n = parseInt(document.getElementById(id).value, 10); return Number.isNaN(n) ? fb : n; };
+  s.count = Math.min(60, Math.max(1, numOr('cfgCount', 59)));
+  s.pin   = 16;
+  s.order = document.getElementById('cfgOrder').value;
+  s.maxMa = numOr('cfgMaxMa', 750);
+  s.batMode = numOr('cfgBatMode', 0);
+  s.batScale = parseFloat(document.getElementById('cfgBatScale').value) || 2.0;
+  s.batCapMah = Math.max(100, Math.min(20000, numOr('cfgBatCap', 1000)));
+  s.inMode = numOr('cfgInMode', 1);
+  s.btnPin = Math.min(26, Math.max(0, numOr('cfgBtnPin', 8)));
+  s.btn2Pin = Math.min(26, Math.max(-1, numOr('cfgBtn2Pin', 9)));
+  s.b1s = numOr('cfgB1S', 1);
+  s.b1d = numOr('cfgB1D', 3);
+  s.b1l = numOr('cfgB1L', 6);
+  s.b2s = numOr('cfgB2S', 2);
+  s.b2d = numOr('cfgB2D', 4);
+  s.b2l = numOr('cfgB2L', 7);
+  s.bcmb = numOr('cfgBCmb', 13);
+  const tzVal = parseFloat(document.getElementById('cfgTz').value);
+  s.tz    = Number.isNaN(tzVal) ? 5.5 : tzVal;
+  const ssidRaw = document.getElementById('cfgSsid').value.trim();
+  const passRaw = document.getElementById('cfgPass').value;
+  const ssid = encodeURIComponent(ssidRaw);
+  const pass = encodeURIComponent(passRaw);
+  let url = `/api/cfg?count=${s.count}&pin=16&order=${s.order}&ma=${s.maxMa}` +
+            `&batMode=${s.batMode}&batScale=${s.batScale}&batCap=${s.batCapMah}` +
+            `&inMode=${s.inMode}&btnPin=${s.btnPin}&btn2Pin=${s.btn2Pin}` +
+            `&b1s=${s.b1s}&b1d=${s.b1d}&b1l=${s.b1l}&b2s=${s.b2s}&b2d=${s.b2d}&b2l=${s.b2l}&bcmb=${s.bcmb}` +
+            `&tz=${s.tz}`;
+  if (ssid) {
+    url += `&ssid=${ssid}`;
+    if (passRaw.length > 0) url += `&pass=${pass}`;
+  }
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error();
+    closeSettings();
+    toast(ssid ? 'Saved & reconnecting Wi-Fi...' : 'Saved settings');
+    fetchStatus();
+  } catch {
+    toast('Failed to save settings');
+  }
+}
+
+async function runTest() {
+  closeSettings(); toast('Testing LEDs 1 to ' + s.count);
+  await fetch('/api/test');
+}
+
+async function rebootDevice() {
+  closeSettings(); toast('Rebooting Chaos Light...');
+  fetch('/api/reboot');
+  setTimeout(() => location.reload(), 4000);
+}
+
+function uploadOta() {
+  const inp = document.getElementById('otaFile');
+  const st = document.getElementById('otaStatus');
+  const prog = document.getElementById('otaProg');
+  const bar = document.getElementById('otaBar');
+  const btn = document.getElementById('otaBtn');
+  if (!inp.files || !inp.files[0]) { st.textContent = 'Select a .uf2 firmware file first.'; return; }
+  const fd = new FormData();
+  fd.append('update', inp.files[0]);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/update', true);
+  prog.style.display = 'block'; bar.style.width = '0%'; btn.disabled = true;
+  st.textContent = 'Uploading firmware...';
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) {
+      const pct = Math.round((e.loaded / e.total) * 100);
+      bar.style.width = pct + '%';
+      st.textContent = `Uploading... ${pct}%`;
+    }
+  };
+  xhr.onload = () => {
+    btn.disabled = false;
+    if (xhr.status === 200) {
+      bar.style.width = '100%';
+      st.textContent = 'Update OK! Rebooting in 8 seconds...';
+      toast('Firmware updated! Rebooting...');
+      setTimeout(() => location.reload(), 8500);
+    } else {
+      st.textContent = 'OTA failed: ' + (xhr.responseText || xhr.status);
+    }
+  };
+  xhr.onerror = () => { btn.disabled = false; st.textContent = 'Upload error / connection lost.'; };
+  xhr.send(fd);
+}
+
+// Keyboard Shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); togglePower(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); onBri(Math.min(100, s.bri + 10)); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); onBri(Math.max(2, s.bri - 10)); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); setFx((s.fx + 1) % SCENES.length); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); setFx((s.fx - 1 + SCENES.length) % SCENES.length); }
+  else if (e.key >= '1' && e.key <= '6') { clickPreset(parseInt(e.key, 10) - 1); }
+});
+
+async function fetchStatus() {
+  if (Date.now() - lastInteraction < 1100) return;
+  try {
+    const res = await fetch('/api/status');
+    const d = await res.json();
+    document.getElementById('connDot').classList.remove('off');
+    const tm = d.timeStr ? ` • ${d.timeStr}` : '';
+    document.getElementById('metaText').textContent = `${d.ssid} • ${d.count} LEDs${tm}`;
+    Object.assign(s, d);
+    render();
+  } catch {
+    document.getElementById('connDot').classList.add('off');
+  }
+}
+
+setTheme(localStorage.getItem('chaos_theme') || 'midnight');
+initSpectrumPicker();
+connectWs();
+fetchStatus();
+setInterval(fetchStatus, 2500);
+setInterval(renderVirtualStrip, 120);
+</script>
+</body>
+</html>

@@ -1,0 +1,2157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080a0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230b0f1a'/><circle cx='32' cy='32' r='18' fill='url(%23g)'/><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop stop-color='%23ffb454'/><stop offset='1' stop-color='%2338bdf8'/></linearGradient></defs></svg>">
+<title>Chaos Light &bull; WLED</title>
+<style>
+  :root {
+    --bg: #080a0f;
+    --surface: #111520;
+    --surface-2: #181e2d;
+    --border: rgba(255,255,255,0.08);
+    --text: #f3f5f9;
+    --muted: #8a94a6;
+    --accent: #38bdf8;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); color: var(--text);
+    background-image: radial-gradient(circle at 50% -12%, var(--amb, rgba(56,189,248,0.12)), transparent 55%);
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh; padding: 16px 14px 48px; display: flex; justify-content: center;
+    transition: background-image 0.4s ease;
+  }
+  .shell { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
+
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(17,21,32,0.85); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px;
+  }
+  .brand h1 { font-size: 1.22rem; font-weight: 700; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
+  .wled-tag {
+    font-size: 0.62rem; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+    background: rgba(56,189,248,0.16); color: #7dd3fc; letter-spacing: 0.03em; text-decoration: none;
+  }
+  .meta { font-size: 0.74rem; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); flex-shrink: 0; }
+  .dot.off { background: #64748b; box-shadow: none; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 1.05rem;
+    display: grid; place-items: center; cursor: pointer; transition: 0.15s;
+  }
+  .icon-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .power-btn {
+    height: 38px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-weight: 600; font-size: 0.85rem;
+    cursor: pointer; transition: 0.18s;
+  }
+  .power-btn.on { background: var(--text); color: #080a0f; border-color: transparent; box-shadow: 0 0 22px rgba(255,255,255,0.18); }
+
+  .badge {
+    font-size: 0.69rem; padding: 2px 7px; border-radius: 999px;
+    background: rgba(56,189,248,0.14); color: #7dd3fc; display: none;
+  }
+  .badge.show { display: inline-block; }
+  .badge.tele { display: inline-block; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); cursor: pointer; }
+  .badge.warn { background: rgba(245,158,11,0.18); color: #fcd34d; }
+
+  .strip-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 12px;
+  }
+  .strip-dots {
+    display: flex; align-items: center; gap: 2px; height: 12px; width: 100%;
+    background: #0a0d14; padding: 3px 4px; border-radius: 999px; overflow: hidden;
+  }
+  .led-dot { flex: 1; height: 100%; border-radius: 2px; transition: background 0.08s; }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
+    background: var(--surface); padding: 4px; border-radius: 14px; border: 1px solid var(--border);
+  }
+  .tab {
+    background: transparent; border: none; color: var(--muted); padding: 9px 2px;
+    border-radius: 10px; font-size: 0.77rem; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  .tab.active { background: var(--surface-2); color: var(--text); }
+
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 15px 16px; display: flex; flex-direction: column; gap: 13px;
+  }
+  .row-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .label { font-size: 0.84rem; font-weight: 600; color: var(--text); }
+  .val { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .drawer-head { cursor: pointer; user-select: none; }
+  .chev { font-size: 0.78rem; color: var(--muted); transition: transform 0.2s; display: inline-block; }
+  .drawer.open .chev { transform: rotate(180deg); }
+  .drawer-body { display: none; flex-direction: column; gap: 12px; padding-top: 4px; }
+  .drawer.open .drawer-body { display: flex; }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 7px;
+    background: var(--surface-2); border-radius: 999px; outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 20px; height: 20px;
+    border-radius: 50%; background: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.55); cursor: pointer;
+  }
+  .kelvin-bar { background: linear-gradient(90deg, #ff8c3b, #ffd7b3, #e6f2ff) !important; }
+
+  .color-row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .swatch {
+    width: 31px; height: 31px; border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; transition: transform 0.12s, border-color 0.15s;
+  }
+  .swatch.active { border-color: #ffffff; transform: scale(1.1); }
+  .picker-wrap {
+    position: relative; width: 31px; height: 31px; border-radius: 50%; overflow: hidden;
+    border: 2px solid rgba(255,255,255,0.28);
+    background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+    cursor: pointer; margin-left: auto;
+  }
+  .picker-wrap input[type=color] { position: absolute; inset: -8px; width: 52px; height: 52px; opacity: 0; cursor: pointer; }
+  .dual-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tri-pickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .color-chip-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: var(--surface-2); border: 1px solid var(--border); padding: 8px 10px;
+    border-radius: 11px; font-size: 0.79rem; color: var(--muted); position: relative; overflow: hidden; cursor: pointer;
+  }
+  .color-chip-btn span.c-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); flex-shrink: 0; }
+  .color-chip-btn input[type=color] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+
+  .paint-grid {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px;
+    background: #0a0d14; padding: 8px; border-radius: 12px; border: 1px solid var(--border);
+    touch-action: none; user-select: none;
+  }
+  .px-cell {
+    aspect-ratio: 1; border-radius: 5px; background: #1a2133;
+    border: 1px solid rgba(255,255,255,0.06); cursor: crosshair;
+  }
+
+  .presets-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .preset-btn {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 9px 4px; color: var(--text); font-size: 0.74rem; font-weight: 600;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: 0.15s;
+  }
+  .preset-btn:hover { border-color: rgba(255,255,255,0.22); }
+  .preset-bar { width: 26px; height: 5px; border-radius: 999px; }
+
+  .cat-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .cat-pill {
+    flex: 0 0 auto; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 11px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  }
+  .cat-pill.on { background: rgba(56,189,248,0.16); border-color: var(--accent); color: #bae6fd; }
+  .k-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .k-chip {
+    flex: 1; min-width: 58px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 6px 4px; border-radius: 9px; font-size: 0.72rem; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .k-chip:hover { color: var(--text); border-color: rgba(255,255,255,0.22); }
+
+  .scenes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .scene {
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 10px 12px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 9px; text-align: left;
+  }
+  .scene:hover { color: var(--text); }
+  .scene.active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.35); color: #ffffff; }
+  .scene-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  .fx-scroll {
+    max-height: 220px; overflow-y: auto; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+    padding-right: 2px;
+  }
+  .fx-chip {
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 9px; border-radius: 10px; font-size: 0.76rem; font-weight: 600;
+    cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .fx-chip.on { background: rgba(56,189,248,0.16); border-color: var(--accent); color: #bae6fd; }
+
+  .pill-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    flex: 1; min-width: 60px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 10px; border-radius: 11px; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center;
+    white-space: nowrap;
+  }
+  .pill.on { background: rgba(56,189,248,0.16); border-color: var(--accent); color: #bae6fd; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .switch {
+    width: 44px; height: 25px; background: var(--surface-2); border-radius: 999px;
+    position: relative; cursor: pointer; border: 1px solid var(--border); transition: 0.2s; flex-shrink: 0;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2.5px; left: 3px; width: 18px; height: 18px;
+    border-radius: 50%; background: var(--muted); transition: 0.2s;
+  }
+  .switch.on { background: var(--good); border-color: transparent; }
+  .switch.on::after { left: 21px; background: #ffffff; }
+
+  .zone-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px;
+    padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .zone-info { display: flex; flex-direction: column; gap: 2px; }
+  .zone-name { font-size: 0.86rem; font-weight: 600; }
+  .zone-range { font-size: 0.74rem; color: var(--muted); }
+  .zone-ctrl { display: flex; align-items: center; gap: 10px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 0.75rem; color: var(--muted); }
+  .field input, .field select {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 11px; border-radius: 10px; font-size: 0.86rem; outline: none; width: 100%;
+  }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px);
+    display: none; align-items: flex-end; justify-content: center; padding: 14px; z-index: 50;
+  }
+  @media (min-width: 500px) { .modal-bg { align-items: center; } }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 430px; max-height: 88vh; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 13px;
+  }
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
+  .stat-k { font-size: 0.7rem; color: var(--muted); }
+  .stat-v { font-size: 0.88rem; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn {
+    flex: 1; padding: 10px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-weight: 600; font-size: 0.85rem; cursor: pointer;
+    text-align: center; text-decoration: none;
+  }
+  .btn.primary { background: #ffffff; color: #080a0f; border-color: transparent; }
+  .btn.danger { background: rgba(239,68,68,0.14); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+  .toast {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; border: 1px solid rgba(255,255,255,0.2); color: #fff;
+    padding: 7px 16px; border-radius: 999px; font-size: 0.81rem; font-weight: 500;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+  .sep { height: 1px; background: var(--border); margin: 2px 0; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- Header -->
+  <div class="top">
+    <div class="brand">
+      <h1>Chaos Light <a class="wled-tag" href="/wled" title="Open Classic WLED UI">WLED</a></h1>
+      <div class="meta">
+        <span class="dot" id="connDot"></span>
+        <span id="metaText">Connecting...</span>
+        <span class="badge tele" id="telePill" onclick="openSettings(true)">-- mA</span>
+        <span class="badge" id="timerBadge"></span>
+        <span class="badge warn" id="extBadge">Live Sync</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" onclick="openSettings(false)" title="Setup">&#9881;</button>
+      <button class="power-btn on" id="pwrBtn" onclick="togglePower()">ON</button>
+    </div>
+  </div>
+
+  <!-- Live Virtual Strip -->
+  <div class="strip-card">
+    <div class="strip-dots" id="stripDots"></div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" id="tab-light" onclick="openTab('light')">Light</button>
+    <button class="tab" id="tab-scenes" onclick="openTab('scenes')">Scenes</button>
+    <button class="tab" id="tab-zones" onclick="openTab('zones')">Zones</button>
+    <button class="tab" id="tab-oled" onclick="openTab('oled')">OLED</button>
+    <button class="tab" id="tab-sync" onclick="openTab('sync')">Sync</button>
+  </div>
+
+  <!-- TAB 1: LIGHT -->
+  <div class="panel active" id="panel-light">
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Brightness</span>
+        <span class="val" id="briVal">50%</span>
+      </div>
+      <input type="range" id="briSlider" min="2" max="100" value="50" oninput="onBri(this.value)">
+
+      <div class="row-head" style="margin-top:2px;">
+        <span class="label">Color Richness</span>
+        <span class="val" id="satVal">100%</span>
+      </div>
+      <input type="range" id="satSlider" min="0" max="100" value="100" oninput="onSat(this.value)">
+
+      <div class="row-head" style="margin-top:2px;">
+        <span class="label">White Temperature</span>
+        <span class="val" id="kelvinVal">Warm</span>
+      </div>
+      <input type="range" class="kelvin-bar" id="kelvinSlider" min="2000" max="6500" step="100" value="2800" oninput="onKelvin(this.value)">
+      <div class="k-chips">
+        <button class="k-chip" onclick="onKelvin(2000)">Candle</button>
+        <button class="k-chip" onclick="onKelvin(2700)">Warm</button>
+        <button class="k-chip" onclick="onKelvin(3800)">Soft</button>
+        <button class="k-chip" onclick="onKelvin(5200)">Natural</button>
+        <button class="k-chip" onclick="onKelvin(6500)">Daylight</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Color Studio</span>
+        <span class="val" id="hexVal">#FFA000</span>
+      </div>
+      <div class="color-row" id="swatches">
+        <div class="swatch" style="background:#ffb454" data-hex="#ffb454" onclick="pickPrimary('#ffb454')"></div>
+        <div class="swatch" style="background:#fff1e0" data-hex="#fff1e0" onclick="pickPrimary('#fff1e0')"></div>
+        <div class="swatch" style="background:#ff5e3a" data-hex="#ff5e3a" onclick="pickPrimary('#ff5e3a')"></div>
+        <div class="swatch" style="background:#ef4444" data-hex="#ef4444" onclick="pickPrimary('#ef4444')"></div>
+        <div class="swatch" style="background:#ec4899" data-hex="#ec4899" onclick="pickPrimary('#ec4899')"></div>
+        <div class="swatch" style="background:#a855f7" data-hex="#a855f7" onclick="pickPrimary('#a855f7')"></div>
+        <div class="swatch" style="background:#3b82f6" data-hex="#3b82f6" onclick="pickPrimary('#3b82f6')"></div>
+        <div class="swatch" style="background:#00e5ff" data-hex="#00e5ff" onclick="pickPrimary('#00e5ff')"></div>
+        <div class="swatch" style="background:#10b981" data-hex="#10b981" onclick="pickPrimary('#10b981')"></div>
+        <div class="swatch" style="background:#facc15" data-hex="#facc15" onclick="pickPrimary('#facc15')"></div>
+        <label class="picker-wrap" title="Custom Color">
+          <input type="color" id="colorInput" value="#ffa000" oninput="pickPrimary(this.value)">
+        </label>
+      </div>
+      <div class="dual-pickers">
+        <label class="color-chip-btn">
+          <span>Primary</span>
+          <span class="c-dot" id="dotC1" style="background:#ffa000"></span>
+          <input type="color" id="c1Input" value="#ffa000" oninput="pickPrimary(this.value)">
+        </label>
+        <label class="color-chip-btn">
+          <span>Secondary</span>
+          <span class="c-dot" id="dotC2" style="background:#3b82f6"></span>
+          <input type="color" id="c2Input" value="#3b82f6" oninput="pickSecondary(this.value)">
+        </label>
+      </div>
+      <div class="pill-row">
+        <button class="pill" onclick="swapColors()">&#8646; Swap Colors</button>
+        <button class="pill on" id="gamBtn" onclick="toggleGam()">&#9673; Gamma Rich</button>
+      </div>
+    </div>
+
+    <!-- Expandable Pixel Painter & Gradient Drawer -->
+    <div class="card drawer" id="painterDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('painterDrawer')">
+        <div>
+          <div class="label">Pixel Painter &amp; Gradient</div>
+          <div class="val" style="font-size:0.74rem;margin-top:2px;">Paint individual LEDs or build 3-stop gradients</div>
+        </div>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="tri-pickers">
+          <label class="color-chip-btn">
+            <span>Start</span>
+            <span class="c-dot" id="dotG0" style="background:#ff5e3a"></span>
+            <input type="color" id="g0Input" value="#ff5e3a" oninput="document.getElementById('dotG0').style.background=this.value">
+          </label>
+          <label class="color-chip-btn">
+            <span>Mid</span>
+            <span class="c-dot" id="dotG1" style="background:#a855f7"></span>
+            <input type="color" id="g1Input" value="#a855f7" oninput="document.getElementById('dotG1').style.background=this.value">
+          </label>
+          <label class="color-chip-btn">
+            <span>End</span>
+            <span class="c-dot" id="dotG2" style="background:#00e5ff"></span>
+            <input type="color" id="g2Input" value="#00e5ff" oninput="document.getElementById('dotG2').style.background=this.value">
+          </label>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" onclick="applyGradient()">Apply 3-Stop Gradient</button>
+        </div>
+
+        <div class="sep"></div>
+
+        <div class="row-head">
+          <label class="color-chip-btn" style="flex:0 0 115px;">
+            <span>Brush</span>
+            <span class="c-dot" id="dotBrush" style="background:#38bdf8"></span>
+            <input type="color" id="brushInput" value="#38bdf8" oninput="setBrush(this.value)">
+          </label>
+          <div class="pill-row" style="flex:1;justify-content:flex-end;">
+            <button class="pill" id="eraserBtn" onclick="toggleEraser()">Eraser</button>
+            <button class="pill" onclick="clearPaint()">Clear</button>
+            <button class="pill" onclick="savePaintToFlash()">Save</button>
+          </div>
+        </div>
+        <div class="paint-grid" id="paintGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Presets</span>
+        <div style="display:flex;gap:6px;">
+          <button class="pill" style="flex:0;padding:5px 10px;font-size:0.74rem;" id="cycleBtn" onclick="togglePlaylist()">Auto Cycle</button>
+          <button class="pill" style="flex:0;padding:5px 10px;font-size:0.74rem;" id="savePresetModeBtn" onclick="toggleSavePresetMode()">Save</button>
+        </div>
+      </div>
+      <div class="presets-grid" id="presetGrid"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SCENES -->
+  <div class="panel" id="panel-scenes">
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Quick Scenes (24)</span>
+        <span class="val" id="fxName">Solid</span>
+      </div>
+      <div class="cat-row" id="catRow">
+        <button class="cat-pill on" onclick="setSceneCat('all',this)">All</button>
+        <button class="cat-pill" onclick="setSceneCat('calm',this)">Warm &amp; Calm</button>
+        <button class="cat-pill" onclick="setSceneCat('motion',this)">Motion</button>
+        <button class="cat-pill" onclick="setSceneCat('atmos',this)">Atmosphere</button>
+        <button class="cat-pill" onclick="setSceneCat('party',this)">Party</button>
+      </div>
+      <div class="scenes" id="sceneGrid"></div>
+    </div>
+
+    <div class="card drawer" id="allWledFxDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('allWledFxDrawer')">
+        <div>
+          <div class="label">All WLED Effects &amp; Palettes</div>
+          <div class="val" id="wledFxCountLbl" style="font-size:0.74rem;margin-top:2px;">Browse full 220+ WLED FX library &amp; 72 palettes</div>
+        </div>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="grid-2">
+          <div class="field"><label>Filter Effects</label><input type="text" id="fxSearch" placeholder="Search 220 FX..." oninput="renderAllEffects()"></div>
+          <div class="field"><label>Color Palette</label><select id="palSelect" onchange="setPalette(this.value)"></select></div>
+        </div>
+        <div class="fx-scroll" id="allFxGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Speed</span>
+        <span class="val" id="spdVal">50%</span>
+      </div>
+      <input type="range" id="spdSlider" min="2" max="100" value="50" oninput="onSpd(this.value)">
+
+      <div class="row-head">
+        <span class="label">Intensity / Spread</span>
+        <span class="val" id="intVal">50%</span>
+      </div>
+      <input type="range" id="intSlider" min="2" max="100" value="50" oninput="onInt(this.value)">
+
+      <div class="pill-row">
+        <button class="pill" id="revBtn" onclick="toggleRev()">&#8644; Reverse</button>
+        <button class="pill" id="mirBtn" onclick="toggleMir()">&#9672; Mirror Center</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: ZONES -->
+  <div class="panel" id="panel-zones">
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <div class="label">3-Zone Split</div>
+          <div class="val" style="font-size:0.75rem;margin-top:2px;">Control Left, Center &amp; Right WLED segments independently</div>
+        </div>
+        <div class="switch" id="zoneSwitch" onclick="toggleZones()"></div>
+      </div>
+
+      <div class="zone-card">
+        <div class="zone-info">
+          <span class="zone-name">Left Zone</span>
+          <span class="zone-range" id="z0Range">LEDs 1 – 19</span>
+        </div>
+        <div class="zone-ctrl">
+          <label class="picker-wrap" style="margin:0;background:none;" id="z0Wrap">
+            <input type="color" id="z0Col" value="#ffb454" oninput="setZoneCol(0, this.value)">
+          </label>
+          <div class="switch on" id="z0Sw" onclick="toggleZoneEn(0)"></div>
+        </div>
+      </div>
+
+      <div class="zone-card">
+        <div class="zone-info">
+          <span class="zone-name">Center Zone</span>
+          <span class="zone-range" id="z1Range">LEDs 20 – 39</span>
+        </div>
+        <div class="zone-ctrl">
+          <label class="picker-wrap" style="margin:0;background:none;" id="z1Wrap">
+            <input type="color" id="z1Col" value="#38bdf8" oninput="setZoneCol(1, this.value)">
+          </label>
+          <div class="switch on" id="z1Sw" onclick="toggleZoneEn(1)"></div>
+        </div>
+      </div>
+
+      <div class="zone-card">
+        <div class="zone-info">
+          <span class="zone-name">Right Zone</span>
+          <span class="zone-range" id="z2Range">LEDs 40 – 59</span>
+        </div>
+        <div class="zone-ctrl">
+          <label class="picker-wrap" style="margin:0;background:none;" id="z2Wrap">
+            <input type="color" id="z2Col" value="#a855f7" oninput="setZoneCol(2, this.value)">
+          </label>
+          <div class="switch on" id="z2Sw" onclick="toggleZoneEn(2)"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: OLED DISPLAY STUDIO -->
+  <div class="panel" id="panel-oled">
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Screen &amp; Style</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="pill" style="flex:0;padding:4px 10px;font-size:0.74rem;" onclick="petMochi()">Pet Mochi &#128150;</button>
+          <span class="val" id="oledStatBadge">Checking...</span>
+        </div>
+      </div>
+      <div class="pill-row">
+        <button class="pill" id="op-0" onclick="setOled({page:0})">Card</button>
+        <button class="pill" id="op-1" onclick="setOled({page:1})">Clock</button>
+        <button class="pill" id="op-2" onclick="setOled({page:2})">Faces</button>
+        <button class="pill" id="op-3" onclick="setOled({page:3})">Anims</button>
+        <button class="pill" id="op-4" onclick="setOled({page:4})">Strip</button>
+        <button class="pill" id="op-5" onclick="setOled({page:5})">QR</button>
+        <button class="pill" id="op-6" onclick="setOled({page:6})">Setup</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Watchface</label>
+          <select id="oledWf" onchange="setOled({page:1,wf:this.value})">
+            <option value="0">Digital Bold</option>
+            <option value="1">Analog Dial</option>
+            <option value="2">Split-Flap Cards</option>
+            <option value="3">Pure Minimal</option>
+            <option value="4">Classy Dress</option>
+            <option value="5">Overwhelming HUD</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Companion Face</label>
+          <select id="oledBf" onchange="setOled({page:2,bf:this.value})">
+            <option value="0">Mochi Cute</option>
+            <option value="1">Cyber Visor</option>
+            <option value="2">Wink &amp; Vibes</option>
+            <option value="3">Retro Bot</option>
+            <option value="4">Cozy Kitty</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Ambient Animation</label>
+        <select id="oledAs" onchange="setOled({page:3,as:this.value})">
+          <option value="0">3D Starfield Warp</option>
+          <option value="1">Matrix Rain</option>
+          <option value="2">Neon Ocean Waves</option>
+          <option value="3">3D Orbit Cube</option>
+          <option value="4">Stickman Run &amp; Jump</option>
+          <option value="5">Pong Rally</option>
+          <option value="6">3D DNA Helix</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Pages in Rotation</span>
+        <span class="val">Tap to show/hide</span>
+      </div>
+      <div class="pill-row">
+        <button class="pill on" id="om-0" onclick="toggleOledMask(0)">Card</button>
+        <button class="pill on" id="om-1" onclick="toggleOledMask(1)">Clock</button>
+        <button class="pill on" id="om-2" onclick="toggleOledMask(2)">Faces</button>
+        <button class="pill on" id="om-3" onclick="toggleOledMask(3)">Anims</button>
+        <button class="pill on" id="om-4" onclick="toggleOledMask(4)">Strip</button>
+        <button class="pill on" id="om-5" onclick="toggleOledMask(5)">QR</button>
+        <button class="pill on" id="om-6" onclick="toggleOledMask(6)">Setup</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">OLED Brightness</span>
+        <span class="val" id="oledConVal">78%</span>
+      </div>
+      <input type="range" id="oledConSlider" min="10" max="255" value="200" oninput="onOledCon(this.value)">
+      <div class="grid-2">
+        <div class="field">
+          <label>Reaction Mode</label>
+          <select id="oledReact" onchange="setOled({react:this.value})">
+            <option value="0">Always On (Sleep OFF)</option>
+            <option value="1">Panel Off With Lights</option>
+            <option value="2">Auto-Dim Idle (30s)</option>
+            <option value="3">Blank Idle (60s)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Auto-Cycle Pages</label>
+          <select id="oledCycle" onchange="setOled({cycle:this.value})">
+            <option value="0">Off</option>
+            <option value="10">Every 10s</option>
+            <option value="20">Every 20s</option>
+            <option value="60">Every 60s</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>Screensaver (sec, 0=Off)</label>
+          <input type="number" id="oledSaver" min="0" max="3600" step="5" value="20" onchange="setOled({saver:this.value})">
+        </div>
+        <div class="field">
+          <label>Screensaver Show</label>
+          <select id="oledSvrKind" onchange="setOled({svrKind:this.value})">
+            <option value="0">Mochi Face</option>
+            <option value="1">Active Face</option>
+            <option value="2">Active Animation</option>
+            <option value="3">Cycle Animations</option>
+          </select>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <span class="label" style="font-size:0.84rem;">Top Header &amp; Dots</span>
+        <div class="switch on" id="oledHdrSw" onclick="toggleOledBool('hdr')"></div>
+      </div>
+      <div class="toggle-row">
+        <span class="label" style="font-size:0.84rem;">HUD Feedback Popups</span>
+        <div class="switch on" id="oledToastSw" onclick="toggleOledBool('toast')"></div>
+      </div>
+      <div class="pill-row">
+        <button class="pill" id="oledFlipBtn" onclick="toggleOledBool('flip')">Flip 180&deg;</button>
+        <button class="pill" id="oledInvBtn" onclick="toggleOledBool('inv')">Invert Colors</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: SYNC & AUTOMATION -->
+  <div class="panel" id="panel-sync">
+    <div class="card">
+      <div class="row-head">
+        <div>
+          <div class="label">Live Sync</div>
+          <div class="val" style="font-size:0.75rem;margin-top:2px;">Music Reactive or Screen Ambilight (WLED DDP)</div>
+        </div>
+        <button class="pill" style="flex:0;padding:7px 14px;" id="syncStartBtn" onclick="toggleLiveSync()">Start</button>
+      </div>
+      <div class="pill-row">
+        <button class="pill on" id="sm-music" onclick="setSyncType('music')">Music Sync</button>
+        <button class="pill" id="sm-screen" onclick="setSyncType('screen')">Screen Ambilight</button>
+      </div>
+      <div id="musicOpts" class="pill-row">
+        <button class="pill on" id="ms-spectrum" onclick="setMusicMode('spectrum')">Spectrum</button>
+        <button class="pill" id="ms-pulse" onclick="setMusicMode('pulse')">Center Pulse</button>
+        <button class="pill" id="ms-beat" onclick="setMusicMode('beat')">Beat Flash</button>
+      </div>
+      <div class="field" id="musicSrcWrap">
+        <label>Audio Source</label>
+        <select id="musicSource">
+          <option value="demo">Built-in Beat Synth (Works anywhere)</option>
+          <option value="mic">Microphone (Requires localhost / HTTPS)</option>
+        </select>
+      </div>
+
+      <div id="screenOpts" style="display:none;flex-direction:column;gap:11px;">
+        <div id="secWarn" style="display:none;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:12px;padding:10px 12px;font-size:0.75rem;line-height:1.45;color:#fde68a;">
+          <b>Browser Security Notice:</b> Chrome blocks Screen Share on plain LAN HTTP (<code><span id="warnHost"></span></code>).<br>
+          &bull; <b>Option 1:</b> Run <code>python3 tools/ambilight_bridge.py --ip <span id="warnIp"></span> --desktop</code> for native DDP streaming.<br>
+          &bull; <b>Option 2:</b> Enable <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> for <code>http://<span id="warnIp2"></span></code>
+          <button class="pill" style="margin-top:6px;padding:4px 9px;font-size:0.72rem;" onclick="copyOriginFlag()">Copy Origin URL</button>
+        </div>
+
+        <div>
+          <div class="row-head" style="margin-bottom:5px;">
+            <span class="label" style="font-size:0.8rem;">Monitor Zones</span>
+            <span class="val" id="ambZLbl" style="font-size:0.74rem;">3-Zone (L | Top | R)</span>
+          </div>
+          <div class="pill-row">
+            <button class="pill" id="az-1" onclick="setAmbCfg({ambZ:1})">1-Zone</button>
+            <button class="pill" id="az-2" onclick="setAmbCfg({ambZ:2})">2-Zone</button>
+            <button class="pill on" id="az-3" onclick="setAmbCfg({ambZ:3})">3-Zone</button>
+            <button class="pill" id="az-4" onclick="setAmbCfg({ambZ:4})">L&rarr;R</button>
+            <button class="pill" id="az-5" onclick="setAmbCfg({ambZ:5})">U-Wrap</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="row-head" style="margin-bottom:5px;">
+            <span class="label" style="font-size:0.8rem;">Strip Map: Monitor Back vs 1-Line Ambient</span>
+            <span class="val" id="monMapLbl" style="font-size:0.73rem;">Mon 1–36 &bull; Wall 37–59</span>
+          </div>
+          <div class="strip-dots" id="monStripMap" style="height:10px;"></div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>Monitor Start LED</label><input type="number" id="ambMonS" min="1" max="300" value="1" onchange="onAmbRangeChange()"></div>
+            <div class="field"><label>Monitor End LED</label><input type="number" id="ambMonE" min="1" max="300" value="36" onchange="onAmbRangeChange()"></div>
+          </div>
+          <div class="pill-row" style="margin-top:7px;">
+            <button class="pill" style="font-size:0.73rem;padding:6px 6px;" onclick="presetMonSplit('all')">All Monitor</button>
+            <button class="pill" style="font-size:0.73rem;padding:6px 6px;" onclick="presetMonSplit('front')">First 2/3 Mon</button>
+            <button class="pill" style="font-size:0.73rem;padding:6px 6px;" onclick="presetMonSplit('back')">Last 2/3 Mon</button>
+            <button class="pill" id="ambFlipBtn" style="font-size:0.73rem;padding:6px 6px;" onclick="setAmbCfg({monFlip:!co.monFlip})">&#8644; Flip L/R</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Background 1-Line Light</label>
+            <select id="ambBgM" onchange="setAmbCfg({ambBgM:parseInt(this.value,10)})">
+              <option value="0">Screen Avg Mood</option>
+              <option value="1">Custom 1-Line Color</option>
+              <option value="2">Screen Edge Spill</option>
+              <option value="3">Off (Monitor Only)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Always-On Split (Idle)</label>
+            <select id="ambAlw" onchange="setAmbCfg({ambAlw:parseInt(this.value,10)})">
+              <option value="0">Normal Full Strip</option>
+              <option value="1">Scenes + 1-Line Wall</option>
+              <option value="2">1-Line Wall Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-head">
+          <label class="color-chip-btn" style="flex:0 0 132px;">
+            <span>1-Line Color</span>
+            <span class="c-dot" id="dotAmbBg" style="background:#ffa550"></span>
+            <input type="color" id="ambBgCol" value="#ffa550" oninput="onAmbBgColor(this.value)">
+          </label>
+          <div style="flex:1;">
+            <div class="row-head" style="margin-bottom:3px;"><span class="val" style="font-size:0.74rem;">1-Line Bri</span><span class="val" id="ambBgBriVal" style="font-size:0.74rem;">75%</span></div>
+            <input type="range" id="ambBgBri" min="5" max="100" value="75" oninput="setAmbCfg({ambBgBri:parseInt(this.value,10)})">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="row-head" style="margin-bottom:3px;"><span class="val" style="font-size:0.74rem;">Smoothness</span><span class="val" id="ambSmVal" style="font-size:0.74rem;">45%</span></div>
+            <input type="range" id="ambSm" min="0" max="88" value="45" oninput="setAmbCfg({ambSm:parseInt(this.value,10)})">
+          </div>
+          <div>
+            <div class="row-head" style="margin-bottom:3px;"><span class="val" style="font-size:0.74rem;">Color Boost</span><span class="val" id="ambBstVal" style="font-size:0.74rem;">135%</span></div>
+            <input type="range" id="ambBst" min="100" max="200" value="135" oninput="setAmbCfg({ambBst:parseInt(this.value,10)})">
+          </div>
+        </div>
+      </div>
+      <div class="val" style="font-size:0.74rem;line-height:1.4;">
+        WLED native DDP (UDP 4048), E1.31 (5568), WLED UDP (21324) &amp; Home Assistant supported.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row-head">
+        <span class="label">Focus &amp; Sleep Timer</span>
+        <span class="val" id="timerStatus">Off</span>
+      </div>
+      <div class="pill-row">
+        <button class="pill on" id="tm-0" onclick="setTimer(0)">Off</button>
+        <button class="pill" id="tm-15" onclick="setTimer(15)">15m</button>
+        <button class="pill" id="tm-30" onclick="setTimer(30)">30m</button>
+        <button class="pill" id="tm-60" onclick="setTimer(60)">60m</button>
+      </div>
+      <div class="sep"></div>
+      <div class="row-head">
+        <div>
+          <div class="label" style="font-size:0.82rem;">Pomodoro Focus (25m / 5m)</div>
+          <div class="val" id="pomoStatus" style="font-size:0.74rem;">Steady focus glow, pulses cyan on break</div>
+        </div>
+        <button class="pill" style="flex:0;padding:7px 14px;" id="pomoBtn" onclick="togglePomo()">Start</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <div class="label">Sunrise Wake Alarm</div>
+          <div class="val" style="font-size:0.74rem;">Gradual warm dawn ramp before wake time</div>
+        </div>
+        <div class="switch" id="srSwitch" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Wake Time</label><input type="time" id="srTime" value="07:00"></div>
+        <div class="field"><label>Ramp (Mins)</label><input type="number" id="srMins" min="5" max="45" value="15"></div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="label">Daily Auto On / Off</div>
+          <div class="val" style="font-size:0.74rem;">Automatic evening turn-on &amp; bedtime off</div>
+        </div>
+        <div class="switch" id="schSwitch" onclick="this.classList.toggle('on')"></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>Turn On At</label><input type="time" id="schOnTime" value="18:30"></div>
+        <div class="field"><label>Turn Off At</label><input type="time" id="schOffTime" value="23:30"></div>
+      </div>
+      <button class="btn" onclick="saveAutomations()">Save Schedules</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings & Telemetry Modal -->
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <div class="row-head">
+      <h2 style="font-size:1.05rem;">Chaos Light Setup</h2>
+      <button class="icon-btn" style="width:32px;height:32px;" onclick="closeSettings()">&times;</button>
+    </div>
+
+    <div class="drawer" id="teleDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('teleDrawer')" style="background:var(--bg);padding:10px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.82rem;">Live Telemetry &amp; Shortcuts</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-k">Wi-Fi Signal</div><div class="stat-v" id="stRssi">--</div></div>
+          <div class="stat-box"><div class="stat-k">Est. Power</div><div class="stat-v" id="stMa">--</div></div>
+          <div class="stat-box"><div class="stat-k">Uptime</div><div class="stat-v" id="stUp">--</div></div>
+          <div class="stat-box"><div class="stat-k">Free Memory</div><div class="stat-v" id="stHeap">--</div></div>
+        </div>
+        <div class="val" style="font-size:0.73rem;line-height:1.5;">
+          <b>Shortcuts:</b> Space = Power &bull; &uarr;/&darr; = Brightness &bull; &larr;/&rarr; = Scenes &bull; 1–8 = Presets
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field"><label>LED Count</label><input type="number" id="cfgCount" min="1" max="300" value="59"></div>
+      <div class="field"><label>Data Pin (GPIO)</label><input type="number" id="cfgPin" min="0" max="39" value="2"></div>
+      <div class="field">
+        <label>Color Order</label>
+        <select id="cfgOrder">
+          <option value="0">GRB</option><option value="1">RGB</option>
+          <option value="2">BRG</option><option value="3">RBG</option>
+          <option value="4">BGR</option><option value="5">GBR</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Power Limit</label>
+        <select id="cfgMaxMa">
+          <option value="750">750 mA (Micro-USB Safe)</option>
+          <option value="800">800 mA (USB Safe)</option>
+          <option value="1200">1200 mA (Balanced)</option>
+          <option value="2000">2000 mA (High)</option>
+          <option value="0">Unlimited</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>LED Signal Driver</label>
+        <select id="cfgDrv">
+          <option value="0">RMT Hardware (Recommended)</option>
+          <option value="1">I2S1 DMA</option>
+        </select>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="drawer open" id="btnMapDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('btnMapDrawer')" style="background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.8rem;">Dual Button Actions (Left D4 / Right D23)</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="grid-2">
+          <div class="field"><label>Left Button (GPIO)</label><input type="number" id="cfgBtnPin" min="-1" max="39" value="4"></div>
+          <div class="field"><label>Right Button (GPIO)</label><input type="number" id="cfgBtn2Pin" min="-1" max="39" value="23"></div>
+        </div>
+        <div class="field"><label>Both (L+R) Combo</label><select id="cfgBCmb"></select></div>
+        <div class="grid-2">
+          <div class="field"><label>Left Tap (1x)</label><select id="cfgB1S"></select></div>
+          <div class="field"><label>Right Tap (1x)</label><select id="cfgB2S"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Double (2x)</label><select id="cfgB1D"></select></div>
+          <div class="field"><label>Right Double (2x)</label><select id="cfgB2D"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Hold (0.45s+)</label><select id="cfgB1L"></select></div>
+          <div class="field"><label>Right Hold (0.45s+)</label><select id="cfgB2L"></select></div>
+        </div>
+        <div class="val" style="font-size:0.71rem;line-height:1.35;">Setup Page: Left 1x = Next Item &bull; Left Hold = Prev Item &bull; Right 1x = Edit &bull; L/R 2x = Change Page</div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="grid-2">
+      <div class="field"><label>Touch Pin (-1=Off)</label><input type="number" id="cfgTPin" min="-1" max="39" value="-1"></div>
+      <div class="field"><label>Timezone (UTC Offset Hr)</label><input type="number" id="cfgTz" step="0.5" min="-12" max="14" value="5.5"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Wi-Fi SSID (Optional)</label><input type="text" id="cfgSsid" placeholder="Airtel_a204"></div>
+      <div class="field"><label>Wi-Fi Password</label><input type="password" id="cfgPass" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="runTest()">Test LEDs</button>
+      <button class="btn danger" style="flex:0 0 88px;" onclick="rebootDevice()">Reboot</button>
+      <button class="btn primary" onclick="saveSettings()">Save</button>
+    </div>
+    <div class="sep"></div>
+    <div class="drawer" id="otaDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('otaDrawer')" style="background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.8rem;">Wireless Firmware Update (WLED OTA)</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="field"><label>Select compiled .bin file (no USB needed)</label><input type="file" id="otaFile" accept=".bin"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="otaBtn" onclick="uploadOta()">Flash Over Wi-Fi</button>
+        </div>
+        <div class="val" id="otaStat" style="font-size:0.73rem;">Uses WLED /update endpoint &bull; 1.7 MB OTA slots</div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <a class="btn" href="/wled">WLED Classic UI</a>
+      <a class="btn" href="/settings">WLED Settings</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCENES = [
+  { id: 0,   wled: 0,   pal: 0,  name: 'Solid',        cat: 'calm',   dot: '#ffb454' },
+  { id: 1,   wled: 9,   pal: 0,  name: 'Rainbow',      cat: 'party',  dot: 'linear-gradient(135deg,#f59e0b,#3b82f6,#ec4899)' },
+  { id: 2,   wled: 38,  pal: 50, name: 'Aurora',       cat: 'atmos',  dot: '#2dd4bf' },
+  { id: 3,   wled: 88,  pal: 0,  name: 'Candle',       cat: 'calm',   dot: '#f97316' },
+  { id: 4,   wled: 2,   pal: 0,  name: 'Breathing',    cat: 'calm',   dot: '#818cf8' },
+  { id: 5,   wled: 41,  pal: 0,  name: 'Comet',        cat: 'motion', dot: '#38bdf8' },
+  { id: 6,   wled: 40,  pal: 0,  name: 'Scanner',      cat: 'motion', dot: '#ef4444' },
+  { id: 7,   wled: 17,  pal: 0,  name: 'Twinkle',      cat: 'atmos',  dot: '#e0e7ff' },
+  { id: 8,   wled: 101, pal: 0,  name: 'Ocean',        cat: 'atmos',  dot: '#0ea5e9' },
+  { id: 9,   wled: 12,  pal: 0,  name: 'Color Fade',   cat: 'calm',   dot: '#f43f5e' },
+  { id: 10,  wled: 46,  pal: 13, name: 'Sunset Glow',  cat: 'calm',   dot: 'linear-gradient(135deg,#f97316,#ec4899)' },
+  { id: 11,  wled: 28,  pal: 0,  name: 'Dual Chase',   cat: 'motion', dot: 'linear-gradient(135deg,#38bdf8,#a855f7)' },
+  { id: 12,  wled: 57,  pal: 0,  name: 'Lightning',    cat: 'atmos',  dot: '#e2e8f0' },
+  { id: 13,  wled: 76,  pal: 0,  name: 'Meteor',       cat: 'motion', dot: '#60a5fa' },
+  { id: 14,  wled: 91,  pal: 0,  name: 'Bouncing',     cat: 'motion', dot: '#fb7185' },
+  { id: 15,  wled: 74,  pal: 11, name: 'Confetti',     cat: 'party',  dot: 'linear-gradient(135deg,#facc15,#ec4899,#22d3ee)' },
+  { id: 16,  wled: 97,  pal: 11, name: 'Plasma',       cat: 'party',  dot: 'linear-gradient(135deg,#06b6d4,#8b5cf6)' },
+  { id: 17,  wled: 23,  pal: 0,  name: 'Party Strobe', cat: 'party',  dot: '#ffffff' },
+  { id: 18,  wled: 66,  pal: 35, name: 'Cozy Fire',    cat: 'calm',   dot: '#ea580c' },
+  { id: 19,  wled: 80,  pal: 51, name: 'Cyberpunk',    cat: 'party',  dot: 'linear-gradient(135deg,#ec4899,#06b6d4)' },
+  { id: 20,  wled: 43,  pal: 0,  name: 'Rain',         cat: 'motion', dot: '#22c55e' },
+  { id: 21,  wled: 63,  pal: 35, name: 'Lava Lamp',    cat: 'atmos',  dot: 'linear-gradient(135deg,#dc2626,#f59e0b)' },
+  { id: 22,  wled: 87,  pal: 11, name: 'Glitter',      cat: 'party',  dot: 'linear-gradient(135deg,#fde047,#38bdf8,#f472b6)' },
+  { id: 23,  wled: 2,   pal: 0,  name: 'Dual Breathe', cat: 'calm',   dot: 'linear-gradient(135deg,#ffb454,#38bdf8)' }
+];
+
+const DEFAULT_PRESETS = [
+  { name: 'Warm Cozy', fx: 0,   pal: 0,  bri: 180, col: [[255,175,75],[255,100,40],[0,0,0]] },
+  { name: 'Focus',     fx: 0,   pal: 0,  bri: 220, col: [[255,244,232],[180,220,255],[0,0,0]] },
+  { name: 'Aurora',    fx: 38,  pal: 50, bri: 200, col: [[0,229,255],[16,185,129],[0,0,0]] },
+  { name: 'Sunset',    fx: 46,  pal: 13, bri: 200, col: [[255,94,58],[236,72,153],[0,0,0]] },
+  { name: 'Night',     fx: 2,   pal: 0,  bri: 45,  col: [[120,80,255],[30,40,120],[0,0,0]] },
+  { name: 'Party',     fx: 9,   pal: 0,  bri: 230, col: [[255,0,128],[0,229,255],[0,0,0]] },
+  { name: 'Cyber',     fx: 80,  pal: 51, bri: 210, col: [[255,0,180],[0,229,255],[0,0,0]] },
+  { name: 'Fireplace', fx: 66,  pal: 35, bri: 200, col: [[255,95,15],[255,40,0],[0,0,0]] }
+];
+const PRESET_NAMES = DEFAULT_PRESETS.map(p => p.name);
+const COL_ORDERS = ['GRB','RGB','BRG','RBG','BGR','GBR'];
+
+let s = {
+  on: true, bri: 50, spd: 50, inten: 50, sat: 100,
+  fx: 0, pal: 0,
+  r: 255, g: 160, b: 0, r2: 59, g2: 130, b2: 246,
+  rawR: 255, rawG: 160, rawB: 0,
+  rev: false, mir: false, gam: true, zonesOn: false, paintOn: false, playlist: false,
+  z: [{ en:true, r:255, g:180, b:84 }, { en:true, r:56, g:189, b:248 }, { en:true, r:168, g:85, b:247 }],
+  count: 59, pin: 2, order: 0, maxMa: 1200, tz: 5.5, ssid: 'Wi-Fi',
+  timerRem: 0, extSync: false, timeStr: '',
+  rssi: -50, estMa: 0, uptime: 0, freeHeap: 0
+};
+
+let co = {
+  ok: true, page: 0, mask: 127, wf: 0, bf: 0, as: 0, con: 200,
+  flip: false, inv: false, hdr: true, toast: true, react: 0, cycle: 0, saver: 20, svrKind: 0,
+  b1s: 12, b1d: 1, b1l: 8, b2s: 4, b2d: 2, b2l: 9, bcmb: 3, tPin: -1, t1: 0, t2: 0, tl: 0,
+  monS: 1, monE: 36, monFlip: false, ambZ: 3, ambBgM: 0, ambBgR: 255, ambBgG: 165, ambBgB: 80, ambBgBri: 75, ambSm: 45, ambBst: 135, ambAlw: 0,
+  srEn: false, srH: 7, srM: 0, srDur: 15, schEn: false, schOnH: 18, schOnM: 30, schOffH: 23, schOffM: 30,
+  pomoMode: 0, pomoRem: 0
+};
+
+let effectsList = [], palettesList = [], savedPresets = {};
+let ws = null, pendingTimer = null, pendingZoneTimer = null, lastInteraction = 0, savePresetMode = false, sceneCat = 'all';
+let syncActive = false, syncType = 'music', musicMode = 'spectrum', syncTimer = null, ambCfgTimer = null, pendingAmbParams = {}, prevAmbRgb = null;
+let lastScenesSig = '', lastPresetsSig = '';
+let audioCtx = null, analyser = null, micStream = null, screenStream = null, screenVid = null;
+let screenCanvas = document.createElement('canvas'), screenCtx = screenCanvas.getContext('2d', { willReadFrequently: true });
+screenCanvas.width = 64; screenCanvas.height = 36;
+let animTick = 0, liveFrameRgb = null, gotLiveWs = false;
+let paintBuf = new Uint8Array(300 * 3), brushCol = '#38bdf8', eraserMode = false, isPainting = false, paintThrottle = null;
+
+function toast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  clearTimeout(t._id); t._id = setTimeout(() => t.classList.remove('show'), 2100);
+}
+function rgbToHex(r, g, b) {
+  return '#' + [r, g, b].map(x => Math.max(0, Math.min(255, Number(x) || 0)).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function hexToRgb(hex) {
+  hex = hex.replace('#', '');
+  return { r: parseInt(hex.slice(0,2),16)||0, g: parseInt(hex.slice(2,4),16)||0, b: parseInt(hex.slice(4,6),16)||0 };
+}
+function pad2(n) { return String(n).padStart(2, '0'); }
+function fmtUp(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m ${sec%60}s`;
+}
+function kelvinToRgb(k) {
+  const t = k / 100;
+  let r = t <= 66 ? 255 : 329.698727446 * Math.pow(t - 60, -0.1332047592);
+  let g = t <= 66 ? 99.4708025861 * Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t - 60, -0.0755148492);
+  let b = t >= 66 ? 255 : (t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307);
+  return { r: Math.max(0,Math.min(255,Math.round(r))), g: Math.max(0,Math.min(255,Math.round(g))), b: Math.max(0,Math.min(255,Math.round(b))) };
+}
+function applySat(r, g, b, satPct) {
+  const t = Math.max(0, Math.min(100, satPct)) / 100;
+  const maxC = Math.max(r, g, b, 1);
+  return [
+    Math.round(maxC * (1 - t) + r * t),
+    Math.round(maxC * (1 - t) + g * t),
+    Math.round(maxC * (1 - t) + b * t)
+  ];
+}
+
+function toggleDrawer(id) { document.getElementById(id).classList.toggle('open'); }
+function setSceneCat(cat, btn) {
+  sceneCat = cat;
+  document.querySelectorAll('#catRow .cat-pill').forEach(b => b.classList.toggle('on', b === btn));
+  buildScenes();
+}
+function openTab(name) {
+  ['light','scenes','zones','oled','sync'].forEach(t => {
+    document.getElementById('tab-' + t).classList.toggle('active', t === name);
+    document.getElementById('panel-' + t).classList.toggle('active', t === name);
+  });
+}
+
+function buildStripDots() {
+  const box = document.getElementById('stripDots');
+  const n = Math.min(60, Math.max(10, s.count));
+  if (box.children.length !== n) {
+    box.innerHTML = Array.from({length: n}, () => '<span class="led-dot"></span>').join('');
+  }
+}
+
+function buildPaintGrid() {
+  const grid = document.getElementById('paintGrid');
+  if (grid.children.length === s.count) return;
+  grid.innerHTML = Array.from({length: s.count}, (_, i) =>
+    `<div class="px-cell" data-idx="${i}" title="LED ${i+1}"></div>`
+  ).join('');
+  const paintAt = (e) => {
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    if (!el || !el.classList.contains('px-cell')) return;
+    const i = parseInt(el.dataset.idx, 10);
+    const c = eraserMode ? { r: 0, g: 0, b: 0 } : hexToRgb(brushCol);
+    paintBuf[i*3] = c.r; paintBuf[i*3+1] = c.g; paintBuf[i*3+2] = c.b;
+    el.style.background = eraserMode ? '#1a2133' : brushCol;
+    s.paintOn = true; s.on = true; s.zonesOn = false;
+    sendPaintFrame();
+  };
+  grid.onpointerdown = (e) => { isPainting = true; grid.setPointerCapture(e.pointerId); paintAt(e); };
+  grid.onpointermove = (e) => { if (isPainting) paintAt(e); };
+  grid.onpointerup = grid.onpointercancel = () => { isPainting = false; };
+}
+
+async function sendPaintFrame() {
+  lastInteraction = Date.now();
+  clearTimeout(paintThrottle);
+  paintThrottle = setTimeout(async () => {
+    const arr = [0];
+    for (let i = 0; i < s.count; i++) {
+      arr.push(rgbToHex(paintBuf[i*3], paintBuf[i*3+1], paintBuf[i*3+2]).slice(1));
+    }
+    await wledState({ on: true, bri: Math.max(12, Math.round(s.bri * 2.55)), seg: [{ id: 0, start: 0, stop: s.count, frz: true, i: arr }, { id: 1, stop: 0 }, { id: 2, stop: 0 }] });
+  }, 50);
+}
+
+function setBrush(hex) {
+  brushCol = hex; eraserMode = false;
+  document.getElementById('dotBrush').style.background = hex;
+  document.getElementById('eraserBtn').classList.remove('on');
+}
+function toggleEraser() { eraserMode = !eraserMode; document.getElementById('eraserBtn').classList.toggle('on', eraserMode); }
+function clearPaint() {
+  paintBuf.fill(0);
+  document.querySelectorAll('.px-cell').forEach(el => el.style.background = '#1a2133');
+  s.paintOn = true; sendPaintFrame();
+}
+async function savePaintToFlash() {
+  await sendPaintFrame();
+  setTimeout(async () => {
+    await wledState({ psave: 9, n: 'Chaos Paint' });
+    toast('Painted strip saved to WLED Preset #9');
+    loadPresetsFile();
+  }, 80);
+}
+
+function applyGradient() {
+  const c0 = hexToRgb(document.getElementById('g0Input').value);
+  const c1 = hexToRgb(document.getElementById('g1Input').value);
+  const c2 = hexToRgb(document.getElementById('g2Input').value);
+  const cells = document.getElementById('paintGrid').children;
+  for (let i = 0; i < s.count; i++) {
+    const t = s.count > 1 ? i / (s.count - 1) : 0;
+    let r, g, b;
+    if (t < 0.5) {
+      const k = t * 2;
+      r = Math.round(c0.r*(1-k) + c1.r*k); g = Math.round(c0.g*(1-k) + c1.g*k); b = Math.round(c0.b*(1-k) + c1.b*k);
+    } else {
+      const k = (t - 0.5) * 2;
+      r = Math.round(c1.r*(1-k) + c2.r*k); g = Math.round(c1.g*(1-k) + c2.g*k); b = Math.round(c1.b*(1-k) + c2.b*k);
+    }
+    paintBuf[i*3] = r; paintBuf[i*3+1] = g; paintBuf[i*3+2] = b;
+    if (cells[i]) cells[i].style.background = `rgb(${r},${g},${b})`;
+  }
+  s.paintOn = true; s.on = true; s.zonesOn = false;
+  sendPaintFrame();
+  renderVirtualStrip();
+  toast('3-Stop gradient applied');
+}
+
+function renderVirtualStrip() {
+  buildStripDots();
+  const dots = document.getElementById('stripDots').children;
+  const n = dots.length;
+  animTick += 0.14;
+  for (let i = 0; i < n; i++) {
+    if (!s.on) { dots[i].style.background = '#181e2d'; continue; }
+    if ((gotLiveWs || syncActive) && liveFrameRgb && liveFrameRgb.length >= n * 3) {
+      const step = Math.floor((i * (liveFrameRgb.length / 3)) / n);
+      dots[i].style.background = `rgb(${liveFrameRgb[step*3]},${liveFrameRgb[step*3+1]},${liveFrameRgb[step*3+2]})`;
+      continue;
+    }
+    if (s.paintOn) {
+      dots[i].style.background = `rgb(${paintBuf[i*3]},${paintBuf[i*3+1]},${paintBuf[i*3+2]})`;
+      continue;
+    }
+    let r = s.r, g = s.g, b = s.b;
+    if (s.zonesOn) {
+      const zi = i < n/3 ? 0 : (i < 2*n/3 ? 1 : 2);
+      const zn = s.z[zi];
+      r = zn.en ? zn.r : 20; g = zn.en ? zn.g : 24; b = zn.en ? zn.b : 34;
+    } else if (s.fx !== 0) {
+      const t = (Math.sin(i * 0.35 + animTick) + 1) * 0.5;
+      r = Math.round(s.r*(1-t) + s.r2*t); g = Math.round(s.g*(1-t) + s.g2*t); b = Math.round(s.b*(1-t) + s.b2*t);
+    }
+    dots[i].style.background = `rgb(${r},${g},${b})`;
+  }
+}
+
+function buildScenes() {
+  const sig = `${sceneCat}|${s.paintOn?1:0}|${s.zonesOn?1:0}|${s.fx}|${s.pal}`;
+  if (sig === lastScenesSig) return;
+  lastScenesSig = sig;
+  const list = sceneCat === 'all' ? SCENES : SCENES.filter(sc => sc.cat === sceneCat);
+  document.getElementById('sceneGrid').innerHTML = list.map(sc => {
+    const isActive = !s.paintOn && !s.zonesOn && s.fx === sc.wled && sc.id !== 23;
+    return `
+      <button class="scene ${isActive ? 'active' : ''}" onclick="setQuickScene(${sc.id})">
+        <span class="scene-dot" style="background:${sc.dot}"></span>
+        <span>${sc.name}</span>
+      </button>`;
+  }).join('');
+  renderAllEffects();
+}
+
+function renderAllEffects() {
+  const grid = document.getElementById('allFxGrid');
+  if (!effectsList.length) return;
+  const q = (document.getElementById('fxSearch').value || '').trim().toLowerCase();
+  const items = effectsList
+    .map((name, id) => ({ id, name }))
+    .filter(x => x.name && (!q || x.name.toLowerCase().includes(q)));
+  document.getElementById('wledFxCountLbl').textContent = `${effectsList.length} WLED Effects • ${palettesList.length} Palettes`;
+  grid.innerHTML = items.map(x =>
+    `<button class="fx-chip ${!s.paintOn && !s.zonesOn && s.fx === x.id ? 'on' : ''}" onclick="setWledFx(${x.id})">${x.name}</button>`
+  ).join('');
+}
+
+function buildPalettesSelect() {
+  const sel = document.getElementById('palSelect');
+  if (!palettesList.length || sel.options.length === palettesList.length) {
+    sel.value = s.pal;
+    return;
+  }
+  sel.innerHTML = palettesList.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+  sel.value = s.pal;
+}
+
+function buildPresets() {
+  const sig = `${savePresetMode?1:0}|${JSON.stringify(savedPresets)}`;
+  if (sig === lastPresetsSig) return;
+  lastPresetsSig = sig;
+  document.getElementById('presetGrid').innerHTML = Array.from({length: 8}, (_, idx) => {
+    const pid = String(idx + 1);
+    const sp = savedPresets[pid];
+    const defP = DEFAULT_PRESETS[idx];
+    let col = rgbToHex(defP.col[0][0], defP.col[0][1], defP.col[0][2]);
+    let label = defP.name;
+    if (sp && typeof sp === 'object') {
+      if (sp.n) label = sp.n;
+      const sc0 = sp.seg && sp.seg[0] && sp.seg[0].col && sp.seg[0].col[0];
+      if (sc0) col = rgbToHex(sc0[0], sc0[1], sc0[2]);
+      if (idx === 5 || (sp.seg && sp.seg[0] && sp.seg[0].fx === 9)) col = 'linear-gradient(90deg,#f59e0b,#3b82f6,#ec4899)';
+    } else if (idx === 5) {
+      col = 'linear-gradient(90deg,#f59e0b,#3b82f6,#ec4899)';
+    }
+    return `
+      <button class="preset-btn" onclick="clickPreset(${idx})">
+        <span class="preset-bar" style="background:${col}"></span>
+        <span>${savePresetMode ? 'Save #' + (idx+1) : label}</span>
+      </button>`;
+  }).join('');
+}
+
+function render() {
+  const h1 = rgbToHex(s.r, s.g, s.b);
+  const h2 = rgbToHex(s.r2, s.g2, s.b2);
+  document.body.style.setProperty('--amb', s.on ? `rgba(${s.r},${s.g},${s.b},0.16)` : 'rgba(56,189,248,0.06)');
+  const pb = document.getElementById('pwrBtn');
+  pb.classList.toggle('on', s.on); pb.textContent = s.on ? 'ON' : 'OFF';
+
+  document.getElementById('briSlider').value = s.bri;
+  document.getElementById('briVal').textContent = s.bri + '%';
+  document.getElementById('satSlider').value = s.sat;
+  document.getElementById('satVal').textContent = s.sat + '%';
+  document.getElementById('spdSlider').value = s.spd;
+  document.getElementById('spdVal').textContent = s.spd + '%';
+  document.getElementById('intSlider').value = s.inten;
+  document.getElementById('intVal').textContent = s.inten + '%';
+  document.getElementById('gamBtn').classList.toggle('on', s.gam);
+  document.getElementById('hexVal').textContent = h1;
+  document.getElementById('colorInput').value = h1.toLowerCase();
+  document.getElementById('c1Input').value = h1.toLowerCase();
+  document.getElementById('c2Input').value = h2.toLowerCase();
+  document.getElementById('dotC1').style.background = h1;
+  document.getElementById('dotC2').style.background = h2;
+
+  const fxNm = s.paintOn ? 'Custom Pixels' : (effectsList[s.fx] || (SCENES.find(x => x.wled === s.fx) || SCENES[0]).name);
+  document.getElementById('fxName').textContent = fxNm;
+  document.getElementById('revBtn').classList.toggle('on', s.rev);
+  document.getElementById('mirBtn').classList.toggle('on', s.mir);
+  document.getElementById('zoneSwitch').classList.toggle('on', s.zonesOn);
+  document.getElementById('cycleBtn').classList.toggle('on', s.playlist);
+
+  const z1End = Math.floor(s.count / 3);
+  const z2End = Math.floor((s.count * 2) / 3);
+  document.getElementById('z0Range').textContent = `LEDs 1 – ${z1End}`;
+  document.getElementById('z1Range').textContent = `LEDs ${z1End+1} – ${z2End}`;
+  document.getElementById('z2Range').textContent = `LEDs ${z2End+1} – ${s.count}`;
+
+  [0,1,2].forEach(i => {
+    const zc = rgbToHex(s.z[i].r, s.z[i].g, s.z[i].b);
+    document.getElementById(`z${i}Col`).value = zc.toLowerCase();
+    document.getElementById(`z${i}Wrap`).style.background = zc;
+    document.getElementById(`z${i}Sw`).classList.toggle('on', s.z[i].en);
+  });
+
+  document.querySelectorAll('.swatch').forEach(el => {
+    el.classList.toggle('active', el.dataset.hex.toUpperCase() === h1);
+  });
+
+  document.getElementById('telePill').textContent = `${s.estMa} mA`;
+  document.getElementById('stRssi').textContent = `${s.rssi} dBm`;
+  document.getElementById('stMa').textContent = `${s.estMa} mA (${(s.estMa*0.005).toFixed(2)}W)`;
+  document.getElementById('stUp').textContent = fmtUp(s.uptime);
+  document.getElementById('stHeap').textContent = `${Math.round(s.freeHeap/1024)} KB`;
+
+  document.getElementById('oledStatBadge').textContent = co.ok ? 'SH1106 Active' : 'Not Detected';
+  [0,1,2,3,4,5,6].forEach(i => {
+    document.getElementById('op-' + i).classList.toggle('on', co.page === i);
+    document.getElementById('om-' + i).classList.toggle('on', !!(co.mask & (1 << i)));
+  });
+  const ae = document.activeElement;
+  if (ae !== document.getElementById('oledWf')) document.getElementById('oledWf').value = co.wf;
+  if (ae !== document.getElementById('oledBf')) document.getElementById('oledBf').value = co.bf;
+  if (ae !== document.getElementById('oledAs')) document.getElementById('oledAs').value = co.as;
+  if (ae !== document.getElementById('oledConSlider')) {
+    document.getElementById('oledConSlider').value = co.con;
+    document.getElementById('oledConVal').textContent = Math.round((co.con / 255) * 100) + '%';
+  }
+  if (ae !== document.getElementById('oledReact')) document.getElementById('oledReact').value = co.react;
+  if (ae !== document.getElementById('oledCycle')) document.getElementById('oledCycle').value = co.cycle;
+  if (ae !== document.getElementById('oledSaver')) document.getElementById('oledSaver').value = co.saver || 0;
+  if (ae !== document.getElementById('oledSvrKind')) document.getElementById('oledSvrKind').value = co.svrKind || 0;
+  if (ae !== document.getElementById('palSelect') && palettesList.length) document.getElementById('palSelect').value = s.pal;
+  document.getElementById('oledHdrSw').classList.toggle('on', !!co.hdr);
+  document.getElementById('oledToastSw').classList.toggle('on', !!co.toast);
+  document.getElementById('oledFlipBtn').classList.toggle('on', !!co.flip);
+  document.getElementById('oledInvBtn').classList.toggle('on', !!co.inv);
+
+  const tb = document.getElementById('timerBadge');
+  const ts = document.getElementById('timerStatus');
+  if (co.pomoMode > 0) {
+    const m = Math.ceil(co.pomoRem / 60);
+    tb.classList.add('show'); tb.textContent = (co.pomoMode === 1 ? 'Focus ' : 'Break ') + m + 'm';
+    document.getElementById('pomoBtn').classList.add('on');
+    document.getElementById('pomoBtn').textContent = 'Stop';
+    document.getElementById('pomoStatus').textContent = (co.pomoMode === 1 ? 'Focusing: ' : 'Break: ') + m + ' min left';
+  } else {
+    document.getElementById('pomoBtn').classList.remove('on');
+    document.getElementById('pomoBtn').textContent = 'Start';
+    document.getElementById('pomoStatus').textContent = 'Steady focus glow, pulses cyan on break';
+    if (s.timerRem > 0) {
+      const m = Math.ceil(s.timerRem / 60);
+      tb.classList.add('show'); tb.textContent = `${m}m`;
+      ts.textContent = `${m} min left`;
+    } else {
+      tb.classList.remove('show'); ts.textContent = 'Off';
+    }
+  }
+  document.getElementById('extBadge').classList.toggle('show', s.extSync || syncActive);
+
+  const busy = ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT');
+  if (!busy) {
+    document.getElementById('srSwitch').classList.toggle('on', co.srEn);
+    document.getElementById('srTime').value = `${pad2(co.srH)}:${pad2(co.srM)}`;
+    document.getElementById('srMins').value = co.srDur;
+    document.getElementById('schSwitch').classList.toggle('on', co.schEn);
+    document.getElementById('schOnTime').value = `${pad2(co.schOnH)}:${pad2(co.schOnM)}`;
+    document.getElementById('schOffTime').value = `${pad2(co.schOffH)}:${pad2(co.schOffM)}`;
+    document.getElementById('ambMonS').value = co.monS || 1;
+    document.getElementById('ambMonE').value = co.monE || s.count;
+  }
+
+  [1,2,3,4,5].forEach(z => document.getElementById('az-' + z).classList.toggle('on', (co.ambZ || 3) === z));
+  const azNames = ['', '1-Zone Cinema', '2-Zone (L | R)', '3-Zone (L | Top | R)', 'Per-LED L→R', 'U-Wrap (L↑Top→R↓)'];
+  document.getElementById('ambZLbl').textContent = azNames[co.ambZ || 3];
+  document.getElementById('ambFlipBtn').classList.toggle('on', !!co.monFlip);
+  if (ae !== document.getElementById('ambBgM')) document.getElementById('ambBgM').value = co.ambBgM || 0;
+  if (ae !== document.getElementById('ambAlw')) document.getElementById('ambAlw').value = co.ambAlw || 0;
+  const bgHex = rgbToHex(co.ambBgR ?? 255, co.ambBgG ?? 165, co.ambBgB ?? 80);
+  document.getElementById('ambBgCol').value = bgHex.toLowerCase();
+  document.getElementById('dotAmbBg').style.background = bgHex;
+  document.getElementById('ambBgBri').value = co.ambBgBri || 75;
+  document.getElementById('ambBgBriVal').textContent = (co.ambBgBri || 75) + '%';
+  document.getElementById('ambSm').value = co.ambSm !== undefined ? co.ambSm : 45;
+  document.getElementById('ambSmVal').textContent = (co.ambSm !== undefined ? co.ambSm : 45) + '%';
+  document.getElementById('ambBst').value = co.ambBst || 135;
+  document.getElementById('ambBstVal').textContent = (co.ambBst || 135) + '%';
+  renderMonStripMap();
+
+  buildPaintGrid();
+  buildScenes();
+  buildPresets();
+  renderVirtualStrip();
+}
+
+async function wledState(payload) {
+  try {
+    const res = await fetch('/json/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (res.ok) document.getElementById('connDot').classList.remove('off');
+    else document.getElementById('connDot').classList.add('off');
+  } catch {
+    document.getElementById('connDot').classList.add('off');
+  }
+}
+
+function pushState(immediate = false) {
+  lastInteraction = Date.now();
+  const send = () => {
+    const bri255 = Math.max(5, Math.min(255, Math.round((s.bri / 100) * 255)));
+    const sx255 = Math.max(0, Math.min(255, Math.round((s.spd / 100) * 255)));
+    const ix255 = Math.max(0, Math.min(255, Math.round((s.inten / 100) * 255)));
+    const seg0 = {
+      id: 0, start: 0, stop: s.count,
+      fx: s.fx, sx: sx255, ix: ix255, pal: s.pal,
+      col: [[s.r, s.g, s.b], [s.r2, s.g2, s.b2], [0, 0, 0]],
+      rev: s.rev, mi: s.mir, frz: false
+    };
+    const payload = { on: s.on, bri: bri255, transition: immediate ? 3 : 1 };
+    if (!s.zonesOn && !s.paintOn) payload.seg = [seg0, { id: 1, stop: 0 }, { id: 2, stop: 0 }];
+    wledState(payload);
+  };
+  if (immediate) { clearTimeout(pendingTimer); send(); }
+  else { clearTimeout(pendingTimer); pendingTimer = setTimeout(send, 45); }
+}
+
+function togglePower() { s.on = !s.on; render(); pushState(true); }
+function onBri(v) { s.bri = parseInt(v,10); render(); pushState(false); }
+function onSat(v) {
+  s.sat = parseInt(v,10);
+  const c = applySat(s.rawR, s.rawG, s.rawB, s.sat);
+  s.r = c[0]; s.g = c[1]; s.b = c[2];
+  render(); pushState(false);
+}
+function onSpd(v) { s.spd = parseInt(v,10); render(); pushState(false); }
+function onInt(v) { s.inten = parseInt(v,10); render(); pushState(false); }
+function swapColors() {
+  [s.r, s.r2] = [s.r2, s.r]; [s.g, s.g2] = [s.g2, s.g]; [s.b, s.b2] = [s.b2, s.b];
+  s.rawR = s.r; s.rawG = s.g; s.rawB = s.b;
+  render(); pushState(true); toast('Colors swapped');
+}
+async function toggleGam() {
+  s.gam = !s.gam; render();
+  try {
+    const cfg = await (await fetch('/json/cfg')).json();
+    if (cfg && cfg.light && cfg.light.gc) {
+      cfg.light.gc.col = s.gam ? 1.6 : 1.0;
+      cfg.light.gc.val = s.gam ? 1.6 : 1.0;
+      await fetch('/json/cfg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
+    }
+  } catch {}
+}
+function onKelvin(k) {
+  k = parseInt(k, 10);
+  document.getElementById('kelvinVal').textContent = k < 3200 ? 'Warm' : (k < 4800 ? 'Neutral' : 'Cool');
+  const c = kelvinToRgb(k);
+  s.rawR = c.r; s.rawG = c.g; s.rawB = c.b;
+  s.r = c.r; s.g = c.g; s.b = c.b; s.sat = 100;
+  s.on = true; s.zonesOn = false; s.paintOn = false; s.fx = 0; s.pal = 0; s.playlist = false;
+  render(); pushState(false);
+}
+function pickPrimary(hex) {
+  const c = hexToRgb(hex);
+  s.rawR = c.r; s.rawG = c.g; s.rawB = c.b;
+  const sc = applySat(c.r, c.g, c.b, s.sat);
+  s.r = sc[0]; s.g = sc[1]; s.b = sc[2];
+  s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false;
+  render(); pushState(false);
+}
+function pickSecondary(hex) {
+  const c = hexToRgb(hex);
+  s.r2 = c.r; s.g2 = c.g; s.b2 = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false;
+  if (s.fx === 0) { s.fx = 2; toast('Breathing (shows Secondary color)'); }
+  render(); pushState(false);
+}
+function setQuickScene(sceneIdx) {
+  const sc = SCENES[sceneIdx] || SCENES[0];
+  s.fx = sc.wled; s.pal = sc.pal; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false;
+  render(); pushState(true);
+}
+function setWledFx(wledFxId) {
+  s.fx = wledFxId; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false;
+  render(); pushState(true);
+}
+function setPalette(palId) {
+  s.pal = parseInt(palId, 10) || 0; s.on = true; s.zonesOn = false; s.paintOn = false;
+  render(); pushState(true);
+}
+function toggleRev() { s.rev = !s.rev; render(); pushState(true); }
+function toggleMir() { s.mir = !s.mir; render(); pushState(true); }
+function togglePlaylist() {
+  s.playlist = !s.playlist; s.on = true; s.zonesOn = false; s.paintOn = false;
+  render();
+  lastInteraction = Date.now();
+  wledState({ on: true, ps: s.playlist ? '1~8~' : 0 });
+  toast(s.playlist ? 'Preset cycle active' : 'Cycle stopped');
+}
+
+function pushZonesState() {
+  lastInteraction = Date.now();
+  clearTimeout(pendingZoneTimer);
+  pendingZoneTimer = setTimeout(() => {
+    if (!s.zonesOn) {
+      pushState(true);
+      return;
+    }
+    const z1End = Math.floor(s.count / 3);
+    const z2End = Math.floor((s.count * 2) / 3);
+    wledState({
+      on: s.on,
+      bri: Math.max(1, Math.round(s.bri * 2.55)),
+      seg: [
+        { id: 0, start: 0, stop: z1End, on: s.z[0].en, fx: 0, frz: false, col: [[s.z[0].r, s.z[0].g, s.z[0].b]] },
+        { id: 1, start: z1End, stop: z2End, on: s.z[1].en, fx: 0, frz: false, col: [[s.z[1].r, s.z[1].g, s.z[1].b]] },
+        { id: 2, start: z2End, stop: s.count, on: s.z[2].en, fx: 0, frz: false, col: [[s.z[2].r, s.z[2].g, s.z[2].b]] }
+      ]
+    });
+  }, 45);
+}
+function toggleZones() { s.zonesOn = !s.zonesOn; s.on = true; s.playlist = false; s.paintOn = false; render(); pushZonesState(); }
+function setZoneCol(idx, hex) {
+  const c = hexToRgb(hex);
+  s.z[idx].r = c.r; s.z[idx].g = c.g; s.z[idx].b = c.b;
+  s.z[idx].en = true; s.zonesOn = true; s.on = true; s.paintOn = false;
+  render(); pushZonesState();
+}
+function toggleZoneEn(idx) {
+  s.z[idx].en = !s.z[idx].en; s.zonesOn = true; s.on = true; s.paintOn = false;
+  render(); pushZonesState();
+}
+
+function toggleSavePresetMode() {
+  savePresetMode = !savePresetMode;
+  const b = document.getElementById('savePresetModeBtn');
+  b.classList.toggle('on', savePresetMode);
+  b.textContent = savePresetMode ? 'Cancel' : 'Save';
+  buildPresets();
+}
+async function loadPresetsFile() {
+  try {
+    const r = await fetch('/presets.json');
+    if (r.ok) { savedPresets = await r.json(); buildPresets(); }
+  } catch {}
+}
+async function clickPreset(idx) {
+  lastInteraction = Date.now();
+  const pid = idx + 1;
+  if (savePresetMode) {
+    await wledState({ psave: pid, n: PRESET_NAMES[idx] });
+    savePresetMode = false;
+    document.getElementById('savePresetModeBtn').classList.remove('on');
+    document.getElementById('savePresetModeBtn').textContent = 'Save';
+    toast(`Saved to WLED Preset #${pid}`);
+    setTimeout(loadPresetsFile, 120);
+  } else {
+    s.paintOn = false; s.zonesOn = false; s.on = true;
+    if (savedPresets[String(pid)]) {
+      await wledState({ ps: pid });
+      toast(`Loaded ${savedPresets[String(pid)].n || PRESET_NAMES[idx]}`);
+    } else {
+      const p = DEFAULT_PRESETS[idx];
+      s.fx = p.fx; s.pal = p.pal; s.bri = Math.round(p.bri * 100 / 255);
+      s.r = p.col[0][0]; s.g = p.col[0][1]; s.b = p.col[0][2];
+      s.r2 = p.col[1][0]; s.g2 = p.col[1][1]; s.b2 = p.col[1][2];
+      s.rawR = s.r; s.rawG = s.g; s.rawB = s.b;
+      render();
+      await wledState({ on: true, bri: p.bri, seg: [{ id: 0, start: 0, stop: s.count, fx: p.fx, pal: p.pal, col: p.col, frz: false }, { id: 1, stop: 0 }, { id: 2, stop: 0 }] });
+      toast(`Loaded ${p.name}`);
+    }
+    setTimeout(() => fetchStatus(true), 120);
+  }
+}
+
+function setTimer(mins) {
+  lastInteraction = Date.now();
+  [0,15,30,60].forEach(m => document.getElementById('tm-' + m).classList.toggle('on', m === mins));
+  wledState({ nl: mins > 0 ? { on: true, dur: mins, mode: 1, tbri: 0 } : { on: false } })
+    .then(() => { toast(mins > 0 ? `Sleep timer: ${mins} min` : 'Timer off'); fetchStatus(true); });
+}
+
+function togglePomo() {
+  lastInteraction = Date.now();
+  const next = co.pomoMode > 0 ? 0 : 1;
+  wledState({ ChaosOLED: { pomo: next } })
+    .then(() => { toast(next ? 'Focus session started (25m)' : 'Focus stopped'); fetchStatus(true); });
+}
+
+async function saveAutomations() {
+  lastInteraction = Date.now();
+  const srEn = document.getElementById('srSwitch').classList.contains('on');
+  const [srH, srM] = document.getElementById('srTime').value.split(':').map(Number);
+  const srDur = parseInt(document.getElementById('srMins').value, 10) || 15;
+  const schEn = document.getElementById('schSwitch').classList.contains('on');
+  const [schOnH, schOnM] = document.getElementById('schOnTime').value.split(':').map(Number);
+  const [schOffH, schOffM] = document.getElementById('schOffTime').value.split(':').map(Number);
+  Object.assign(co, { srEn, srH, srM, srDur, schEn, schOnH, schOnM, schOffH, schOffM });
+  await wledState({ ChaosOLED: { srEn, srH, srM, srDur, schEn, schOnH, schOnM, schOffH, schOffM, save: true } });
+  toast('Schedules saved');
+  fetchStatus(true);
+}
+
+// WLED Native WebSocket (/ws): Live Pixel Preview ('L') + Binary DDP Streaming (0x02)
+function connectWs() {
+  try {
+    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      document.getElementById('connDot').classList.remove('off');
+      ws.send(JSON.stringify({ lv: true }));
+    };
+    ws.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        try {
+          if (Date.now() - lastInteraction < 900) return;
+          const msg = JSON.parse(ev.data);
+          if (msg.state && msg.info) ingestWledJson(msg);
+        } catch {}
+      } else if (ev.data instanceof ArrayBuffer) {
+        const u8 = new Uint8Array(ev.data);
+        if (u8.length > 4 && u8[0] === 0x4C && u8[1] === 1) {
+          liveFrameRgb = u8.subarray(2);
+          gotLiveWs = true;
+        }
+      }
+    };
+    ws.onclose = () => { gotLiveWs = false; setTimeout(connectWs, 3000); };
+  } catch {}
+}
+
+function sendDdpFrame(rgbBytes) {
+  if (!ws || ws.readyState !== 1) return;
+  const n = rgbBytes.length;
+  const pkt = new Uint8Array(11 + n);
+  pkt[0] = 2;    // WLED BINARY_PROTOCOL_DDP
+  pkt[1] = 0x41; // DDP VER=1 + PUSH
+  pkt[4] = 1;    // DDP ID=1
+  pkt[9] = (n >> 8) & 0xFF;
+  pkt[10] = n & 0xFF;
+  pkt.set(rgbBytes, 11);
+  ws.send(pkt.buffer);
+}
+
+function renderMonStripMap() {
+  const box = document.getElementById('monStripMap');
+  const n = Math.min(60, Math.max(10, s.count));
+  if (box.children.length !== n) {
+    box.innerHTML = Array.from({length: n}, () => '<span class="led-dot"></span>').join('');
+  }
+  const ms = Math.max(1, Math.min(s.count, co.monS || 1));
+  const me = Math.max(ms, Math.min(s.count, co.monE || s.count));
+  const msIdx = Math.floor(((ms - 1) / s.count) * n);
+  const meIdx = Math.min(n - 1, Math.ceil((me / s.count) * n) - 1);
+  const monLen = Math.max(1, meIdx - msIdx + 1);
+  const zColors = ['#38bdf8', '#a855f7', '#ec4899'];
+  const bgHex = rgbToHex(co.ambBgR ?? 255, co.ambBgG ?? 165, co.ambBgB ?? 80);
+  for (let i = 0; i < n; i++) {
+    if (i >= msIdx && i <= meIdx) {
+      let u = monLen > 1 ? (i - msIdx) / (monLen - 1) : 0.5;
+      if (co.monFlip) u = 1 - u;
+      let col = '#38bdf8';
+      if ((co.ambZ || 3) === 2) col = u < 0.5 ? zColors[0] : zColors[2];
+      else if ((co.ambZ || 3) >= 3) col = u < 0.34 ? zColors[0] : (u < 0.67 ? zColors[1] : zColors[2]);
+      box.children[i].style.background = col;
+    } else {
+      box.children[i].style.background = co.ambBgM === 3 ? '#1e293b' : bgHex;
+    }
+  }
+  const bgDesc = (ms > 1 || me < s.count) ? ` • Wall ${ms > 1 ? '1–'+(ms-1) : ''}${ms > 1 && me < s.count ? ',' : ''}${me < s.count ? (me+1)+'–'+s.count : ''}` : ' • No Wall Tail';
+  document.getElementById('monMapLbl').textContent = `Mon ${ms}–${me}${bgDesc}`;
+}
+
+function setAmbCfg(params) {
+  lastInteraction = Date.now();
+  Object.assign(co, params);
+  Object.assign(pendingAmbParams, params);
+  co.monS = Math.max(1, Math.min(s.count, parseInt(co.monS, 10) || 1));
+  co.monE = Math.max(co.monS, Math.min(s.count, parseInt(co.monE, 10) || s.count));
+  render();
+  clearTimeout(ambCfgTimer);
+  ambCfgTimer = setTimeout(() => {
+    const batch = Object.assign({ save: true }, pendingAmbParams);
+    pendingAmbParams = {};
+    wledState({ ChaosOLED: batch });
+  }, 70);
+}
+function onAmbRangeChange() {
+  let ms = Math.max(1, Math.min(s.count, parseInt(document.getElementById('ambMonS').value, 10) || 1));
+  let me = Math.max(ms, Math.min(s.count, parseInt(document.getElementById('ambMonE').value, 10) || s.count));
+  setAmbCfg({ monS: ms, monE: me });
+}
+function presetMonSplit(mode) {
+  const twoThird = Math.max(1, Math.round(s.count * 0.64));
+  if (mode === 'all') setAmbCfg({ monS: 1, monE: s.count });
+  else if (mode === 'front') setAmbCfg({ monS: 1, monE: twoThird });
+  else setAmbCfg({ monS: Math.max(1, s.count - twoThird + 1), monE: s.count });
+}
+function onAmbBgColor(hex) {
+  const c = hexToRgb(hex);
+  setAmbCfg({ ambBgR: c.r, ambBgG: c.g, ambBgB: c.b });
+}
+function copyOriginFlag() {
+  const ori = window.location.origin;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ori);
+  toast('Copied ' + ori + ' — open chrome://flags/#unsafely-treat-insecure-origin-as-secure');
+}
+
+function setSyncType(t) {
+  syncType = t;
+  document.getElementById('sm-music').classList.toggle('on', t === 'music');
+  document.getElementById('sm-screen').classList.toggle('on', t === 'screen');
+  document.getElementById('musicOpts').style.display = t === 'music' ? 'flex' : 'none';
+  document.getElementById('musicSrcWrap').style.display = t === 'music' ? 'flex' : 'none';
+  document.getElementById('screenOpts').style.display = t === 'screen' ? 'flex' : 'none';
+  const noDisp = !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia;
+  document.getElementById('secWarn').style.display = (t === 'screen' && noDisp) ? 'block' : 'none';
+  if (t === 'screen' && noDisp) {
+    document.getElementById('warnHost').textContent = location.origin;
+    document.getElementById('warnIp').textContent = location.host;
+    document.getElementById('warnIp2').textContent = location.host;
+  }
+}
+function setMusicMode(m) {
+  musicMode = m;
+  ['spectrum','pulse','beat'].forEach(k => document.getElementById('ms-' + k).classList.toggle('on', k === m));
+}
+function stopLiveSync() {
+  syncActive = false; prevAmbRgb = null;
+  clearInterval(syncTimer);
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+  const btn = document.getElementById('syncStartBtn');
+  btn.classList.remove('on'); btn.textContent = 'Start';
+  wledState({ live: false });
+}
+
+function sampleRect(img, x0, x1, y0, y1, boost) {
+  let sr = 0, sg = 0, sb = 0, cnt = 0, dr = 0, dg = 0, db = 0, dcnt = 0;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const idx = (y * 64 + x) * 4;
+      const r = img[idx], g = img[idx+1], b = img[idx+2];
+      dr += r; dg += g; db += b; dcnt++;
+      if (Math.max(r, g, b) > 14) { sr += r; sg += g; sb += b; cnt++; }
+    }
+  }
+  let r = cnt ? sr / cnt : (dcnt ? dr / dcnt : 0);
+  let g = cnt ? sg / cnt : (dcnt ? dg / dcnt : 0);
+  let b = cnt ? sb / cnt : (dcnt ? db / dcnt : 0);
+  const avg = (r + g + b) / 3;
+  r = Math.max(0, Math.min(255, Math.round(avg + (r - avg) * boost)));
+  g = Math.max(0, Math.min(255, Math.round(avg + (g - avg) * boost)));
+  b = Math.max(0, Math.min(255, Math.round(avg + (b - avg) * boost)));
+  return [r, g, b];
+}
+function mixCol(c1, c2, t) {
+  return [Math.round(c1[0]*(1-t)+c2[0]*t), Math.round(c1[1]*(1-t)+c2[1]*t), Math.round(c1[2]*(1-t)+c2[2]*t)];
+}
+function hslToRgb(h, sat, l) {
+  let r, g, b;
+  if (sat === 0) { r = g = b = l; }
+  else {
+    const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat;
+    const p = 2 * l - q;
+    const h2 = (p, q, t) => { if(t<0)t+=1; if(t>1)t-=1; if(t<1/6)return p+(q-p)*6*t; if(t<1/2)return q; if(t<2/3)return p+(q-p)*(2/3-t)*6; return p; };
+    r = h2(p, q, h + 1/3); g = h2(p, q, h); b = h2(p, q, h - 1/3);
+  }
+  return [Math.round(r*255), Math.round(g*255), Math.round(b*255)];
+}
+
+async function toggleLiveSync() {
+  if (syncActive) { stopLiveSync(); return; }
+  if (!ws || ws.readyState !== 1) {
+    connectWs();
+    toast('Live stream socket reconnecting — tap Start again in 1s');
+    return;
+  }
+  const btn = document.getElementById('syncStartBtn');
+  if (syncType === 'screen') {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      document.getElementById('secWarn').style.display = 'block';
+      toast('Enable Chrome insecure origin flag or run ambilight_bridge.py --desktop');
+      return;
+    }
+    try {
+      screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+      screenVid = document.createElement('video'); screenVid.muted = true; screenVid.playsInline = true; screenVid.srcObject = screenStream;
+      await screenVid.play();
+      screenStream.getVideoTracks()[0].onended = () => stopLiveSync();
+    } catch { toast('Screen share cancelled'); return; }
+  } else if (document.getElementById('musicSource').value === 'mic') {
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast('Mic requires HTTPS/localhost — using Beat Synth');
+      } else {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 128;
+        audioCtx.createMediaStreamSource(micStream).connect(analyser);
+      }
+    } catch { toast('Mic blocked — using Beat Synth'); }
+  }
+
+  syncActive = true; prevAmbRgb = null; btn.classList.add('on'); btn.textContent = 'Stop';
+  let t = 0;
+  const freqBins = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+
+  syncTimer = setInterval(() => {
+    if (!syncActive || !ws || ws.readyState !== 1) return;
+    const count = s.count;
+    const rgb = new Uint8Array(count * 3);
+    if (!prevAmbRgb || prevAmbRgb.length !== count * 3) prevAmbRgb = new Float32Array(count * 3);
+
+    if (syncType === 'screen' && screenVid && screenVid.readyState >= 2) {
+      screenCtx.drawImage(screenVid, 0, 0, 64, 36);
+      const img = screenCtx.getImageData(0, 0, 64, 36).data;
+      const boost = (co.ambBst || 135) / 100.0;
+      const alpha = (co.ambSm !== undefined ? co.ambSm : 45) / 100.0;
+      const ms = Math.max(0, Math.min(count - 1, (co.monS || 1) - 1));
+      const me = Math.max(ms, Math.min(count - 1, (co.monE || count) - 1));
+      const monLen = Math.max(1, me - ms + 1);
+      const zMode = co.ambZ || 3;
+
+      const cAll = sampleRect(img, 4, 60, 4, 32, boost);
+      const cL   = sampleRect(img, 0, 22, 4, 32, boost);
+      const cC   = sampleRect(img, 20, 44, 2, 24, boost);
+      const cR   = sampleRect(img, 42, 64, 4, 32, boost);
+      const bgM = co.ambBgM || 0;
+      const bgScale = (co.ambBgBri || 75) / 100.0;
+
+      for (let i = 0; i < count; i++) {
+        let px;
+        if (i >= ms && i <= me) {
+          let u = monLen > 1 ? (i - ms) / (monLen - 1) : 0.5;
+          if (co.monFlip) u = 1.0 - u;
+          if (zMode === 1) px = cAll;
+          else if (zMode === 2) px = mixCol(cL, cR, Math.max(0, Math.min(1, (u - 0.15) / 0.7)));
+          else if (zMode === 3) px = u < 0.5 ? mixCol(cL, cC, u * 2) : mixCol(cC, cR, (u - 0.5) * 2);
+          else if (zMode === 4) { const x = Math.min(60, Math.floor(u * 60)); px = sampleRect(img, x, x + 4, 4, 32, boost); }
+          else {
+            if (u < 0.25) { const y = Math.max(0, Math.min(30, Math.round((1 - u / 0.25) * 28))); px = sampleRect(img, 0, 12, y, y + 6, boost); }
+            else if (u <= 0.75) { const x = Math.max(0, Math.min(58, Math.round(((u - 0.25) / 0.5) * 58))); px = sampleRect(img, x, x + 6, 0, 12, boost); }
+            else { const y = Math.max(0, Math.min(30, Math.round(((u - 0.75) / 0.25) * 28))); px = sampleRect(img, 52, 64, y, y + 6, boost); }
+          }
+        } else {
+          if (bgM === 1) px = [Math.round((co.ambBgR ?? 255)*bgScale), Math.round((co.ambBgG ?? 165)*bgScale), Math.round((co.ambBgB ?? 80)*bgScale)];
+          else if (bgM === 2) {
+            const rightTail = Math.max(0, count - 1 - me);
+            const wallU = i < ms ? (ms > 1 ? (i / (ms - 1)) * 0.35 : 0) : (rightTail > 1 ? 0.65 + ((i - me - 1) / (rightTail - 1)) * 0.35 : 1.0);
+            const e = mixCol(cL, cR, wallU);
+            px = [Math.round(e[0]*bgScale), Math.round(e[1]*bgScale), Math.round(e[2]*bgScale)];
+          }
+          else if (bgM === 3) px = [0, 0, 0];
+          else px = [Math.round(cAll[0]*bgScale), Math.round(cAll[1]*bgScale), Math.round(cAll[2]*bgScale)];
+        }
+        const r = Math.round(prevAmbRgb[i*3] * alpha + px[0] * (1 - alpha));
+        const g = Math.round(prevAmbRgb[i*3+1] * alpha + px[1] * (1 - alpha));
+        const b = Math.round(prevAmbRgb[i*3+2] * alpha + px[2] * (1 - alpha));
+        prevAmbRgb[i*3] = r; prevAmbRgb[i*3+1] = g; prevAmbRgb[i*3+2] = b;
+        rgb[i*3] = r; rgb[i*3+1] = g; rgb[i*3+2] = b;
+      }
+    } else {
+      t += 0.22;
+      let bass = (Math.sin(t * 2.4) * 0.5 + 0.5);
+      bass = bass > 0.75 ? 1.0 : bass * 0.55;
+      if (analyser && micStream) {
+        analyser.getByteFrequencyData(freqBins);
+        bass = (freqBins[1] + freqBins[2] + freqBins[3]) / (3 * 255);
+      }
+      for (let i = 0; i < count; i++) {
+        let r = 0, g = 0, b = 0;
+        if (musicMode === 'spectrum') {
+          const lvl = (analyser && micStream) ? freqBins[Math.min(freqBins.length-1, Math.floor(i * 32 / count))] / 255 : Math.max(0, Math.sin(i*0.25 - t*2)*0.5 + 0.5) * bass;
+          const col = hslToRgb(((i * 360 / count + t * 25) % 360) / 360, 1.0, 0.45 * lvl);
+          r = col[0]; g = col[1]; b = col[2];
+        } else if (musicMode === 'pulse') {
+          const dist = Math.abs(i - count / 2) / (count / 2);
+          const lit = dist <= bass ? (1.0 - dist * 0.5) : 0.04;
+          r = Math.round(s.r * lit); g = Math.round(s.g * lit); b = Math.round(s.b * lit);
+        } else {
+          const flash = bass > 0.78 ? 1.0 : 0.08;
+          r = Math.round(s.r * flash); g = Math.round(s.g * flash); b = Math.round(s.b * flash);
+        }
+        rgb[i*3] = r; rgb[i*3+1] = g; rgb[i*3+2] = b;
+      }
+    }
+    liveFrameRgb = rgb;
+    sendDdpFrame(rgb);
+  }, 33);
+}
+
+let oledConTimer = null;
+function petMochi() {
+  lastInteraction = Date.now();
+  co.page = 2; co.bf = 0; render();
+  wledState({ ChaosOLED: { page: 2, bf: 0, pet: true } });
+  toast('Petted Mochi! Top bar hidden on OLED');
+}
+function setOled(params) {
+  lastInteraction = Date.now();
+  const payload = {};
+  for (const [k, v] of Object.entries(params)) {
+    const val = (typeof v === 'boolean') ? v : parseInt(v, 10);
+    co[k] = val; payload[k] = val;
+  }
+  payload.save = true;
+  render();
+  wledState({ ChaosOLED: payload });
+}
+function toggleOledMask(bit) {
+  let nm = co.mask ^ (1 << bit);
+  if ((nm & 127) === 0) { toast('Keep at least 1 page active'); return; }
+  co.mask = nm;
+  const payload = { mask: nm, save: true };
+  if (!(nm & (1 << co.page))) {
+    for (let i = 0; i < 7; i++) { if (nm & (1 << i)) { co.page = i; payload.page = i; break; } }
+  }
+  render();
+  wledState({ ChaosOLED: payload });
+}
+function onOledCon(v) {
+  lastInteraction = Date.now();
+  co.con = parseInt(v, 10);
+  document.getElementById('oledConVal').textContent = Math.round((co.con / 255) * 100) + '%';
+  clearTimeout(oledConTimer);
+  oledConTimer = setTimeout(() => wledState({ ChaosOLED: { con: co.con, save: true } }), 80);
+}
+function toggleOledBool(key) {
+  lastInteraction = Date.now();
+  co[key] = !co[key];
+  render();
+  wledState({ ChaosOLED: { [key]: co[key], save: true } });
+}
+
+const BTN_ACTS = [
+  'Off / None', 'Prev OLED Page', 'Next OLED Page', 'Power ON / OFF',
+  'Next Effect', 'Cycle Style / Palette', 'Next Preset (#1–#16)',
+  'Pet & Purr Mochi', 'Dim Down (Smooth)', 'Brighten Up (Smooth)',
+  'Open Setup Page', 'Nightlight ON/OFF', 'Prev Effect', 'Smart Bright / Dim'
+];
+const BTN_ACT_HTML = BTN_ACTS.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+['cfgB1S','cfgB1D','cfgB1L','cfgB2S','cfgB2D','cfgB2L','cfgBCmb'].forEach(id => {
+  document.getElementById(id).innerHTML = BTN_ACT_HTML;
+});
+
+async function openSettings(openTele) {
+  document.getElementById('cfgCount').value = s.count;
+  document.getElementById('cfgPin').value = s.pin;
+  document.getElementById('cfgOrder').value = s.order;
+  document.getElementById('cfgMaxMa').value = s.maxMa;
+  document.getElementById('cfgB1S').value = co.b1s;
+  document.getElementById('cfgB1D').value = co.b1d;
+  document.getElementById('cfgB1L').value = co.b1l;
+  document.getElementById('cfgB2S').value = co.b2s;
+  document.getElementById('cfgB2D').value = co.b2d;
+  document.getElementById('cfgB2L').value = co.b2l;
+  document.getElementById('cfgBCmb').value = co.bcmb;
+  document.getElementById('cfgTPin').value = co.tPin ?? -1;
+  document.getElementById('cfgTz').value = s.tz;
+  document.getElementById('teleDrawer').classList.toggle('open', !!openTele);
+  document.getElementById('modalBg').classList.add('open');
+
+  try {
+    const cfg = await (await fetch('/json/cfg')).json();
+    if (cfg && cfg.hw) {
+      if (cfg.hw.led && cfg.hw.led.ins && cfg.hw.led.ins[0]) {
+        const l0 = cfg.hw.led.ins[0];
+        document.getElementById('cfgCount').value = l0.len || s.count;
+        document.getElementById('cfgPin').value = (l0.pin && l0.pin[0] !== undefined) ? l0.pin[0] : s.pin;
+        document.getElementById('cfgOrder').value = l0.order ?? 0;
+        document.getElementById('cfgDrv').value = l0.drv ?? 0;
+        s.pin = parseInt(document.getElementById('cfgPin').value, 10);
+        s.order = parseInt(document.getElementById('cfgOrder').value, 10);
+      }
+      if (cfg.hw.btn && cfg.hw.btn.ins) {
+        if (cfg.hw.btn.ins[0] && cfg.hw.btn.ins[0].pin) document.getElementById('cfgBtnPin').value = cfg.hw.btn.ins[0].pin[0];
+        if (cfg.hw.btn.ins[1] && cfg.hw.btn.ins[1].pin) document.getElementById('cfgBtn2Pin').value = cfg.hw.btn.ins[1].pin[0];
+      }
+      if (cfg.if && cfg.if.ntp) document.getElementById('cfgTz').value = ((cfg.if.ntp.offset || 0) / 3600).toFixed(1);
+      if (cfg.nw && cfg.nw.ins && cfg.nw.ins[0] && cfg.nw.ins[0].ssid) {
+        document.getElementById('cfgSsid').placeholder = cfg.nw.ins[0].ssid;
+      }
+    }
+  } catch {}
+}
+function closeSettings() { document.getElementById('modalBg').classList.remove('open'); }
+
+async function saveSettings() {
+  const newCount = parseInt(document.getElementById('cfgCount').value, 10) || 59;
+  const newPin = parseInt(document.getElementById('cfgPin').value, 10);
+  const newOrder = parseInt(document.getElementById('cfgOrder').value, 10) || 0;
+  const newMaxMa = parseInt(document.getElementById('cfgMaxMa').value, 10);
+  const newDrv = parseInt(document.getElementById('cfgDrv').value, 10);
+  const b1Pin = parseInt(document.getElementById('cfgBtnPin').value, 10);
+  const b2Pin = parseInt(document.getElementById('cfgBtn2Pin').value, 10);
+  const newTz = parseFloat(document.getElementById('cfgTz').value);
+  const ssid = document.getElementById('cfgSsid').value.trim();
+  const pass = document.getElementById('cfgPass').value;
+
+  const coPatch = {
+    b1s: parseInt(document.getElementById('cfgB1S').value, 10),
+    b1d: parseInt(document.getElementById('cfgB1D').value, 10),
+    b1l: parseInt(document.getElementById('cfgB1L').value, 10),
+    b2s: parseInt(document.getElementById('cfgB2S').value, 10),
+    b2d: parseInt(document.getElementById('cfgB2D').value, 10),
+    b2l: parseInt(document.getElementById('cfgB2L').value, 10),
+    bcmb: parseInt(document.getElementById('cfgBCmb').value, 10),
+    tPin: parseInt(document.getElementById('cfgTPin').value, 10),
+    save: true
+  };
+  Object.assign(co, coPatch);
+  await wledState({ ChaosOLED: coPatch });
+
+  try {
+    const cfg = await (await fetch('/json/cfg')).json();
+    if (cfg && cfg.hw && cfg.hw.led && cfg.hw.led.ins && cfg.hw.led.ins[0]) {
+      cfg.hw.led.total = newCount;
+      cfg.hw.led.maxpwr = newMaxMa;
+      cfg.hw.led.ins[0].len = newCount;
+      cfg.hw.led.ins[0].pin = [newPin];
+      cfg.hw.led.ins[0].order = newOrder;
+      cfg.hw.led.ins[0].drv = isNaN(newDrv) ? 1 : newDrv;
+      cfg.hw.led.ins[0].maxpwr = newMaxMa;
+    }
+    if (cfg && cfg.hw && cfg.hw.btn && cfg.hw.btn.ins) {
+      if (cfg.hw.btn.ins[0]) { cfg.hw.btn.ins[0].pin = [b1Pin]; cfg.hw.btn.ins[0].type = b1Pin >= 0 ? 2 : 0; }
+      if (cfg.hw.btn.ins[1]) { cfg.hw.btn.ins[1].pin = [b2Pin]; cfg.hw.btn.ins[1].type = b2Pin >= 0 ? 2 : 0; }
+    }
+    if (cfg && cfg.if && cfg.if.ntp && !isNaN(newTz)) {
+      cfg.if.ntp.offset = Math.round(newTz * 3600);
+    }
+    if (ssid && cfg && cfg.nw && cfg.nw.ins && cfg.nw.ins[0]) {
+      cfg.nw.ins[0].ssid = ssid;
+      cfg.nw.ins[0].psk = pass;
+    }
+    await fetch('/json/cfg', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
+  } catch {}
+
+  s.count = newCount; s.pin = newPin; s.order = newOrder; s.maxMa = newMaxMa; s.tz = newTz;
+  lastInteraction = Date.now();
+  closeSettings();
+  render();
+  toast(ssid ? 'Saved WLED config & Wi-Fi...' : 'Saved settings to WLED');
+}
+
+async function runTest() {
+  closeSettings();
+  toast('Testing LEDs 1 to ' + s.count);
+  await wledState({ on: true, bri: 200, seg: [{ id: 0, start: 0, stop: s.count, fx: 9, sx: 180, ix: 180, frz: false }] });
+}
+
+async function rebootDevice() {
+  closeSettings(); toast('Rebooting WLED...');
+  await wledState({ rb: true });
+  setTimeout(() => location.reload(), 5000);
+}
+
+function uploadOta() {
+  const inp = document.getElementById('otaFile');
+  const file = inp.files && inp.files[0];
+  if (!file) { toast('Pick a compiled .bin file first'); return; }
+  const btn = document.getElementById('otaBtn');
+  const stat = document.getElementById('otaStat');
+  btn.disabled = true; btn.textContent = 'Uploading...';
+  const fd = new FormData();
+  fd.append('update', file, file.name);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/update', true);
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) {
+      const p = Math.min(99, Math.round((e.loaded * 100) / e.total));
+      stat.textContent = `Uploading ${p}% (${Math.round(e.loaded/1024)} / ${Math.round(e.total/1024)} KB)...`;
+    }
+  };
+  xhr.onload = () => {
+    btn.disabled = false; btn.textContent = 'Flash Over Wi-Fi';
+    if (xhr.status === 200) {
+      stat.textContent = '100% — WLED flash verified! Rebooting...';
+      toast('OTA complete! Reloading...');
+      setTimeout(() => location.reload(), 6500);
+    } else {
+      stat.textContent = 'OTA failed (HTTP ' + xhr.status + ')';
+    }
+  };
+  xhr.onerror = () => {
+    btn.disabled = false; btn.textContent = 'Flash Over Wi-Fi';
+    stat.textContent = 'Upload connection failed';
+  };
+  xhr.send(fd);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.code === 'Space') { e.preventDefault(); togglePower(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); onBri(Math.min(100, s.bri + 10)); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); onBri(Math.max(1, s.bri - 10)); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); setWledFx((s.fx + 1) % Math.max(1, effectsList.length || 24)); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); setWledFx((s.fx - 1 + Math.max(1, effectsList.length || 24)) % Math.max(1, effectsList.length || 24)); }
+  else if (e.key >= '1' && e.key <= '8') { clickPreset(parseInt(e.key, 10) - 1); }
+});
+
+function ingestWledJson(d) {
+  if (d.effects && d.effects.length) effectsList = d.effects;
+  if (d.palettes && d.palettes.length) { palettesList = d.palettes; buildPalettesSelect(); }
+
+  const st = d.state || {};
+  const inf = d.info || {};
+  if (st.ChaosOLED) Object.assign(co, st.ChaosOLED);
+
+  s.on = !!st.on;
+  s.bri = Math.max(1, Math.round((((st.bri !== undefined) ? st.bri : 128) / 255) * 100));
+  s.playlist = st.pl >= 0;
+  s.timerRem = (st.nl && st.nl.on) ? (st.nl.rem || 0) : 0;
+
+  if (st.seg && st.seg.length) {
+    const segs = st.seg.filter(x => x.stop > x.start);
+    if (segs.length >= 3) {
+      s.zonesOn = true;
+      for (let i = 0; i < 3; i++) {
+        const c = (segs[i].col && segs[i].col[0]) || [255, 160, 0];
+        s.z[i] = { en: !!segs[i].on, r: c[0], g: c[1], b: c[2] };
+      }
+    } else if (segs[0]) {
+      s.zonesOn = false;
+      const g0 = segs[0];
+      s.fx = g0.fx || 0;
+      s.pal = g0.pal || 0;
+      s.spd = Math.max(2, Math.round(((g0.sx ?? 128) / 255) * 100));
+      s.inten = Math.max(2, Math.round(((g0.ix ?? 128) / 255) * 100));
+      s.rev = !!g0.rev;
+      s.mir = !!g0.mi;
+      s.paintOn = !!g0.frz;
+      if (g0.col && g0.col[0]) {
+        s.r = g0.col[0][0]; s.g = g0.col[0][1]; s.b = g0.col[0][2];
+        s.rawR = s.r; s.rawG = s.g; s.rawB = s.b;
+      }
+      if (g0.col && g0.col[1]) { s.r2 = g0.col[1][0]; s.g2 = g0.col[1][1]; s.b2 = g0.col[1][2]; }
+    }
+  }
+
+  if (inf.leds) {
+    s.count = inf.leds.count || 59;
+    s.estMa = inf.leds.pwr || 0;
+    s.maxMa = inf.leds.maxpwr || 1200;
+  }
+  if (inf.wifi) s.rssi = inf.wifi.rssi || -60;
+  s.uptime = inf.uptime || 0;
+  s.freeHeap = inf.freeheap || 0;
+  s.extSync = !!inf.live;
+  s.timeStr = inf.time ? inf.time.slice(-8, -3) : '';
+  document.getElementById('connDot').classList.remove('off');
+  const tm = s.timeStr ? ` • ${s.timeStr}` : '';
+  document.getElementById('metaText').textContent = `${inf.name || 'Chaos WLED'} • ${s.count} LEDs (${COL_ORDERS[s.order] || 'GRB'})${tm}`;
+  render();
+}
+
+async function fetchStatus(force = false) {
+  if (!force && Date.now() - lastInteraction < 1400) return;
+  try {
+    const started = Date.now();
+    const res = await fetch('/json');
+    const d = await res.json();
+    if (!force && (lastInteraction > started || Date.now() - lastInteraction < 1400)) return;
+    ingestWledJson(d);
+  } catch {
+    document.getElementById('connDot').classList.add('off');
+  }
+}
+
+fetchStatus(true);
+loadPresetsFile();
+connectWs();
+setInterval(() => fetchStatus(false), 4000);
+setInterval(renderVirtualStrip, 100);
+</script>
+</body>
+</html>

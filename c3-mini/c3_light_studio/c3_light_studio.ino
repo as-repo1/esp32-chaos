@@ -1,17 +1,153 @@
 #include "config.h"
 #include "web_ui_gz.h"
 #include "driver/gpio.h"
+#include "driver/rmt_tx.h"
+#include "esp_private/brownout.h"
+
+#ifdef CONFIG_IDF_TARGET_ESP32C3
+#define CHAOS_RMT_MEM_SYMBOLS (SOC_RMT_MEM_WORDS_PER_CHANNEL * 2)
+#else
+#define CHAOS_RMT_MEM_SYMBOLS (SOC_RMT_MEM_WORDS_PER_CHANNEL * 4)
+#endif
+
+// Native ESP-IDF 20 MHz (50ns/tick) WS2812B bytes-encoder RMT driver:
+// Bit 0 = 400ns H / 850ns L, Bit 1 = 800ns H / 450ns L, high-priority ISR, >=300us latch reset
+class ChaosRmtStrip {
+  public:
+    enum Order { ORD_GRB = 0, ORD_RGB, ORD_BRG, ORD_GBR, ORD_RBG, ORD_BGR };
+    ChaosRmtStrip(uint16_t n, int8_t pin, Order ord = ORD_GRB) : _n(min((uint16_t)MAX_LEDS, n)), _pin(pin) {
+      updateType(ord);
+    }
+    void updateType(Order ord) {
+      switch (ord) {
+        case ORD_RGB: _rOff = 0; _gOff = 1; _bOff = 2; break;
+        case ORD_BRG: _rOff = 1; _gOff = 2; _bOff = 0; break;
+        case ORD_GBR: _rOff = 2; _gOff = 0; _bOff = 1; break;
+        case ORD_RBG: _rOff = 0; _gOff = 2; _bOff = 1; break;
+        case ORD_BGR: _rOff = 2; _gOff = 1; _bOff = 0; break;
+        default:      _rOff = 1; _gOff = 0; _bOff = 2; break; // GRB
+      }
+    }
+    void updateLength(uint16_t n) { _n = min((uint16_t)MAX_LEDS, n); }
+    void setPin(int8_t p) { _pin = p; }
+    bool isReady() const { return _chan != nullptr && _enc != nullptr; }
+    esp_err_t lastErr() const { return _lastErr; }
+    uint8_t pxR0() const { return _px[_rOff]; }
+    uint8_t pxG0() const { return _px[_gOff]; }
+    uint8_t pxB0() const { return _px[_bOff]; }
+    bool begin() {
+      if (_chan != nullptr && _activePin != _pin) {
+        rmt_tx_wait_all_done(_chan, 50);
+        rmt_disable(_chan);
+        rmt_del_channel(_chan);
+        _chan = nullptr;
+        _activePin = -1;
+      }
+      if (_chan == nullptr) {
+        rmt_tx_channel_config_t tx_cfg = {};
+        tx_cfg.gpio_num = (gpio_num_t)_pin;
+        tx_cfg.clk_src = RMT_CLK_SRC_DEFAULT;
+        tx_cfg.resolution_hz = 20000000;
+        tx_cfg.mem_block_symbols = CHAOS_RMT_MEM_SYMBOLS;
+        tx_cfg.trans_queue_depth = 1;
+        tx_cfg.intr_priority = 3;
+        tx_cfg.flags.init_level = 0;
+        _lastErr = rmt_new_tx_channel(&tx_cfg, &_chan);
+        if (_lastErr != ESP_OK) {
+          tx_cfg.intr_priority = 0;
+          _lastErr = rmt_new_tx_channel(&tx_cfg, &_chan);
+        }
+        if (_lastErr != ESP_OK || _chan == nullptr) {
+          _chan = nullptr;
+          return false;
+        }
+        if (_enc == nullptr) {
+          rmt_bytes_encoder_config_t enc_cfg = {};
+          enc_cfg.bit0.duration0 = 8;  enc_cfg.bit0.level0 = 1; // 400ns H
+          enc_cfg.bit0.duration1 = 17; enc_cfg.bit0.level1 = 0; // 850ns L
+          enc_cfg.bit1.duration0 = 16; enc_cfg.bit1.level0 = 1; // 800ns H
+          enc_cfg.bit1.duration1 = 9;  enc_cfg.bit1.level1 = 0; // 450ns L
+          enc_cfg.flags.msb_first = 1;
+          _lastErr = rmt_new_bytes_encoder(&enc_cfg, &_enc);
+          if (_lastErr != ESP_OK || _enc == nullptr) {
+            rmt_del_channel(_chan);
+            _chan = nullptr;
+            _enc = nullptr;
+            return false;
+          }
+        }
+        _lastErr = rmt_enable(_chan);
+        if (_lastErr != ESP_OK) {
+          rmt_del_channel(_chan);
+          _chan = nullptr;
+          return false;
+        }
+        gpio_set_drive_capability((gpio_num_t)_pin, GPIO_DRIVE_CAP_3);
+        _activePin = _pin;
+      }
+      clear();
+      return true;
+    }
+    void clear() { memset(_px, 0, sizeof(_px)); }
+    void setPixelColor(uint16_t i, uint8_t r, uint8_t g, uint8_t b) {
+      if (i >= _n) return;
+      uint8_t* p = &_px[i * 3];
+      p[_rOff] = r; p[_gOff] = g; p[_bOff] = b;
+    }
+    void show() {
+      if (_chan == nullptr || _enc == nullptr || _n == 0) return;
+      rmt_transmit_config_t tx_cfg = {};
+      tx_cfg.loop_count = 0;
+      tx_cfg.flags.eot_level = 0;
+      esp_err_t err = rmt_transmit(_chan, _enc, _px, (size_t)_n * 3, &tx_cfg);
+      if (err == ESP_OK) {
+        err = rmt_tx_wait_all_done(_chan, 100);
+        delayMicroseconds(300);
+      } else {
+        rmt_encoder_reset(_enc);
+      }
+      _lastErr = err;
+    }
+  private:
+    uint16_t _n = 0;
+    int8_t _pin = 2;
+    int8_t _activePin = -1;
+    uint8_t _rOff = 1, _gOff = 0, _bOff = 2;
+    rmt_channel_handle_t _chan = nullptr;
+    rmt_encoder_handle_t _enc = nullptr;
+    esp_err_t _lastErr = ESP_OK;
+    uint8_t _px[MAX_LEDS * 3] = {0};
+};
+
+static const uint8_t PROGMEM _Gamma16Tbl[256] = {
+    0,   0,   0,   0,   1,   1,   1,   1,   1,   1,   1,   2,   2,   2,   3,   3,
+    3,   4,   4,   4,   5,   5,   6,   6,   7,   7,   8,   8,   9,   9,  10,  10,
+   11,  11,  12,  12,  13,  14,  14,  15,  15,  16,  17,  17,  18,  19,  20,  20,
+   21,  22,  22,  23,  24,  25,  25,  26,  27,  28,  29,  29,  30,  31,  32,  33,
+   34,  35,  35,  36,  37,  38,  39,  40,  41,  42,  43,  44,  45,  46,  47,  48,
+   49,  50,  51,  52,  53,  54,  55,  56,  57,  58,  59,  60,  61,  62,  63,  64,
+   65,  66,  67,  68,  69,  71,  72,  73,  74,  75,  76,  77,  79,  80,  81,  82,
+   83,  84,  86,  87,  88,  89,  90,  92,  93,  94,  95,  97,  98,  99, 100, 102,
+  103, 104, 106, 107, 108, 109, 111, 112, 113, 115, 116, 117, 119, 120, 122, 123,
+  124, 126, 127, 128, 130, 131, 133, 134, 135, 137, 138, 140, 141, 143, 144, 145,
+  147, 148, 150, 151, 153, 154, 156, 157, 159, 160, 162, 163, 165, 166, 168, 169,
+  171, 172, 174, 175, 177, 178, 180, 182, 183, 185, 186, 188, 189, 191, 193, 194,
+  196, 197, 199, 201, 202, 204, 206, 207, 209, 210, 212, 214, 215, 217, 219, 220,
+  222, 224, 225, 227, 229, 230, 232, 234, 236, 237, 239, 241, 242, 244, 246, 248,
+  249, 251, 253, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+  255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255
+};
 
 WebServer server(80);
 WebSocketsServer webSocket(WS_PORT);
 WiFiUDP udpWled;
 WiFiUDP udpDdp;
 Preferences prefs;
-Adafruit_NeoPixel strip(DEFAULT_LED_COUNT, DEFAULT_LED_PIN, NEO_GRB + NEO_KHZ800);
+ChaosRmtStrip strip(DEFAULT_LED_COUNT, DEFAULT_LED_PIN, ChaosRmtStrip::ORD_GRB);
 Adafruit_SSD1306 oled(OLED_WIDTH, OLED_HEIGHT, &Wire, -1);
 bool oledReady = false;
 bool oledDirty = true;
-uint8_t oledPage = 0; // 0=Card, 1=Watchfaces, 2=Faces, 3=Animations, 4=Spectrum, 5=QR
+uint8_t oledPage = 0; // 0=Card, 1=Watchfaces, 2=Faces, 3=Animations, 4=Spectrum, 5=QR, 6=Settings
 uint8_t oledWatchFace = 0; // 0=Digital, 1=Analog, 2=Flip
 uint8_t oledBuddyFace = 0; // 0=Mochi, 1=Cyber, 2=WinkHeart, 3=Hacker, 4=Kitty
 uint8_t oledAnimStyle = 0; // 0=Starfield, 1=MatrixRain, 2=OceanWaves, 3=OrbitCube
@@ -32,8 +168,16 @@ char oledToastTxt[24] = "";
 uint8_t prevOledBuf[1024];
 bool oledForceFullFlush = true;
 
-uint8_t inputMode     = 0;    // 0=HW-504 Joystick, 1=Single Push Button, 2=Disabled
-int8_t inputBtnPin    = JOY_SW_PIN;
+uint8_t inputMode     = DEFAULT_INPUT_MODE; // 0=HW-504 Joystick, 1=Push Buttons, 2=Disabled
+int8_t inputBtnPin    = JOY_SW_PIN; // Left Button / Joystick SW
+int8_t btn2Pin        = BTN2_PIN;   // Right Button (-1 if single-button build)
+uint8_t btn1S         = 3;  // Left 1x (D4):   Power ON/OFF
+uint8_t btn1D         = 12; // Left 2x (D4):   Prev LED Scene
+uint8_t btn1L         = 8;  // Left Hold (D4): Dim Down (Smooth)
+uint8_t btn2S         = 4;  // Right 1x (D23): Next LED Scene
+uint8_t btn2D         = 6;  // Right 2x (D23): Next Preset (#1-#8)
+uint8_t btn2L         = 9;  // Right Hold(D23):Brighten Up (Smooth)
+uint8_t btnCombo      = 11; // L+R Combo:      Sleep Timer 30m (toggle)
 bool joyConnected = false;
 int joyCenterX = 2048, joyCenterY = 2048;
 int8_t joyLookX = 0, joyLookY = 0;
@@ -44,8 +188,8 @@ uint8_t batPct     = 0;
 uint16_t batMv     = 0;
 float batMvAvg     = 0.0f;
 
-// Top Capacitive Touch Sensor (TTP223 on GPIO 6 -> Pet Mochi + Shortcuts)
-bool touchEn         = true;
+// Top Capacitive Touch Sensor (opt-in so floating GPIO 27 never causes phantom triggers)
+bool touchEn         = DEFAULT_TOUCH_EN;
 int8_t touchPin      = DEFAULT_TOUCH_PIN;
 uint8_t touchSingle  = 1; // 0=PetOnly, 1=Smart(Pet on Face/Saver, Power else), 2=Power+Pet, 3=Scene+Pet, 4=NextPage
 uint8_t touchDouble  = 1; // 0=Off, 1=NextScene, 2=Power, 3=NextPage, 4=NextPreset
@@ -61,11 +205,13 @@ bool powerOn       = true;
 uint8_t briPct     = 70;
 uint8_t speedPct   = 50;
 uint8_t intenPct   = 50;
+uint8_t satPct     = 100;
 uint8_t activeFx   = 0;
 uint8_t colR       = 255, colG = 180, colB = 84;
 uint8_t colR2      = 59,  colG2 = 130, colB2 = 246;
 bool reverseDir    = false;
 bool mirrorCenter  = false;
+bool gammaOn       = true;
 bool playlistOn    = false;
 unsigned long lastPlaylistMs = 0;
 uint8_t playlistIdx = 0;
@@ -83,7 +229,7 @@ ZoneCfg zones[3] = {
 bool paintOn = false;
 uint8_t paintBuf[MAX_LEDS * 3];
 
-// 6 Persistent Presets
+// 8 Persistent Presets
 struct LightPreset {
   uint8_t fx, bri, spd, inten;
   uint8_t r, g, b, r2, g2, b2;
@@ -95,21 +241,39 @@ LightPreset presets[NUM_PRESETS] = {
   { 2,  80, 45, 65, 0,   229, 255, 168, 85,  247, true,  false },
   { 10, 80, 40, 60, 255, 94,  58,  236, 72,  153, false, false },
   { 4,  25, 25, 50, 120, 80,  255, 40,  20,  120, false, false },
-  { 1,  90, 75, 70, 255, 0,   128, 0,   229, 255, true,  false }
+  { 1,  90, 75, 70, 255, 0,   128, 0,   229, 255, true,  false },
+  { 19, 85, 65, 70, 255, 0,   180, 0,   240, 255, true,  false },
+  { 18, 70, 55, 65, 255, 95,  15,  255, 30,  0,   false, false }
 };
 
 // Hardware & Network Settings
 uint16_t ledCount  = DEFAULT_LED_COUNT;
 int8_t ledPin      = DEFAULT_LED_PIN;
-String colorOrder  = "RGB";
+String colorOrder  = DEFAULT_COLOR_ORDER;
 uint16_t maxMa     = DEFAULT_MAX_MA;
-bool proxEn           = false;
-String proxTarget     = "";
-int8_t proxRssi       = -70;
-uint8_t proxAway      = 5; // minutes before auto-off when unseen
 long tzOffsetSec   = DEFAULT_TZ_OFFSET;
 String customSsid  = "";
 String customPass  = "";
+
+// Monitor Back Ambilight & 1-Line Background Ambient Split Config
+uint16_t monStart  = 1;     // 1-based first LED mounted on back of monitor
+uint16_t monEnd    = 36;    // 1-based last LED mounted on back of monitor
+bool monFlip       = false; // Flip L/R direction across monitor segment
+uint8_t ambZones   = 3;     // 1=1-Zone, 2=2-Zone, 3=3-Zone, 4=L->R Strip, 5=U-Wrap
+uint8_t ambBgMode  = 0;     // 0=Screen Mood, 1=1-Line Solid Color, 2=Edge Match, 3=Off
+uint8_t ambBgR     = 255, ambBgG = 165, ambBgB = 80;
+uint8_t ambBgBri   = 75;    // Background ambient line brightness %
+uint8_t ambSmooth  = 45;    // Frame smoothing 0..88%
+uint8_t ambBoost   = 135;   // Color vibrancy boost % (100..200)
+uint8_t ambAlways  = 0;     // 0=Normal Full Strip, 1=Scene+1-Line Bg, 2=1-Line Bg Only
+uint8_t splitWallFx = 0;    // 0=Static Color, 1=Candle, 2=Rainbow, 3=Aurora, 4=Breathe, 5=Fire, 6=Rain, 7=Vapor
+bool ambCrop       = true;  // Cinema letterbox black-bar auto-crop
+uint32_t favMask   = (1UL<<0)|(1UL<<1)|(1UL<<2)|(1UL<<5)|(1UL<<8)|(1UL<<10)|(1UL<<18)|(1UL<<19)|(1UL<<25)|(1UL<<28);
+
+// Non-destructive strip visual feedback & /api/notify overlay
+uint8_t stripFbKind = 0;    // 0=Off, 1=Brightness gauge, 2=Scene/Mode blip, 3=Notify edge pulse
+uint8_t stripFbVal = 0, stripFbR = 255, stripFbG = 255, stripFbB = 255;
+unsigned long stripFbUntil = 0;
 
 // Automations & Timers
 bool srEn = false; uint8_t srH = 7, srM = 0, srDur = 15;
@@ -132,8 +296,20 @@ uint16_t lastEstMa = 0;
 // Streaming & Test
 bool streamingActive = false;
 bool extSyncBadge = false;
+bool extUdpMute = false;
 unsigned long lastStreamMs = 0;
+unsigned long lastExtUdpRxMs = 0;
+unsigned long wsStreamMuteUntil = 0;
 bool dirtyStream = false;
+
+void clearStreamForLocalUi() {
+  bool wasStreaming = streamingActive;
+  streamingActive = false;
+  extSyncBadge = false;
+  if (lastExtUdpRxMs > 0 && (millis() - lastExtUdpRxMs < 4000)) extUdpMute = true;
+  wsStreamMuteUntil = millis() + 4500;
+  if (wasStreaming) webSocket.broadcastTXT("{\"streamStop\":1}");
+}
 
 bool testMode = false;
 int testIdx = 0;
@@ -142,18 +318,16 @@ unsigned long lastTestMs = 0;
 // Runtime
 unsigned long lastFrameMs = 0;
 bool dirtyRender = true;
-// BLE GATT & Proximity Runtime State
-BLECharacteristic* pBleChar = nullptr;
-BLEScan* pBleScan           = nullptr;
-bool bleClientConnected     = false;
-bool bleScanRunning         = false;
-unsigned long lastProxScanMs = 0, lastProxSeenMs = 0, lastBleNotifyMs = 0;
-bool proxAwayOffSent        = false;
+bool otaActive = false;
+String otaErr = "";
 
 const char* const SCENE_NAMES[NUM_SCENES] = {
-  "Solid", "Rainbow", "Aurora", "Meteor", "Breathe", "Fire",
-  "Twinkle", "Ocean", "Comet", "Confetti", "Sunset", "Scanner",
-  "Candle", "Theater", "Cyber", "Lightning", "Lava", "Matrix"
+  "Solid", "Rainbow", "Aurora", "Candle", "Breathing", "Comet",
+  "Scanner", "Twinkle", "Ocean", "Color Fade", "Sunset Glow", "Dual Chase",
+  "Lightning", "Meteor", "Bouncing", "Confetti", "Plasma", "Party Strobe",
+  "Cozy Fire", "Cyberpunk", "Matrix", "Lava Lamp", "Glitter", "Dual Breathe",
+  "Theater Chase", "Fireflies", "Raindrops", "Ping-Pong",
+  "Vaporwave", "Binary Pulse", "Plasma Ripple", "Police Siren"
 };
 bool nvsDirty = false;
 unsigned long lastChangeMs = 0;
@@ -165,33 +339,73 @@ unsigned long lastWifiProbeMs = 0;
 // ====================================================================
 // STRIP HARDWARE & NON-DESTRUCTIVE RENDERER
 // ====================================================================
-neoPixelType parseNeoOrder(const String& ord) {
-  if (ord == "RGB") return NEO_RGB + NEO_KHZ800;
-  if (ord == "BRG") return NEO_BRG + NEO_KHZ800;
-  if (ord == "GBR") return NEO_GBR + NEO_KHZ800;
-  if (ord == "RBG") return NEO_RBG + NEO_KHZ800;
-  if (ord == "BGR") return NEO_BGR + NEO_KHZ800;
-  return NEO_GRB + NEO_KHZ800;
+bool isValidLedPin(int8_t p) {
+  if (p < 0 || p > MAX_GPIO_PIN) return false;
+  if (p == OLED_SDA_PIN || p == OLED_SCL_PIN) return false;
+  if (p == inputBtnPin || (btn2Pin >= 0 && p == btn2Pin)) return false;
+#ifdef CONFIG_IDF_TARGET_ESP32C3
+  return (p != 8);
+#else
+  return !((p >= 6 && p <= 11) || p >= 34); // SPI flash (6-11) & input-only (34-39) cannot drive LEDs
+#endif
+}
+
+bool isValidBtnPin(int8_t p) {
+  if (p < 0 || p > MAX_GPIO_PIN) return false;
+  if (p == OLED_SDA_PIN || p == OLED_SCL_PIN || p == ledPin) return false;
+#ifdef CONFIG_IDF_TARGET_ESP32C3
+  return (p != 8);
+#else
+  return !((p >= 6 && p <= 11) || p >= 34); // SPI flash (6-11) & input-only (34-39 lack internal pull-up)
+#endif
+}
+
+ChaosRmtStrip::Order parseNeoOrder(const String& ord) {
+  if (ord == "RGB") return ChaosRmtStrip::ORD_RGB;
+  if (ord == "BRG") return ChaosRmtStrip::ORD_BRG;
+  if (ord == "GBR") return ChaosRmtStrip::ORD_GBR;
+  if (ord == "RBG") return ChaosRmtStrip::ORD_RBG;
+  if (ord == "BGR") return ChaosRmtStrip::ORD_BGR;
+  return ChaosRmtStrip::ORD_GRB;
 }
 
 void initStrip() {
-  static bool stripStarted = false;
-  if (stripStarted) { strip.clear(); strip.show(); }
-  strip.updateLength(ledCount);
+  if (!isValidLedPin(ledPin)) ledPin = DEFAULT_LED_PIN;
   strip.updateType(parseNeoOrder(colorOrder));
+  strip.updateLength(ledCount);
   strip.setPin(ledPin);
-  strip.begin();
-  strip.setBrightness(255);
-  gpio_set_drive_capability((gpio_num_t)ledPin, GPIO_DRIVE_CAP_3);
-  stripStarted = true;
+  bool ok = strip.begin();
+  strip.clear();
+  strip.show();
   dirtyRender = true;
+  Serial.printf("[LED] %u LEDs on GPIO %d (%s, IDF-RMT 400/800ns) ok=%d err=%d\n",
+                ledCount, ledPin, colorOrder.c_str(), ok ? 1 : 0, (int)strip.lastErr());
 }
 
-void hsvToRgb(uint16_t h, uint8_t s, uint8_t v, uint8_t& outR, uint8_t& outG, uint8_t& outB) {
-  uint32_t packed = Adafruit_NeoPixel::gamma32(Adafruit_NeoPixel::ColorHSV(h, s, v));
-  outR = (packed >> 16) & 0xFF;
-  outG = (packed >> 8) & 0xFF;
-  outB = packed & 0xFF;
+void hsvToRgb(uint16_t hue, uint8_t sat, uint8_t val, uint8_t& outR, uint8_t& outG, uint8_t& outB) {
+  uint8_t r, g, b;
+  hue = (hue * 1530L + 32768) / 65536;
+  if (hue < 510) {
+    b = 0;
+    if (hue < 255) { r = 255; g = hue; }
+    else           { r = 510 - hue; g = 255; }
+  } else if (hue < 1020) {
+    r = 0;
+    if (hue < 765) { g = 255; b = hue - 510; }
+    else           { g = 1020 - hue; b = 255; }
+  } else if (hue < 1530) {
+    g = 0;
+    if (hue < 1275) { b = 255; r = hue - 1020; }
+    else            { b = 1530 - hue; r = 255; }
+  } else {
+    r = 255; g = 0; b = 0;
+  }
+  uint32_t v1 = 1 + val;
+  uint16_t s1 = 1 + sat;
+  uint8_t s2 = 255 - sat;
+  outR = (uint8_t)((((((r * s1) >> 8) + s2) * v1) >> 8) & 0xFF);
+  outG = (uint8_t)((((((g * s1) >> 8) + s2) * v1) >> 8) & 0xFF);
+  outB = (uint8_t)((((((b * s1) >> 8) + s2) * v1) >> 8) & 0xFF);
 }
 
 void clearBuffer() {
@@ -209,8 +423,64 @@ void fadeBuffer(uint8_t amt) {
   }
 }
 
+void triggerStripFeedback(uint8_t kind, uint8_t val, uint8_t r, uint8_t g, uint8_t b, uint16_t durMs = 800) {
+  stripFbKind = kind; stripFbVal = val; stripFbR = r; stripFbG = g; stripFbB = b;
+  stripFbUntil = millis() + durMs;
+  dirtyRender = true;
+}
+
+void renderWallSample(uint8_t wfx, int idx, int wallCount, uint32_t nowMs, uint8_t& r, uint8_t& g, uint8_t& b) {
+  float t = nowMs * 0.001f;
+  float u = (wallCount > 1) ? ((float)idx / (float)(wallCount - 1)) : 0.5f;
+  switch (wfx) {
+    case 1: { // Warm Candle
+      float fl = 0.65f + 0.35f * sinf(t * 7.5f + idx * 1.9f) * cosf(t * 3.1f + idx * 0.7f);
+      r = (uint8_t)(255 * fl); g = (uint8_t)(128 * fl * fl); b = (uint8_t)(26 * fl * fl);
+      break;
+    }
+    case 2: { // Rainbow Flow
+      uint16_t h = (uint16_t)((uint32_t)(t * 9500.0f + u * 42000.0f));
+      hsvToRgb(h, 245, 255, r, g, b);
+      break;
+    }
+    case 3: { // Aurora
+      float w = (sinf(u * 5.2f + t * 1.3f) + cosf(u * 3.1f - t * 0.9f) + 2.0f) * 0.25f;
+      hsvToRgb((uint16_t)(26000 + w * 24000), 235, (uint8_t)(110 + w * 145), r, g, b);
+      break;
+    }
+    case 4: { // Breathing (uses 1-Line Wall color)
+      float lv = 0.16f + 0.84f * powf((sinf(t * 1.8f) + 1.0f) * 0.5f, 1.5f);
+      r = (uint8_t)(ambBgR * lv); g = (uint8_t)(ambBgG * lv); b = (uint8_t)(ambBgB * lv);
+      break;
+    }
+    case 5: { // Cozy Fire
+      float gl = constrain(0.45f + 0.45f * sinf(idx * 0.8f + t * 5.2f) + 0.15f * sinf(t * 11.0f + idx), 0.12f, 1.0f);
+      r = (uint8_t)(185 + gl * 70); g = (uint8_t)(gl * gl * 125); b = (uint8_t)(gl * gl * gl * 22);
+      break;
+    }
+    case 6: { // Raindrops
+      float w = powf((sinf(idx * 0.95f - t * 4.2f) + 1.0f) * 0.5f, 3.0f);
+      r = (uint8_t)(10 + w * 50); g = (uint8_t)(35 + w * 195); b = (uint8_t)(75 + w * 180);
+      break;
+    }
+    case 7: { // Vaporwave
+      float w = (sinf(u * 4.5f - t * 1.4f) + 1.0f) * 0.5f;
+      r = (uint8_t)(235 * (1.0f - w) + 20 * w);
+      g = (uint8_t)(35 * (1.0f - w) + 225 * w);
+      b = (uint8_t)(180 * (1.0f - w) + 255 * w);
+      break;
+    }
+    default: // Static Wall Color
+      r = ambBgR; g = ambBgG; b = ambBgB;
+      break;
+  }
+}
+
 void pushBufferToStrip() {
-  if (!powerOn && !testMode && !srActive) {
+  bool fbActive = (stripFbKind != 0 && millis() < stripFbUntil);
+  if (!fbActive) stripFbKind = 0;
+
+  if (!powerOn && !testMode && !srActive && !fbActive) {
     lastEstMa = 0;
     strip.clear();
     strip.show();
@@ -218,7 +488,7 @@ void pushBufferToStrip() {
   }
 
   float effectiveBri = briPct;
-  if (timerEndMs > 0 && timerTotalMs > 0 && !testMode) {
+  if (timerEndMs > 0 && timerTotalMs > 0 && !testMode && powerOn) {
     long rem = (long)(timerEndMs - millis());
     if (rem <= 0) {
       timerEndMs = 0; timerTotalMs = 0; powerOn = false;
@@ -227,13 +497,102 @@ void pushBufferToStrip() {
     effectiveBri *= constrain((float)rem / (float)timerTotalMs, 0.05f, 1.0f);
   }
 
-  float fBri = testMode ? 0.65f : (srActive ? 0.85f : (effectiveBri / 100.0f));
-  float scale = fBri * fBri * 0.65f + fBri * 0.35f;
+  float fBri = testMode ? 0.65f : (srActive ? 0.85f : (powerOn ? (effectiveBri / 100.0f) : 0.45f));
+  float scale = fBri * fBri * 0.35f + fBri * 0.65f;
+  if (fBri > 0.0f && scale < 0.035f) scale = 0.035f;
+  float whiteMix = (!testMode && !paintOn && !streamingActive && satPct < 100) ? ((100 - satPct) / 100.0f) : 0.0f;
+  int msIdx = constrain((int)monStart - 1, 0, max(0, (int)ledCount - 1));
+  int meIdx = constrain((int)monEnd - 1, msIdx, max(0, (int)ledCount - 1));
+  int wallCount = max(1, (int)ledCount - (meIdx - msIdx + 1));
+  bool splitIdle = (powerOn && !testMode && !streamingActive && !paintOn && !zonesOn && !srActive && pomoMode == 0 && ambAlways > 0);
+  float bgScale = ambBgBri / 100.0f;
 
+  static uint8_t outR[MAX_LEDS], outG[MAX_LEDS], outB[MAX_LEDS];
   uint32_t sumCh = 0;
-  for (int i = 0; i < ledCount; i++) sumCh += bufR[i] + bufG[i] + bufB[i];
-  float estMa = (ledCount * 0.8f) + ((sumCh * scale * 20.0f) / 255.0f);
+  uint32_t nowMs = millis();
+  int wallCursor = 0;
 
+  for (int i = 0; i < ledCount; i++) {
+    uint8_t r = 0, g = 0, b = 0;
+    if (powerOn || testMode || srActive) {
+      int src = i;
+      if (!testMode && !streamingActive && !zonesOn && !paintOn && !srActive && pomoMode == 0) {
+        if (mirrorCenter) {
+          int half = ledCount / 2;
+          src = (i <= half) ? i : (ledCount - 1 - i);
+          src = constrain(src * 2, 0, ledCount - 1);
+        }
+        if (reverseDir) src = ledCount - 1 - src;
+      }
+      r = bufR[src]; g = bufG[src]; b = bufB[src];
+      if (splitIdle) {
+        bool inMon = (i >= msIdx && i <= meIdx);
+        if (!inMon) {
+          renderWallSample(splitWallFx, wallCursor++, wallCount, nowMs, r, g, b);
+          r = (uint8_t)(r * bgScale);
+          g = (uint8_t)(g * bgScale);
+          b = (uint8_t)(b * bgScale);
+        } else if (ambAlways == 2) {
+          r = 0; g = 0; b = 0;
+        }
+      }
+      if (whiteMix > 0.0f) {
+        uint8_t peak = max(r, max(g, b));
+        r = (uint8_t)constrain((int)roundf(r * (1.0f - whiteMix) + peak * whiteMix), 0, 255);
+        g = (uint8_t)constrain((int)roundf(g * (1.0f - whiteMix) + peak * whiteMix), 0, 255);
+        b = (uint8_t)constrain((int)roundf(b * (1.0f - whiteMix) + peak * whiteMix), 0, 255);
+      }
+      if (gammaOn && !testMode && !streamingActive) {
+        uint8_t gr = pgm_read_byte(&_Gamma16Tbl[r]);
+        uint8_t gg = pgm_read_byte(&_Gamma16Tbl[g]);
+        uint8_t gb = pgm_read_byte(&_Gamma16Tbl[b]);
+        if (r > 8 && gr == 0) gr = 1;
+        if (g > 8 && gg == 0) gg = 1;
+        if (b > 8 && gb == 0) gb = 1;
+        r = gr; g = gg; b = gb;
+      }
+    }
+    outR[i] = r; outG[i] = g; outB[i] = b;
+    sumCh += (uint32_t)r + (uint32_t)g + (uint32_t)b;
+  }
+
+  if (fbActive) {
+    float remFrac = constrain((float)(stripFbUntil - nowMs) / 800.0f, 0.0f, 1.0f);
+    if (stripFbKind == 1) { // Brightness gauge bar
+      int lit = constrain((int)roundf((stripFbVal / 100.0f) * ledCount), 1, (int)ledCount);
+      for (int i = 0; i < ledCount; i++) {
+        if (i < lit - 1) {
+          outR[i] = 255; outG[i] = 205; outB[i] = 120;
+        } else if (i == lit - 1) {
+          outR[i] = 255; outG[i] = 255; outB[i] = 255;
+        } else {
+          outR[i] = outR[i] >> 3; outG[i] = outG[i] >> 3; outB[i] = outB[i] >> 3;
+        }
+      }
+    } else if (stripFbKind == 2) { // Brief scene / mode blip on center + ends
+      float pulse = sinf((1.0f - remFrac) * 3.14159f);
+      int mid = ledCount / 2;
+      for (int i = 0; i < ledCount; i++) {
+        if (i < 3 || i >= ledCount - 3 || abs(i - mid) <= 2) {
+          outR[i] = (uint8_t)constrain((int)(outR[i] * (1.0f - pulse) + stripFbR * pulse), 0, 255);
+          outG[i] = (uint8_t)constrain((int)(outG[i] * (1.0f - pulse) + stripFbG * pulse), 0, 255);
+          outB[i] = (uint8_t)constrain((int)(outB[i] * (1.0f - pulse) + stripFbB * pulse), 0, 255);
+        }
+      }
+    } else if (stripFbKind == 3) { // /api/notify edge alert pulse
+      float pulse = 0.5f + 0.5f * sinf(nowMs * 0.022f);
+      int edgeW = max(4, (int)ledCount / 8);
+      for (int i = 0; i < ledCount; i++) {
+        if (i < edgeW || i >= ledCount - edgeW) {
+          outR[i] = (uint8_t)(stripFbR * pulse);
+          outG[i] = (uint8_t)(stripFbG * pulse);
+          outB[i] = (uint8_t)(stripFbB * pulse);
+        }
+      }
+    }
+  }
+
+  float estMa = (ledCount * 0.8f) + ((sumCh * scale * 20.0f) / 255.0f);
   if (maxMa > 0 && !testMode && estMa > maxMa && estMa > 1.0f) {
     float avail = max(50.0f, (float)maxMa - (ledCount * 0.8f));
     float activeMa = (sumCh * scale * 20.0f) / 255.0f;
@@ -245,47 +604,52 @@ void pushBufferToStrip() {
   lastEstMa = (uint16_t)estMa;
 
   for (int i = 0; i < ledCount; i++) {
-    int src = i;
-    if (!testMode && !streamingActive && !zonesOn && !paintOn && !srActive && pomoMode == 0) {
-      if (mirrorCenter) {
-        int half = ledCount / 2;
-        src = (i <= half) ? i : (ledCount - 1 - i);
-        src = constrain(src * 2, 0, ledCount - 1);
-      }
-      if (reverseDir) src = ledCount - 1 - src;
-    }
-    uint8_t r = (uint8_t)constrain((int)(bufR[src] * scale), 0, 255);
-    uint8_t g = (uint8_t)constrain((int)(bufG[src] * scale), 0, 255);
-    uint8_t b = (uint8_t)constrain((int)(bufB[src] * scale), 0, 255);
+    uint8_t r = (uint8_t)constrain((int)roundf(outR[i] * scale), 0, 255);
+    uint8_t g = (uint8_t)constrain((int)roundf(outG[i] * scale), 0, 255);
+    uint8_t b = (uint8_t)constrain((int)roundf(outB[i] * scale), 0, 255);
     strip.setPixelColor(i, r, g, b);
   }
   strip.show();
 }
 
 // ====================================================================
-// EFFECTS & AUTOMATION RENDERING (18 SCENES)
+// EFFECTS & AUTOMATION RENDERING (32 SCENES)
 // ====================================================================
 void applyPreset(int id) {
   id = constrain(id, 0, NUM_PRESETS - 1);
   LightPreset& p = presets[id];
-  activeFx = p.fx; briPct = p.bri; speedPct = p.spd; intenPct = p.inten;
+  activeFx = constrain(p.fx, 0, NUM_SCENES - 1);
+  briPct = p.bri; speedPct = p.spd; intenPct = p.inten;
   colR = p.r; colG = p.g; colB = p.b;
   colR2 = p.r2; colG2 = p.g2; colB2 = p.b2;
   mirrorCenter = p.mir; reverseDir = p.rev;
-  zonesOn = false; paintOn = false; powerOn = true; streamingActive = false;
+  zonesOn = false; paintOn = false; powerOn = true; clearStreamForLocalUi();
+  srActive = false; pomoMode = 0;
   dirtyRender = true;
 }
 
 void updateEffects() {
   unsigned long now = millis();
+  static unsigned long lastFbTickMs = 0;
+  if (stripFbKind != 0) {
+    if (now >= stripFbUntil) { stripFbKind = 0; dirtyRender = true; }
+    else if (now - lastFbTickMs >= 25) { lastFbTickMs = now; dirtyRender = true; }
+  }
+  bool splitAnim = (powerOn && ambAlways > 0 && splitWallFx > 0);
 
   if (testMode) {
-    if (now - lastTestMs < 28) return;
+    if (now - lastTestMs < 16) return;
     lastTestMs = now;
     clearBuffer();
-    if (testIdx < ledCount) {
-      bufR[testIdx] = 255; bufG[testIdx] = 255; bufB[testIdx] = 255;
-      if (testIdx > 0) { bufR[testIdx-1] = 60; bufG[testIdx-1] = 160; bufB[testIdx-1] = 255; }
+    int totalSteps = (int)ledCount * 3;
+    if (testIdx < totalSteps) {
+      int phase = testIdx / max((uint16_t)1, ledCount);
+      int pos = testIdx % max((uint16_t)1, ledCount);
+      uint8_t cr = (phase == 0) ? 255 : 0;
+      uint8_t cg = (phase == 1) ? 255 : 0;
+      uint8_t cb = (phase == 2) ? 255 : 0;
+      bufR[pos] = cr; bufG[pos] = cg; bufB[pos] = cb;
+      if (pos > 0) { bufR[pos - 1] = cr / 3; bufG[pos - 1] = cg / 3; bufB[pos - 1] = cb / 3; }
       testIdx++;
       pushBufferToStrip();
     } else {
@@ -308,7 +672,7 @@ void updateEffects() {
     unsigned long elapsed = now - srStartMs;
     if (elapsed >= durMs) {
       srActive = false;
-      powerOn = true; briPct = 85; activeFx = 0; paintOn = false;
+      powerOn = true; briPct = 85; activeFx = 0; paintOn = false; zonesOn = false; playlistOn = false;
       colR = 255; colG = 242; colB = 220;
       dirtyRender = true;
     } else {
@@ -358,8 +722,9 @@ void updateEffects() {
 
   // Custom Pixel Painter Static Mode
   if (paintOn) {
-    if (dirtyRender || timerEndMs > 0) {
-      if (!dirtyRender && (now - lastFrameMs < 250)) return;
+    if (dirtyRender || timerEndMs > 0 || splitAnim) {
+      unsigned long staticGap = (splitAnim || stripFbKind != 0) ? 32 : 250;
+      if (!dirtyRender && (now - lastFrameMs < staticGap)) return;
       lastFrameMs = now; dirtyRender = false;
       for (int i = 0; i < ledCount; i++) {
         bufR[i] = paintBuf[i*3]; bufG[i] = paintBuf[i*3+1]; bufB[i] = paintBuf[i*3+2];
@@ -370,8 +735,9 @@ void updateEffects() {
   }
 
   if (zonesOn) {
-    if (dirtyRender || timerEndMs > 0) {
-      if (!dirtyRender && (now - lastFrameMs < 250)) return;
+    if (dirtyRender || timerEndMs > 0 || splitAnim) {
+      unsigned long staticGap = (splitAnim || stripFbKind != 0) ? 32 : 250;
+      if (!dirtyRender && (now - lastFrameMs < staticGap)) return;
       lastFrameMs = now; dirtyRender = false;
       int z1 = ledCount / 3, z2 = (ledCount * 2) / 3;
       for (int i = 0; i < ledCount; i++) {
@@ -385,8 +751,9 @@ void updateEffects() {
   }
 
   if (activeFx == 0) {
-    if (dirtyRender || timerEndMs > 0) {
-      if (!dirtyRender && (now - lastFrameMs < 250)) return;
+    if (dirtyRender || timerEndMs > 0 || splitAnim) {
+      unsigned long staticGap = (splitAnim || stripFbKind != 0) ? 32 : 250;
+      if (!dirtyRender && (now - lastFrameMs < staticGap)) return;
       lastFrameMs = now; dirtyRender = false;
       for (int i = 0; i < ledCount; i++) { bufR[i] = colR; bufG[i] = colG; bufB[i] = colB; }
       pushBufferToStrip();
@@ -405,7 +772,7 @@ void updateEffects() {
       static uint16_t hueBase = 0;
       hueBase += (uint16_t)(250 + speedPct * 4);
       for (int i = 0; i < ledCount; i++) {
-        uint16_t h = hueBase + (uint16_t)((i * 65536UL * spread) / max((uint16_t)1, ledCount));
+        uint16_t h = hueBase + (uint16_t)((uint32_t)((i * 65536.0f * spread) / max((uint16_t)1, ledCount)));
         hsvToRgb(h, 255, 255, bufR[i], bufG[i], bufB[i]);
       }
       break;
@@ -422,7 +789,7 @@ void updateEffects() {
     case 3: { // Candle
       int cooling = map(intenPct, 5, 100, 14, 5);
       for (int i = 0; i < ledCount; i++) heat[i] = constrain((int)heat[i] - random(0, cooling), 0, 255);
-      for (int k = ledCount - 1; k >= 2; k--) heat[k] = (heat[k-1] + heat[k-2] + heat[k-2]) / 3;
+      for (int k = (int)ledCount - 1; k >= 2; k--) heat[k] = (heat[k-1] + heat[k-2] + heat[k-2]) / 3;
       if (random(100) < 65) { int s = random(0, min((int)ledCount, 6)); heat[s] = constrain((int)heat[s] + random(140, 255), 0, 255); }
       if (random(100) < 65 && ledCount > 6) { int s = ledCount - 1 - random(0, 6); heat[s] = constrain((int)heat[s] + random(140, 255), 0, 255); }
       for (int i = 0; i < ledCount; i++) {
@@ -445,8 +812,8 @@ void updateEffects() {
     case 5: { // Comet
       static int pos = 0, dir = 1;
       fadeBuffer(map(intenPct, 5, 100, 85, 22));
-      pos += dir;
-      if (pos >= (int)ledCount - 1) { pos = ledCount - 1; dir = -1; } else if (pos <= 0) { pos = 0; dir = 1; }
+      pos = constrain(pos + dir, 0, max(0, (int)ledCount - 1));
+      if (pos >= (int)ledCount - 1) dir = -1; else if (pos <= 0) dir = 1;
       bufR[pos] = 255; bufG[pos] = 255; bufB[pos] = 255;
       int tail = pos - dir;
       if (tail >= 0 && tail < ledCount) { bufR[tail] = colR; bufG[tail] = colG; bufB[tail] = colB; }
@@ -455,10 +822,11 @@ void updateEffects() {
     case 6: { // Scanner
       static int sPos = 0, sDir = 1;
       fadeBuffer(map(intenPct, 5, 100, 80, 20));
-      sPos += sDir;
-      if (sPos >= (int)ledCount - 1) { sPos = ledCount - 1; sDir = -1; } else if (sPos <= 0) { sPos = 0; sDir = 1; }
+      sPos = constrain(sPos + sDir, 0, max(0, (int)ledCount - 1));
+      if (sPos >= (int)ledCount - 1) sDir = -1; else if (sPos <= 0) sDir = 1;
       bufR[sPos] = colR; bufG[sPos] = colG; bufB[sPos] = colB;
-      if (sPos - 1 >= 0) { bufR[sPos-1] = colR2; bufG[sPos-1] = colG2; bufB[sPos-1] = colB2; }
+      int tail = sPos - sDir;
+      if (tail >= 0 && tail < ledCount) { bufR[tail] = colR2; bufG[tail] = colG2; bufB[tail] = colB2; }
       break;
     }
     case 7: { // Twinkle
@@ -504,14 +872,15 @@ void updateEffects() {
     }
     case 12: { // Lightning Storm
       fadeBuffer(55);
-      // Ambient dark cloud shimmer
       for (int i = 0; i < ledCount; i++) {
         if (bufR[i] < 10 && bufB[i] < 25) { bufR[i] = 8; bufG[i] = 12; bufB[i] = 28; }
       }
       if (random(100) < map(intenPct, 5, 100, 3, 14)) {
-        int start = random(0, max(1, (int)ledCount - 8));
-        int len = random(6, min((int)ledCount - start, 28));
-        for (int i = start; i < start + len; i++) { bufR[i] = 235; bufG[i] = 245; bufB[i] = 255; }
+        int start = random(0, max(1, (int)ledCount - 4));
+        int avail = max(1, (int)ledCount - start);
+        int maxLen = min(avail, 28);
+        int len = random(min(4, maxLen), maxLen + 1);
+        for (int i = start; i < min((int)ledCount, start + len); i++) { bufR[i] = 235; bufG[i] = 245; bufB[i] = 255; }
       }
       break;
     }
@@ -540,7 +909,7 @@ void updateEffects() {
         bVel[k] -= 0.0022f;
         bPos[k] += bVel[k];
         if (bPos[k] <= 0.0f) { bPos[k] = 0.0f; bVel[k] = 0.048f + (k * 0.008f); }
-        int px = constrain((int)(bPos[k] * (ledCount - 1)), 0, ledCount - 1);
+        int px = constrain((int)(bPos[k] * max(0, (int)ledCount - 1)), 0, max(0, (int)ledCount - 1));
         if (k == 0) { bufR[px] = colR; bufG[px] = colG; bufB[px] = colB; }
         else if (k == 1) { bufR[px] = colR2; bufG[px] = colG2; bufB[px] = colB2; }
         else { bufR[px] = 255; bufG[px] = 255; bufB[px] = 255; }
@@ -579,6 +948,179 @@ void updateEffects() {
       }
       break;
     }
+    case 18: { // Cozy Fireplace (soft warm embers)
+      static float fPhase = 0; fPhase += 0.12f;
+      for (int i = 0; i < ledCount; i++) {
+        float n = (sinf(i * 0.45f * spread + fPhase) + sinf(i * 0.21f - fPhase * 1.7f) + 2.0f) * 0.25f;
+        float glow = constrain(n + random(-12, 18) * 0.01f, 0.08f, 1.0f);
+        bufR[i] = (uint8_t)constrain((int)(180 + glow * 75), 0, 255);
+        bufG[i] = (uint8_t)constrain((int)(glow * glow * 135), 0, 255);
+        bufB[i] = (uint8_t)constrain((int)(glow * glow * glow * 28), 0, 255);
+      }
+      break;
+    }
+    case 19: { // Cyberpunk (neon dual waves + electric magenta/cyan)
+      static float cyPhase = 0; cyPhase += 0.09f;
+      for (int i = 0; i < ledCount; i++) {
+        float w1 = powf((sinf(i * 0.22f * spread - cyPhase) + 1.0f) * 0.5f, 2.2f);
+        float w2 = powf((sinf(i * 0.17f * spread + cyPhase * 1.25f) + 1.0f) * 0.5f, 2.2f);
+        bufR[i] = (uint8_t)min(255, (int)(255 * w1 + 20 * w2));
+        bufG[i] = (uint8_t)min(255, (int)(25 * w1 + 235 * w2));
+        bufB[i] = (uint8_t)min(255, (int)(185 * w1 + 255 * w2));
+      }
+      break;
+    }
+    case 20: { // Matrix (emerald digital rain)
+      fadeBuffer(map(intenPct, 5, 100, 58, 22));
+      for (int i = 0; i < ledCount; i++) {
+        if (bufR[i] > 180) { bufR[i] = 20; bufG[i] = 220; bufB[i] = 45; } // bright head turns emerald
+      }
+      if (random(100) < map(intenPct, 5, 100, 14, 42)) {
+        int p = random(0, ledCount);
+        bufR[p] = 175; bufG[p] = 255; bufB[p] = 190;
+      }
+      break;
+    }
+    case 21: { // Lava Lamp (slow molten dual-color blobs)
+      static float lvT = 0; lvT += 0.032f;
+      for (int i = 0; i < ledCount; i++) {
+        float blob = (sinf(i * 0.14f * spread + lvT) * cosf(i * 0.08f - lvT * 0.6f) + 1.0f) * 0.5f;
+        float k = constrain((blob - 0.15f) / 0.7f, 0.0f, 1.0f);
+        k = k * k * (3.0f - 2.0f * k);
+        bufR[i] = (uint8_t)(210 * (1.0f - k) + 255 * k);
+        bufG[i] = (uint8_t)(20 * (1.0f - k) + 140 * k);
+        bufB[i] = (uint8_t)(10 * (1.0f - k) + 5 * k);
+      }
+      break;
+    }
+    case 22: { // Rainbow Glitter
+      static uint16_t rgHue = 0;
+      rgHue += (uint16_t)(180 + speedPct * 3);
+      for (int i = 0; i < ledCount; i++) {
+        uint16_t h = rgHue + (uint16_t)((i * 65536UL * spread) / max((uint16_t)1, ledCount));
+        hsvToRgb(h, 245, 225, bufR[i], bufG[i], bufB[i]);
+      }
+      int sparks = max(1L, map(intenPct, 5, 100, 1, 5));
+      for (int k = 0; k < sparks; k++) {
+        if (random(100) < 55) {
+          int p = random(0, ledCount);
+          bufR[p] = 255; bufG[p] = 255; bufB[p] = 255;
+        }
+      }
+      break;
+    }
+    case 23: { // Dual Breathe (smooth morph alternating Primary & Secondary)
+      static float dbPhase = 0; dbPhase += 0.048f;
+      float mix = (sinf(dbPhase) + 1.0f) * 0.5f;
+      float level = 0.2f + 0.8f * powf((sinf(dbPhase * 2.0f) + 1.0f) * 0.5f, 1.4f);
+      uint8_t r = (uint8_t)((colR * (1.0f - mix) + colR2 * mix) * level);
+      uint8_t g = (uint8_t)((colG * (1.0f - mix) + colG2 * mix) * level);
+      uint8_t b = (uint8_t)((colB * (1.0f - mix) + colB2 * mix) * level);
+      for (int i = 0; i < ledCount; i++) { bufR[i] = r; bufG[i] = g; bufB[i] = b; }
+      break;
+    }
+    case 24: { // Theater Chase
+      static float tcStep = 0; tcStep += 0.14f;
+      int pitch = max(3L, map(intenPct, 5, 100, 6, 3));
+      int sh = (int)tcStep % pitch;
+      for (int i = 0; i < ledCount; i++) {
+        if ((i + sh) % pitch == 0) {
+          bufR[i] = colR; bufG[i] = colG; bufB[i] = colB;
+        } else {
+          bufR[i] = colR2 >> 4; bufG[i] = colG2 >> 4; bufB[i] = colB2 >> 4;
+        }
+      }
+      break;
+    }
+    case 25: { // Fireflies
+      static float ffPh[6] = { 0.0f, 1.1f, 2.3f, 3.7f, 4.9f, 5.8f };
+      for (int i = 0; i < ledCount; i++) { bufR[i] = 2; bufG[i] = 7; bufB[i] = 3; }
+      int cnt = constrain((int)map(intenPct, 5, 100, 2, 6), 2, 6);
+      for (int k = 0; k < cnt; k++) {
+        ffPh[k] += 0.032f + k * 0.007f;
+        int pos = constrain((int)(((sinf(ffPh[k] * 0.7f + k) + 1.0f) * 0.5f) * max(0, (int)ledCount - 1)), 0, max(0, (int)ledCount - 1));
+        float glow = powf((sinf(ffPh[k] * 2.1f) + 1.0f) * 0.5f, 1.8f);
+        bufR[pos] = max(bufR[pos], (uint8_t)(255 * glow));
+        bufG[pos] = max(bufG[pos], (uint8_t)(195 * glow));
+        bufB[pos] = max(bufB[pos], (uint8_t)(48 * glow));
+      }
+      break;
+    }
+    case 26: { // Raindrops
+      fadeBuffer(map(intenPct, 5, 100, 32, 16));
+      for (int i = 0; i < ledCount; i++) {
+        if (bufB[i] < 18) { bufR[i] = 2; bufG[i] = 8; bufB[i] = 22; }
+      }
+      if (random(100) < map(intenPct, 5, 100, 8, 28)) {
+        int p = random(0, ledCount);
+        bufR[p] = 110; bufG[p] = 235; bufB[p] = 255;
+        if (p > 0) { bufR[p - 1] = max(bufR[p - 1], (uint8_t)25); bufG[p - 1] = max(bufG[p - 1], (uint8_t)125); bufB[p - 1] = 215; }
+        if (p + 1 < ledCount) { bufR[p + 1] = max(bufR[p + 1], (uint8_t)25); bufG[p + 1] = max(bufG[p + 1], (uint8_t)125); bufB[p + 1] = 215; }
+      }
+      break;
+    }
+    case 27: { // Ping-Pong
+      static float p1 = 0.0f, v1 = 0.032f, p2 = 0.99f, v2 = -0.026f;
+      fadeBuffer(68);
+      p1 += v1; p2 += v2;
+      if (p1 <= 0.0f) { p1 = 0.0f; v1 = fabsf(v1); } else if (p1 >= 1.0f) { p1 = 1.0f; v1 = -fabsf(v1); }
+      if (p2 <= 0.0f) { p2 = 0.0f; v2 = fabsf(v2); } else if (p2 >= 1.0f) { p2 = 1.0f; v2 = -fabsf(v2); }
+      if (fabsf(p1 - p2) < 0.03f && (v1 * v2 < 0.0f)) { float tv = v1; v1 = v2; v2 = tv; }
+      int i1 = constrain((int)(p1 * max(0, (int)ledCount - 1)), 0, max(0, (int)ledCount - 1));
+      int i2 = constrain((int)(p2 * max(0, (int)ledCount - 1)), 0, max(0, (int)ledCount - 1));
+      bufR[i1] = colR; bufG[i1] = colG; bufB[i1] = colB;
+      bufR[i2] = colR2; bufG[i2] = colG2; bufB[i2] = colB2;
+      break;
+    }
+    case 28: { // Vaporwave
+      static float vwPh = 0; vwPh += 0.045f;
+      for (int i = 0; i < ledCount; i++) {
+        float w = (sinf(i * 0.14f * spread - vwPh) + 1.0f) * 0.5f;
+        float v = (cosf(i * 0.09f + vwPh * 0.7f) + 1.0f) * 0.5f;
+        bufR[i] = (uint8_t)constrain((int)(240 * (1.0f - w) + 95 * v * w), 0, 255);
+        bufG[i] = (uint8_t)constrain((int)(30 * (1.0f - w) + 225 * w), 0, 255);
+        bufB[i] = (uint8_t)constrain((int)(185 * (1.0f - w) + 255 * w), 0, 255);
+      }
+      break;
+    }
+    case 29: { // Binary Pulse
+      static int bpA = 0, bpB = 20;
+      fadeBuffer(75);
+      for (int i = 0; i < ledCount; i++) {
+        if (bufG[i] < 14) { bufR[i] = 0; bufG[i] = 10; bufB[i] = 6; }
+      }
+      bpA = (bpA + 1) % max(1, (int)ledCount);
+      bpB = (bpB + 2) % max(1, (int)ledCount);
+      bufR[bpA] = 120; bufG[bpA] = 255; bufB[bpA] = 160;
+      bufR[bpB] = 20;  bufG[bpB] = 235; bufB[bpB] = 255;
+      break;
+    }
+    case 30: { // Plasma Ripple
+      static float prPh = 0; prPh += 0.075f;
+      float mid = (ledCount - 1) * 0.5f;
+      for (int i = 0; i < ledCount; i++) {
+        float d = fabsf(i - mid);
+        float w = (sinf(d * 0.34f * spread - prPh) + cosf(i * 0.12f + prPh * 0.8f) + 2.0f) * 0.25f;
+        uint16_t h = (uint16_t)((uint32_t)(w * 36000.0f + prPh * 3000.0f));
+        hsvToRgb(h, 240, (uint8_t)(75 + w * 180), bufR[i], bufG[i], bufB[i]);
+      }
+      break;
+    }
+    case 31: { // Police Siren
+      static uint8_t psTick = 0;
+      psTick = (psTick + 1) % 12;
+      int mid = ledCount / 2;
+      bool redSide = (psTick < 6) && ((psTick % 2) == 0);
+      bool bluSide = (psTick >= 6) && ((psTick % 2) == 0);
+      for (int i = 0; i < ledCount; i++) {
+        if (i < mid) {
+          bufR[i] = redSide ? 255 : 0; bufG[i] = 0; bufB[i] = 0;
+        } else {
+          bufR[i] = 0; bufG[i] = 0; bufB[i] = bluSide ? 255 : 0;
+        }
+      }
+      break;
+    }
   }
   pushBufferToStrip();
 }
@@ -587,44 +1129,56 @@ void updateEffects() {
 // REALTIME UDP SYNC (DDP PORT 4048 + WLED UDP PORT 21324)
 // ====================================================================
 void handleUdpSync() {
-  int ddpSize = udpDdp.parsePacket();
-  if (ddpSize >= 10) {
+  if (extUdpMute && lastExtUdpRxMs > 0 && (millis() - lastExtUdpRxMs > 4000)) {
+    extUdpMute = false;
+  }
+
+  for (int pk = 0; pk < 4; pk++) {
+    int ddpSize = udpDdp.parsePacket();
+    if (ddpSize <= 0) break;
     uint8_t pkt[1460];
     int len = udpDdp.read(pkt, min(ddpSize, (int)sizeof(pkt)));
     if (len >= 10 && (pkt[0] & 0xC0) == 0x40) {
-      uint32_t offset = ((uint32_t)pkt[4] << 24) | ((uint32_t)pkt[5] << 16) | ((uint32_t)pkt[6] << 8) | pkt[7];
-      uint16_t dataLen = ((uint16_t)pkt[8] << 8) | pkt[9];
-      int startLed = offset / 3, count = min((int)dataLen, len - 10) / 3;
-      for (int i = 0; i < count; i++) {
-        int idx = startLed + i;
-        if (idx >= 0 && idx < ledCount) { bufR[idx] = pkt[10+i*3]; bufG[idx] = pkt[11+i*3]; bufB[idx] = pkt[12+i*3]; }
+      lastExtUdpRxMs = millis();
+      if (!extUdpMute) {
+        uint32_t offset = ((uint32_t)pkt[4] << 24) | ((uint32_t)pkt[5] << 16) | ((uint32_t)pkt[6] << 8) | pkt[7];
+        uint16_t dataLen = ((uint16_t)pkt[8] << 8) | pkt[9];
+        int startLed = offset / 3, count = min((int)dataLen, len - 10) / 3;
+        for (int i = 0; i < count; i++) {
+          int idx = startLed + i;
+          if (idx >= 0 && idx < ledCount) { bufR[idx] = pkt[10+i*3]; bufG[idx] = pkt[11+i*3]; bufB[idx] = pkt[12+i*3]; }
+        }
+        streamingActive = true; extSyncBadge = true; lastStreamMs = lastExtUdpRxMs; powerOn = true; dirtyStream = true;
       }
-      streamingActive = true; extSyncBadge = true; lastStreamMs = millis(); powerOn = true; dirtyStream = true;
     }
   }
 
-  int wSize = udpWled.parsePacket();
-  if (wSize >= 5) {
+  for (int pk = 0; pk < 4; pk++) {
+    int wSize = udpWled.parsePacket();
+    if (wSize <= 0) break;
     uint8_t pkt[1460];
     int len = udpWled.read(pkt, min(wSize, (int)sizeof(pkt)));
-    uint8_t proto = pkt[0];
-    if (proto == 2 && len >= 5) {
-      int count = min((int)ledCount, (len - 2) / 3);
-      for (int i = 0; i < count; i++) { bufR[i] = pkt[2+i*3]; bufG[i] = pkt[3+i*3]; bufB[i] = pkt[4+i*3]; }
-      streamingActive = true; extSyncBadge = true; lastStreamMs = millis(); powerOn = true; dirtyStream = true;
-    } else if (proto == 4 && len >= 7) {
-      int startIdx = ((uint16_t)pkt[2] << 8) | pkt[3], count = (len - 4) / 3;
-      for (int i = 0; i < count; i++) {
-        int idx = startIdx + i;
-        if (idx >= 0 && idx < ledCount) { bufR[idx] = pkt[4+i*3]; bufG[idx] = pkt[5+i*3]; bufB[idx] = pkt[6+i*3]; }
+    uint8_t proto = (len >= 5) ? pkt[0] : 0;
+    if (proto == 1 || proto == 2 || proto == 4) {
+      lastExtUdpRxMs = millis();
+      if (!extUdpMute) {
+        if (proto == 2 && len >= 5) {
+          int count = min((int)ledCount, (len - 2) / 3);
+          for (int i = 0; i < count; i++) { bufR[i] = pkt[2+i*3]; bufG[i] = pkt[3+i*3]; bufB[i] = pkt[4+i*3]; }
+        } else if (proto == 4 && len >= 7) {
+          int startIdx = ((uint16_t)pkt[2] << 8) | pkt[3], count = (len - 4) / 3;
+          for (int i = 0; i < count; i++) {
+            int idx = startIdx + i;
+            if (idx >= 0 && idx < ledCount) { bufR[idx] = pkt[4+i*3]; bufG[idx] = pkt[5+i*3]; bufB[idx] = pkt[6+i*3]; }
+          }
+        } else if (proto == 1 && len >= 6) {
+          for (int p = 2; p + 3 < len; p += 4) {
+            int idx = pkt[p];
+            if (idx >= 0 && idx < ledCount) { bufR[idx] = pkt[p+1]; bufG[idx] = pkt[p+2]; bufB[idx] = pkt[p+3]; }
+          }
+        }
+        streamingActive = true; extSyncBadge = true; lastStreamMs = lastExtUdpRxMs; powerOn = true; dirtyStream = true;
       }
-      streamingActive = true; extSyncBadge = true; lastStreamMs = millis(); powerOn = true; dirtyStream = true;
-    } else if (proto == 1 && len >= 6) {
-      for (int p = 2; p + 3 < len; p += 4) {
-        int idx = pkt[p];
-        if (idx >= 0 && idx < ledCount) { bufR[idx] = pkt[p+1]; bufG[idx] = pkt[p+2]; bufB[idx] = pkt[p+3]; }
-      }
-      streamingActive = true; extSyncBadge = true; lastStreamMs = millis(); powerOn = true; dirtyStream = true;
     }
   }
 }
@@ -664,7 +1218,7 @@ void checkClockAutomations() {
 // ====================================================================
 bool isTouchPinConflict(int8_t p) {
   if (p < 0 || p > MAX_GPIO_PIN) return true;
-  if (p == OLED_SDA_PIN || p == OLED_SCL_PIN || p == BAT_ADC_PIN || p == ledPin || p == inputBtnPin || (BTN2_PIN >= 0 && p == BTN2_PIN)) return true;
+  if (p == OLED_SDA_PIN || p == OLED_SCL_PIN || (BAT_ADC_PIN >= 0 && p == BAT_ADC_PIN) || p == ledPin || p == inputBtnPin || (btn2Pin >= 0 && p == btn2Pin)) return true;
 #ifdef CONFIG_IDF_TARGET_ESP32C3
   return (p == 8);
 #else
@@ -678,26 +1232,25 @@ void loadSettings() {
     briPct       = constrain(prefs.getUChar("bri", 70), 2, 100);
     speedPct     = constrain(prefs.getUChar("spd", 50), 5, 100);
     intenPct     = constrain(prefs.getUChar("int", 50), 5, 100);
+    satPct       = constrain(prefs.getUChar("sat", 100), 0, 100);
     activeFx     = constrain(prefs.getUChar("fx", 0), 0, NUM_SCENES - 1);
     colR         = prefs.getUChar("r", 255); colG = prefs.getUChar("g", 180); colB = prefs.getUChar("b", 84);
     colR2        = prefs.getUChar("r2", 59); colG2 = prefs.getUChar("g2", 130); colB2 = prefs.getUChar("b2", 246);
     reverseDir   = prefs.getBool("rev", false);
     mirrorCenter = prefs.getBool("mir", false);
+    gammaOn      = prefs.getBool("gam", true);
     zonesOn      = prefs.getBool("zn", false);
     paintOn      = prefs.getBool("pt", false);
     ledCount     = constrain(prefs.getUShort("cnt", DEFAULT_LED_COUNT), 1, MAX_LEDS);
-    ledPin       = constrain(prefs.getChar("pin", DEFAULT_LED_PIN), 0, MAX_GPIO_PIN);
-    colorOrder   = prefs.getString("ord", "RGB");
-    maxMa        = prefs.getUShort("ma", DEFAULT_MAX_MA);
-    proxEn         = prefs.getBool("proxEn", false);
-    proxTarget     = prefs.getString("proxTgt", "");
-    proxRssi       = constrain(prefs.getChar("proxRssi", -70), -95, -40);
-    proxAway       = constrain(prefs.getUChar("proxAway", 5), 1, 60);
+    ledPin       = constrain(prefs.getChar("pin2", DEFAULT_LED_PIN), 0, MAX_GPIO_PIN);
+    if (!isValidLedPin(ledPin)) ledPin = DEFAULT_LED_PIN;
+    colorOrder   = prefs.getString("ord2", DEFAULT_COLOR_ORDER);
+    maxMa        = prefs.getUShort("ma2", DEFAULT_MAX_MA);
     oledPage       = constrain(prefs.getUChar("opage", 0), 0, OLED_NUM_PAGES - 1);
     oledWatchFace  = constrain(prefs.getUChar("owf", 0), 0, 6);
     oledBuddyFace  = constrain(prefs.getUChar("obf", 0), 0, 4);
     oledAnimStyle  = constrain(prefs.getUChar("oas", 0), 0, 7);
-    oledMask       = prefs.getUChar("omask2", 0x7F) & 0x7F;
+    oledMask       = prefs.getUChar("omask4", 0x7F) & 0x7F;
     if (oledMask == 0) oledMask = 0x7F;
     oledContrast   = constrain(prefs.getUChar("ocon", 207), 10, 255);
     oledFlip       = prefs.getBool("oflip", false);
@@ -708,9 +1261,20 @@ void loadSettings() {
     oledCycleSec   = prefs.getUChar("ocyc", 0);
     oledSaverSec   = constrain(prefs.getUShort("osvr", 0), 0, 3600);
     oledSaverKind  = constrain(prefs.getUChar("osvrk", 0), 0, 3);
-    inputMode      = constrain(prefs.getUChar("inmode", 0), 0, 2);
+    inputMode      = constrain(prefs.getUChar("inmod2", DEFAULT_INPUT_MODE), 0, 2);
     inputBtnPin    = constrain(prefs.getChar("btnpin", JOY_SW_PIN), 0, MAX_GPIO_PIN);
-    touchEn        = prefs.getBool("ten", true);
+    if (!isValidBtnPin(inputBtnPin)) inputBtnPin = JOY_SW_PIN;
+    int8_t b2Raw   = prefs.getChar("btn2p2", BTN2_PIN);
+    btn2Pin        = (b2Raw < 0) ? -1 : constrain(b2Raw, 0, MAX_GPIO_PIN);
+    if (btn2Pin >= 0 && !isValidBtnPin(btn2Pin)) btn2Pin = BTN2_PIN;
+    btn1S          = constrain(prefs.getUChar("b1s3", 3), 0, 15);
+    btn1D          = constrain(prefs.getUChar("b1d3", 12), 0, 15);
+    btn1L          = constrain(prefs.getUChar("b1l3", 8), 0, 15);
+    btn2S          = constrain(prefs.getUChar("b2s3", 14), 0, 15);
+    btn2D          = constrain(prefs.getUChar("b2d3", 6), 0, 15);
+    btn2L          = constrain(prefs.getUChar("b2l3", 9), 0, 15);
+    btnCombo       = constrain(prefs.getUChar("bcm3", 11), 0, 15);
+    touchEn        = prefs.getBool("ten2", DEFAULT_TOUCH_EN);
     touchPin       = constrain(prefs.getChar("tpin", DEFAULT_TOUCH_PIN), 0, MAX_GPIO_PIN);
     if (isTouchPinConflict(touchPin)) {
       touchPin = DEFAULT_TOUCH_PIN;
@@ -723,13 +1287,29 @@ void loadSettings() {
     customSsid   = prefs.getString("ssid", "");
     customPass   = prefs.getString("pass", "");
 
+    monStart   = constrain(prefs.getUShort("monS", 1), 1, ledCount);
+    monEnd     = constrain(prefs.getUShort("monE", min((uint16_t)36, ledCount)), monStart, ledCount);
+    monFlip    = prefs.getBool("monFlp", false);
+    ambZones   = constrain(prefs.getUChar("ambZ", 3), 1, 5);
+    ambBgMode  = constrain(prefs.getUChar("ambBgM", 0), 0, 3);
+    ambBgR     = prefs.getUChar("ambBgR", 255);
+    ambBgG     = prefs.getUChar("ambBgG", 165);
+    ambBgB     = prefs.getUChar("ambBgB", 80);
+    ambBgBri   = constrain(prefs.getUChar("ambBgBri", 75), 5, 100);
+    ambSmooth  = constrain(prefs.getUChar("ambSm", 45), 0, 88);
+    ambBoost   = constrain(prefs.getUChar("ambBst", 135), 100, 200);
+    ambAlways  = constrain(prefs.getUChar("ambAlw", 0), 0, 2);
+    splitWallFx = constrain(prefs.getUChar("swfx", 0), 0, 7);
+    ambCrop    = prefs.getBool("acrop", true);
+    favMask    = prefs.getULong("favm", (1UL<<0)|(1UL<<1)|(1UL<<2)|(1UL<<5)|(1UL<<8)|(1UL<<10)|(1UL<<18)|(1UL<<19)|(1UL<<25)|(1UL<<28));
+
     srEn = prefs.getBool("sren", false); srH = prefs.getUChar("srh", 7); srM = prefs.getUChar("srm", 0); srDur = prefs.getUChar("srd", 15);
     schEn = prefs.getBool("schen", false);
     schOnH = prefs.getUChar("sonh", 18); schOnM = prefs.getUChar("sonm", 30);
     schOffH = prefs.getUChar("soffh", 23); schOffM = prefs.getUChar("soffm", 30);
 
     if (prefs.getBytesLength("zones") == sizeof(zones)) prefs.getBytes("zones", zones, sizeof(zones));
-    if (prefs.getBytesLength("presets") == sizeof(presets)) prefs.getBytes("presets", presets, sizeof(presets));
+    if (prefs.getBytesLength("presets2") == sizeof(presets)) prefs.getBytes("presets2", presets, sizeof(presets));
     size_t pBytes = prefs.getBytesLength("paint");
     if (pBytes > 0 && pBytes <= sizeof(paintBuf)) prefs.getBytes("paint", paintBuf, pBytes);
     prefs.end();
@@ -738,40 +1318,55 @@ void loadSettings() {
 
 void markDirty() { nvsDirty = true; lastChangeMs = millis(); oledLastActivityMs = lastChangeMs; if (oledSaverActive) { oledSaverActive = false; oledForceFullFlush = true; } oledDirty = true; }
 
+void flushNvsNow() {
+  if (!nvsDirty) return;
+  nvsDirty = false;
+  if (prefs.begin("c3light", false)) {
+    prefs.putBool("on", powerOn); prefs.putUChar("bri", briPct);
+    prefs.putUChar("spd", speedPct); prefs.putUChar("int", intenPct); prefs.putUChar("sat", satPct); prefs.putUChar("fx", activeFx);
+    prefs.putUChar("r", colR); prefs.putUChar("g", colG); prefs.putUChar("b", colB);
+    prefs.putUChar("r2", colR2); prefs.putUChar("g2", colG2); prefs.putUChar("b2", colB2);
+    prefs.putBool("rev", reverseDir); prefs.putBool("mir", mirrorCenter); prefs.putBool("gam", gammaOn);
+    prefs.putBool("zn", zonesOn); prefs.putBool("pt", paintOn);
+    prefs.putUShort("cnt", ledCount); prefs.putChar("pin2", ledPin);
+    prefs.putString("ord2", colorOrder); prefs.putUShort("ma2", maxMa);
+    prefs.putUChar("opage", oledPage); prefs.putUChar("owf", oledWatchFace);
+    prefs.putUChar("obf", oledBuddyFace); prefs.putUChar("oas", oledAnimStyle);
+    prefs.putUChar("omask4", oledMask); prefs.putUChar("ocon", oledContrast);
+    prefs.putBool("oflip", oledFlip); prefs.putBool("oinv", oledInv);
+    prefs.putBool("ohdr", oledHdr); prefs.putBool("otoast", oledToasts);
+    prefs.putUChar("oreact", oledReact); prefs.putUChar("ocyc", oledCycleSec);
+    prefs.putUShort("osvr", oledSaverSec); prefs.putUChar("osvrk", oledSaverKind);
+    prefs.putUChar("inmod2", inputMode); prefs.putChar("btnpin", inputBtnPin);
+    prefs.putChar("btn2p2", btn2Pin);
+    prefs.putUChar("b1s3", btn1S); prefs.putUChar("b1d3", btn1D); prefs.putUChar("b1l3", btn1L);
+    prefs.putUChar("b2s3", btn2S); prefs.putUChar("b2d3", btn2D); prefs.putUChar("b2l3", btn2L);
+    prefs.putUChar("bcm3", btnCombo);
+    prefs.putBool("ten2", touchEn); prefs.putChar("tpin", touchPin);
+    prefs.putUChar("ts1", touchSingle); prefs.putUChar("ts2", touchDouble); prefs.putUChar("tsl", touchLong);
+    prefs.putLong("tz", tzOffsetSec);
+    prefs.putString("ssid", customSsid); prefs.putString("pass", customPass);
+    prefs.putUShort("monS", monStart); prefs.putUShort("monE", monEnd);
+    prefs.putBool("monFlp", monFlip); prefs.putUChar("ambZ", ambZones);
+    prefs.putUChar("ambBgM", ambBgMode); prefs.putUChar("ambBgR", ambBgR);
+    prefs.putUChar("ambBgG", ambBgG); prefs.putUChar("ambBgB", ambBgB);
+    prefs.putUChar("ambBgBri", ambBgBri); prefs.putUChar("ambSm", ambSmooth);
+    prefs.putUChar("ambBst", ambBoost); prefs.putUChar("ambAlw", ambAlways);
+    prefs.putUChar("swfx", splitWallFx); prefs.putBool("acrop", ambCrop);
+    prefs.putULong("favm", favMask);
+    prefs.putBool("sren", srEn); prefs.putUChar("srh", srH); prefs.putUChar("srm", srM); prefs.putUChar("srd", srDur);
+    prefs.putBool("schen", schEn);
+    prefs.putUChar("sonh", schOnH); prefs.putUChar("sonm", schOnM);
+    prefs.putUChar("soffh", schOffH); prefs.putUChar("soffm", schOffM);
+    prefs.putBytes("zones", zones, sizeof(zones));
+    prefs.putBytes("presets2", presets, sizeof(presets));
+    prefs.end();
+  }
+}
+
 void flushNvsIfNeeded() {
-  if (nvsDirty && millis() - lastChangeMs >= 1500) {
-    nvsDirty = false;
-    if (prefs.begin("c3light", false)) {
-      prefs.putBool("on", powerOn); prefs.putUChar("bri", briPct);
-      prefs.putUChar("spd", speedPct); prefs.putUChar("int", intenPct); prefs.putUChar("fx", activeFx);
-      prefs.putUChar("r", colR); prefs.putUChar("g", colG); prefs.putUChar("b", colB);
-      prefs.putUChar("r2", colR2); prefs.putUChar("g2", colG2); prefs.putUChar("b2", colB2);
-      prefs.putBool("rev", reverseDir); prefs.putBool("mir", mirrorCenter);
-      prefs.putBool("zn", zonesOn); prefs.putBool("pt", paintOn);
-      prefs.putUShort("cnt", ledCount); prefs.putChar("pin", ledPin);
-      prefs.putString("ord", colorOrder); prefs.putUShort("ma", maxMa);
-      prefs.putBool("proxEn", proxEn); prefs.putString("proxTgt", proxTarget);
-      prefs.putChar("proxRssi", proxRssi); prefs.putUChar("proxAway", proxAway);
-      prefs.putUChar("opage", oledPage); prefs.putUChar("owf", oledWatchFace);
-      prefs.putUChar("obf", oledBuddyFace); prefs.putUChar("oas", oledAnimStyle);
-      prefs.putUChar("omask2", oledMask); prefs.putUChar("ocon", oledContrast);
-      prefs.putBool("oflip", oledFlip); prefs.putBool("oinv", oledInv);
-      prefs.putBool("ohdr", oledHdr); prefs.putBool("otoast", oledToasts);
-      prefs.putUChar("oreact", oledReact); prefs.putUChar("ocyc", oledCycleSec);
-      prefs.putUShort("osvr", oledSaverSec); prefs.putUChar("osvrk", oledSaverKind);
-      prefs.putUChar("inmode", inputMode); prefs.putChar("btnpin", inputBtnPin);
-      prefs.putBool("ten", touchEn); prefs.putChar("tpin", touchPin);
-      prefs.putUChar("ts1", touchSingle); prefs.putUChar("ts2", touchDouble); prefs.putUChar("tsl", touchLong);
-      prefs.putLong("tz", tzOffsetSec);
-      prefs.putString("ssid", customSsid); prefs.putString("pass", customPass);
-      prefs.putBool("sren", srEn); prefs.putUChar("srh", srH); prefs.putUChar("srm", srM); prefs.putUChar("srd", srDur);
-      prefs.putBool("schen", schEn);
-      prefs.putUChar("sonh", schOnH); prefs.putUChar("sonm", schOnM);
-      prefs.putUChar("soffh", schOffH); prefs.putUChar("soffm", schOffM);
-      prefs.putBytes("zones", zones, sizeof(zones));
-      prefs.putBytes("presets", presets, sizeof(presets));
-      prefs.end();
-    }
+  if (nvsDirty && millis() - lastChangeMs >= 2500) {
+    flushNvsNow();
   }
 }
 
@@ -828,7 +1423,10 @@ void applyWledJson(const String& body) {
 void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
   if (type == WStype_BIN && length >= 4) {
     if (payload[0] == 0xAA) {
+      if (wsStreamMuteUntil != 0 && (long)(wsStreamMuteUntil - millis()) > 0) return;
+      wsStreamMuteUntil = 0;
       streamingActive = true; extSyncBadge = false;
+      if (lastExtUdpRxMs > 0 && (millis() - lastExtUdpRxMs < 4000)) extUdpMute = true;
       lastStreamMs = millis(); powerOn = true;
       int pxCount = min((int)ledCount, (int)((length - 1) / 3));
       for (int i = 0; i < pxCount; i++) {
@@ -836,13 +1434,16 @@ void onWebSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t lengt
       }
       dirtyStream = true;
     } else if (payload[0] == 0xAB) {
-      streamingActive = false; paintOn = true; zonesOn = false; powerOn = true;
+      clearStreamForLocalUi(); paintOn = true; zonesOn = false; powerOn = true;
       int pxCount = min((int)ledCount, (int)((length - 1) / 3));
       memcpy(paintBuf, payload + 1, pxCount * 3);
       dirtyRender = true; markDirty();
     }
   } else if (type == WStype_TEXT) {
-    applyWledJson(String((const char*)payload));
+    String msg; msg.reserve(length + 1);
+    for (size_t i = 0; i < length; i++) msg += (char)payload[i];
+    if (msg.indexOf("\"streamStart\"") >= 0) { wsStreamMuteUntil = 0; return; }
+    applyWledJson(msg);
   }
 }
 
@@ -854,13 +1455,13 @@ String statusJson() {
   long remSec = (timerEndMs > millis()) ? (long)((timerEndMs - millis()) / 1000) : 0;
   long pomoRemSec = (pomoMode > 0 && pomoEndMs > millis()) ? (long)((pomoEndMs - millis()) / 1000) : 0;
 
-  String json; json.reserve(1024);
+  String json; json.reserve(1536);
   json = "{";
   json += "\"on\":" + String(powerOn ? "true" : "false") + ",";
-  json += "\"bri\":" + String(briPct) + ",\"spd\":" + String(speedPct) + ",\"inten\":" + String(intenPct) + ",\"fx\":" + String(activeFx) + ",";
+  json += "\"bri\":" + String(briPct) + ",\"spd\":" + String(speedPct) + ",\"inten\":" + String(intenPct) + ",\"sat\":" + String(satPct) + ",\"fx\":" + String(activeFx) + ",";
   json += "\"r\":" + String(colR) + ",\"g\":" + String(colG) + ",\"b\":" + String(colB) + ",";
   json += "\"r2\":" + String(colR2) + ",\"g2\":" + String(colG2) + ",\"b2\":" + String(colB2) + ",";
-  json += "\"rev\":" + String(reverseDir ? "true" : "false") + ",\"mir\":" + String(mirrorCenter ? "true" : "false") + ",";
+  json += "\"rev\":" + String(reverseDir ? "true" : "false") + ",\"mir\":" + String(mirrorCenter ? "true" : "false") + ",\"gam\":" + String(gammaOn ? "true" : "false") + ",";
   json += "\"zonesOn\":" + String(zonesOn ? "true" : "false") + ",\"paintOn\":" + String(paintOn ? "true" : "false") + ",\"playlist\":" + String(playlistOn ? "true" : "false") + ",";
   json += "\"z\":[";
   for (int i = 0; i < 3; i++) {
@@ -873,10 +1474,11 @@ String statusJson() {
     if (i < NUM_PRESETS - 1) json += ",";
   }
   json += "],\"count\":" + String(ledCount) + ",\"pin\":" + String(ledPin) + ",\"order\":\"" + colorOrder + "\",";
-  String pt = proxTarget; pt.replace("\"", "");
-  json += "\"maxMa\":" + String(maxMa) + ",\"proxEn\":" + String(proxEn ? "true" : "false") + ",\"proxTarget\":\"" + pt + "\",\"proxRssi\":" + String(proxRssi) + ",\"proxAway\":" + String(proxAway) + ",\"tz\":" + String(tzOffsetSec / 3600.0f, 1) + ",";
+  json += "\"rmtOk\":" + String(strip.isReady() ? "true" : "false") + ",\"rmtErr\":" + String((int)strip.lastErr()) + ",";
+  json += "\"rgb0\":[" + String(strip.pxR0()) + "," + String(strip.pxG0()) + "," + String(strip.pxB0()) + "],";
+  json += "\"maxMa\":" + String(maxMa) + ",\"tz\":" + String(tzOffsetSec / 3600.0f, 1) + ",";
   json += "\"timerRem\":" + String(remSec) + ",\"pomoMode\":" + String(pomoMode) + ",\"pomoRem\":" + String(pomoRemSec) + ",";
-  json += "\"extSync\":" + String(extSyncBadge ? "true" : "false") + ",\"timeStr\":\"" + getClockStr() + "\",";
+  json += "\"extSync\":" + String(extSyncBadge ? "true" : "false") + ",\"extRx\":" + String((lastExtUdpRxMs > 0 && (millis() - lastExtUdpRxMs < 3500)) ? "true" : "false") + ",\"extMute\":" + String(extUdpMute ? "true" : "false") + ",\"wsStream\":" + String((streamingActive && !extSyncBadge) ? "true" : "false") + ",\"timeStr\":\"" + getClockStr() + "\",";
   json += "\"rssi\":" + String(WiFi.RSSI()) + ",\"estMa\":" + String(lastEstMa) + ",\"uptime\":" + String(millis() / 1000) + ",\"freeHeap\":" + String(ESP.getFreeHeap()) + ",";
   json += "\"srEn\":" + String(srEn ? "true" : "false") + ",\"srH\":" + String(srH) + ",\"srM\":" + String(srM) + ",\"srDur\":" + String(srDur) + ",";
   json += "\"schEn\":" + String(schEn ? "true" : "false") + ",\"schOnH\":" + String(schOnH) + ",\"schOnM\":" + String(schOnM) + ",";
@@ -885,9 +1487,17 @@ String statusJson() {
   json += "\"oMask\":" + String(oledMask) + ",\"oCon\":" + String(oledContrast) + ",\"oFlip\":" + String(oledFlip ? "true" : "false") + ",\"oInv\":" + String(oledInv ? "true" : "false") + ",";
   json += "\"oHdr\":" + String(oledHdr ? "true" : "false") + ",\"oToast\":" + String(oledToasts ? "true" : "false") + ",\"oReact\":" + String(oledReact) + ",\"oCycle\":" + String(oledCycleSec) + ",";
   json += "\"oSaver\":" + String(oledSaverSec) + ",\"oSvrKind\":" + String(oledSaverKind) + ",";
-  json += "\"inMode\":" + String(inputMode) + ",\"btnPin\":" + String(inputBtnPin) + ",\"oledOk\":" + String(oledReady ? "true" : "false") + ",\"joyOk\":" + String(joyConnected ? "true" : "false") + ",";
+  json += "\"inMode\":" + String(inputMode) + ",\"btnPin\":" + String(inputBtnPin) + ",\"btn2Pin\":" + String(btn2Pin) + ",";
+  json += "\"b1s\":" + String(btn1S) + ",\"b1d\":" + String(btn1D) + ",\"b1l\":" + String(btn1L) + ",";
+  json += "\"b2s\":" + String(btn2S) + ",\"b2d\":" + String(btn2D) + ",\"b2l\":" + String(btn2L) + ",\"bcmb\":" + String(btnCombo) + ",";
+  json += "\"oledOk\":" + String(oledReady ? "true" : "false") + ",\"joyOk\":" + String(joyConnected ? "true" : "false") + ",";
   json += "\"tEn\":" + String(touchEn ? "true" : "false") + ",\"tPin\":" + String(touchPin) + ",\"t1\":" + String(touchSingle) + ",\"t2\":" + String(touchDouble) + ",\"tl\":" + String(touchLong) + ",";
   json += "\"batOk\":" + String(batOk ? "true" : "false") + ",\"batPct\":" + String(batPct) + ",\"batMv\":" + String(batMv) + ",";
+  json += "\"monS\":" + String(monStart) + ",\"monE\":" + String(monEnd) + ",\"monFlip\":" + String(monFlip ? "true" : "false") + ",";
+  json += "\"ambZ\":" + String(ambZones) + ",\"ambBgM\":" + String(ambBgMode) + ",";
+  json += "\"ambBgR\":" + String(ambBgR) + ",\"ambBgG\":" + String(ambBgG) + ",\"ambBgB\":" + String(ambBgB) + ",";
+  json += "\"ambBgBri\":" + String(ambBgBri) + ",\"ambSm\":" + String(ambSmooth) + ",\"ambBst\":" + String(ambBoost) + ",\"ambAlw\":" + String(ambAlways) + ",";
+  json += "\"swFx\":" + String(splitWallFx) + ",\"ambCrop\":" + String(ambCrop ? "true" : "false") + ",\"favMask\":" + String((uint32_t)favMask) + ",";
   json += "\"ssid\":\"" + ssidStr + "\"}";
   return json;
 }
@@ -903,7 +1513,12 @@ String wledStateJson() {
 
 String wledInfoJson() {
   String mac = WiFi.macAddress(); mac.replace(":", ""); mac.toLowerCase();
-  return "{\"ver\":\"0.14.0\",\"vid\":2401010,\"name\":\"Chaos Light\",\"arch\":\"esp32c3\",\"udpport\":21324,"
+#ifdef CONFIG_IDF_TARGET_ESP32C3
+  const char* arch = "esp32c3";
+#else
+  const char* arch = "esp32";
+#endif
+  return "{\"ver\":\"0.14.0\",\"vid\":2401010,\"name\":\"Chaos Light\",\"arch\":\"" + String(arch) + "\",\"udpport\":21324,"
          "\"leds\":{\"count\":" + String(ledCount) + ",\"fps\":50,\"maxpwr\":" + String(maxMa) + ",\"maxseg\":1,\"seglc\":[1]},"
          "\"fxcount\":" + String(NUM_SCENES) + ",\"palcount\":1,\"mac\":\"" + mac + "\",\"ip\":\"" + WiFi.localIP().toString() + "\"}";
 }
@@ -921,25 +1536,56 @@ void handleManifest() {
 }
 
 void handleSet() {
-  streamingActive = false; srActive = false;
-  if (server.hasArg("on"))  powerOn      = (server.arg("on").toInt() != 0);
+  bool stopStream = false;
+  if (server.hasArg("on")) {
+    powerOn = (server.arg("on").toInt() != 0);
+    if (!powerOn) { pomoMode = 0; stopStream = true; }
+  }
   if (server.hasArg("bri")) briPct       = constrain(server.arg("bri").toInt(), 2, 100);
   if (server.hasArg("spd")) speedPct     = constrain(server.arg("spd").toInt(), 5, 100);
   if (server.hasArg("int")) intenPct     = constrain(server.arg("int").toInt(), 5, 100);
-  if (server.hasArg("fx"))  activeFx     = constrain(server.arg("fx").toInt(), 0, NUM_SCENES - 1);
-  if (server.hasArg("r"))   colR         = constrain(server.arg("r").toInt(), 0, 255);
-  if (server.hasArg("g"))   colG         = constrain(server.arg("g").toInt(), 0, 255);
-  if (server.hasArg("b"))   colB         = constrain(server.arg("b").toInt(), 0, 255);
+  if (server.hasArg("sat")) satPct       = constrain(server.arg("sat").toInt(), 0, 100);
+  if (server.hasArg("fx"))  {
+    activeFx = constrain(server.arg("fx").toInt(), 0, NUM_SCENES - 1);
+    pomoMode = 0; zonesOn = false; paintOn = false; stopStream = true;
+  }
+  if (server.hasArg("r"))   { colR         = constrain(server.arg("r").toInt(), 0, 255); stopStream = true; }
+  if (server.hasArg("g"))   { colG         = constrain(server.arg("g").toInt(), 0, 255); stopStream = true; }
+  if (server.hasArg("b"))   { colB         = constrain(server.arg("b").toInt(), 0, 255); stopStream = true; }
   if (server.hasArg("r2"))  colR2        = constrain(server.arg("r2").toInt(), 0, 255);
   if (server.hasArg("g2"))  colG2        = constrain(server.arg("g2").toInt(), 0, 255);
   if (server.hasArg("b2"))  colB2        = constrain(server.arg("b2").toInt(), 0, 255);
   if (server.hasArg("rev")) reverseDir   = (server.arg("rev").toInt() != 0);
   if (server.hasArg("mir")) mirrorCenter = (server.arg("mir").toInt() != 0);
-  if (server.hasArg("zn"))  zonesOn      = (server.arg("zn").toInt() != 0);
-  if (server.hasArg("pt"))  paintOn      = (server.arg("pt").toInt() != 0);
-  if (server.hasArg("pl")) { playlistOn  = (server.arg("pl").toInt() != 0); lastPlaylistMs = millis(); }
+  if (server.hasArg("gam")) gammaOn      = (server.arg("gam").toInt() != 0);
+  if (server.hasArg("zn"))  { zonesOn = (server.arg("zn").toInt() != 0); if (zonesOn) { paintOn = false; stopStream = true; } }
+  if (server.hasArg("pt"))  { paintOn = (server.arg("pt").toInt() != 0); if (paintOn) { zonesOn = false; stopStream = true; } }
+  if (server.hasArg("pl"))  { playlistOn = (server.arg("pl").toInt() != 0); lastPlaylistMs = millis(); if (playlistOn) { zonesOn = false; paintOn = false; stopStream = true; } }
+  if (server.hasArg("fav")) { favMask = (uint32_t)strtoul(server.arg("fav").c_str(), nullptr, 10); }
+  if (stopStream) { clearStreamForLocalUi(); srActive = false; }
   dirtyRender = true; markDirty();
   server.send(200, "application/json", "{\"ok\":true}");
+}
+
+void handleNotify() {
+  uint8_t nr = server.hasArg("r") ? constrain(server.arg("r").toInt(), 0, 255) : 56;
+  uint8_t ng = server.hasArg("g") ? constrain(server.arg("g").toInt(), 0, 255) : 215;
+  uint8_t nb = server.hasArg("b") ? constrain(server.arg("b").toInt(), 0, 255) : 130;
+  uint16_t dur = server.hasArg("ms") ? constrain(server.arg("ms").toInt(), 250, 4000) : 950;
+  triggerStripFeedback(3, 0, nr, ng, nb, dur);
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+void handlePaintGet() {
+  String out;
+  out.reserve(ledCount * 7 + 2);
+  char buf[8];
+  for (int i = 0; i < ledCount; i++) {
+    if (i) out += ',';
+    snprintf(buf, sizeof(buf), "%02X%02X%02X", paintBuf[i*3], paintBuf[i*3+1], paintBuf[i*3+2]);
+    out += buf;
+  }
+  server.send(200, "text/plain", out);
 }
 
 void handlePaint() {
@@ -961,7 +1607,7 @@ void handlePaint() {
     if (comma < 0) break;
     pos = comma + 1;
   }
-  paintOn = true; zonesOn = false; powerOn = true; streamingActive = false;
+  paintOn = true; zonesOn = false; powerOn = true; clearStreamForLocalUi();
   dirtyRender = true; markDirty();
 
   if (doSave && prefs.begin("c3light", false)) {
@@ -973,7 +1619,7 @@ void handlePaint() {
 
 void handleZone() {
   int id = constrain(server.arg("id").toInt(), 0, 2);
-  zonesOn = true; paintOn = false; powerOn = true; streamingActive = false; playlistOn = false;
+  zonesOn = true; paintOn = false; powerOn = true; clearStreamForLocalUi(); playlistOn = false;
   if (server.hasArg("en")) zones[id].en = (server.arg("en").toInt() != 0);
   if (server.hasArg("r"))  zones[id].r  = constrain(server.arg("r").toInt(), 0, 255);
   if (server.hasArg("g"))  zones[id].g  = constrain(server.arg("g").toInt(), 0, 255);
@@ -1030,21 +1676,13 @@ void handleCfg() {
   }
   if (server.hasArg("pin")) {
     int8_t np = constrain(server.arg("pin").toInt(), 0, MAX_GPIO_PIN);
-    if (np != ledPin) { ledPin = np; reinit = true; }
+    if (isValidLedPin(np) && np != ledPin) { ledPin = np; reinit = true; }
   }
   if (server.hasArg("order")) {
     String no = server.arg("order"); no.toUpperCase();
     if (no != colorOrder) { colorOrder = no; reinit = true; }
   }
   if (server.hasArg("ma"))   maxMa = constrain(server.arg("ma").toInt(), 0, 5000);
-  if (server.hasArg("proxEn"))     proxEn = (server.arg("proxEn") == "1" || server.arg("proxEn") == "true");
-  if (server.hasArg("pxEn"))       proxEn = (server.arg("pxEn") == "1" || server.arg("pxEn") == "true");
-  if (server.hasArg("proxTarget")) { proxTarget = server.arg("proxTarget"); proxTarget.trim(); proxTarget.toLowerCase(); }
-  if (server.hasArg("pxTgt"))      { proxTarget = server.arg("pxTgt"); proxTarget.trim(); proxTarget.toLowerCase(); }
-  if (server.hasArg("proxRssi"))   proxRssi = constrain(server.arg("proxRssi").toInt(), -95, -40);
-  if (server.hasArg("pxRssi"))     proxRssi = constrain(server.arg("pxRssi").toInt(), -95, -40);
-  if (server.hasArg("proxAway"))   proxAway = constrain(server.arg("proxAway").toInt(), 1, 60);
-  if (server.hasArg("pxAway"))     proxAway = constrain(server.arg("pxAway").toInt(), 1, 60);
   bool reinitIn = false;
   if (server.hasArg("inMode")) {
     uint8_t nm = constrain(server.arg("inMode").toInt(), 0, 2);
@@ -1052,8 +1690,20 @@ void handleCfg() {
   }
   if (server.hasArg("btnPin")) {
     int8_t np = constrain(server.arg("btnPin").toInt(), 0, MAX_GPIO_PIN);
-    if (np != inputBtnPin) { inputBtnPin = np; reinitIn = true; }
+    if (isValidBtnPin(np) && np != inputBtnPin && np != btn2Pin) { inputBtnPin = np; reinitIn = true; }
   }
+  if (server.hasArg("btn2Pin")) {
+    int raw2 = server.arg("btn2Pin").toInt();
+    int8_t np2 = (raw2 < 0) ? -1 : constrain(raw2, 0, MAX_GPIO_PIN);
+    if ((np2 < 0 || (isValidBtnPin(np2) && np2 != inputBtnPin)) && np2 != btn2Pin) { btn2Pin = np2; reinitIn = true; }
+  }
+  if (server.hasArg("b1s"))  btn1S    = constrain(server.arg("b1s").toInt(), 0, 15);
+  if (server.hasArg("b1d"))  btn1D    = constrain(server.arg("b1d").toInt(), 0, 15);
+  if (server.hasArg("b1l"))  btn1L    = constrain(server.arg("b1l").toInt(), 0, 15);
+  if (server.hasArg("b2s"))  btn2S    = constrain(server.arg("b2s").toInt(), 0, 15);
+  if (server.hasArg("b2d"))  btn2D    = constrain(server.arg("b2d").toInt(), 0, 15);
+  if (server.hasArg("b2l"))  btn2L    = constrain(server.arg("b2l").toInt(), 0, 15);
+  if (server.hasArg("bcmb")) btnCombo = constrain(server.arg("bcmb").toInt(), 0, 15);
   if (reinitIn) setupJoystick();
   bool reinitTouch = false;
   if (server.hasArg("tEn"))  { touchEn = (server.arg("tEn") == "1" || server.arg("tEn") == "true"); reinitTouch = true; }
@@ -1076,6 +1726,23 @@ void handleCfg() {
     customPass = server.arg("pass");
     WiFi.begin(customSsid.c_str(), customPass.c_str());
   }
+  if (server.hasArg("monS"))     monStart  = constrain(server.arg("monS").toInt(), 1, (int)ledCount);
+  if (server.hasArg("monE"))     monEnd    = constrain(server.arg("monE").toInt(), (int)monStart, (int)ledCount);
+  if (server.hasArg("monFlip"))  monFlip   = (server.arg("monFlip").toInt() != 0);
+  if (server.hasArg("ambZ"))     ambZones  = constrain(server.arg("ambZ").toInt(), 1, 5);
+  if (server.hasArg("ambBgM"))   ambBgMode = constrain(server.arg("ambBgM").toInt(), 0, 3);
+  if (server.hasArg("ambBgR"))   ambBgR    = constrain(server.arg("ambBgR").toInt(), 0, 255);
+  if (server.hasArg("ambBgG"))   ambBgG    = constrain(server.arg("ambBgG").toInt(), 0, 255);
+  if (server.hasArg("ambBgB"))   ambBgB    = constrain(server.arg("ambBgB").toInt(), 0, 255);
+  if (server.hasArg("ambBgBri")) ambBgBri  = constrain(server.arg("ambBgBri").toInt(), 5, 100);
+  if (server.hasArg("ambSm"))    ambSmooth = constrain(server.arg("ambSm").toInt(), 0, 88);
+  if (server.hasArg("ambBst"))   ambBoost  = constrain(server.arg("ambBst").toInt(), 100, 200);
+  if (server.hasArg("ambAlw"))   ambAlways = constrain(server.arg("ambAlw").toInt(), 0, 2);
+  if (server.hasArg("swFx"))     splitWallFx = constrain(server.arg("swFx").toInt(), 0, 7);
+  if (server.hasArg("ambCrop"))  ambCrop   = (server.arg("ambCrop").toInt() != 0);
+  if (server.hasArg("fav"))      favMask   = (uint32_t)strtoul(server.arg("fav").c_str(), nullptr, 10);
+  monStart = min(monStart, ledCount);
+  monEnd   = constrain(monEnd, monStart, ledCount);
   if (reinit) initStrip();
   dirtyRender = true; markDirty();
   server.send(200, "application/json", statusJson());
@@ -1086,6 +1753,7 @@ void handleOledApi() {
   if (server.hasArg("page")) {
     oledPage = constrain(server.arg("page").toInt(), 0, OLED_NUM_PAGES - 1);
     oledForceFullFlush = true;
+    lastOledCycleMs = millis();
   }
   if (server.hasArg("wf"))    oledWatchFace = constrain(server.arg("wf").toInt(), 0, 6);
   if (server.hasArg("bf"))    oledBuddyFace = constrain(server.arg("bf").toInt(), 0, 4);
@@ -1124,6 +1792,15 @@ void handleOledApi() {
 // ====================================================================
 // MULTI-WIFI & SETUP
 // ====================================================================
+void applySafeWifiTxPower() {
+#ifdef CONFIG_IDF_TARGET_ESP32C3
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+#else
+  // Limit RF TX burst below max 20 dBm so USB-powered boards with OLED + 59 LEDs don't brownout
+  WiFi.setTxPower(WIFI_POWER_15dBm);
+#endif
+}
+
 void tryNextWifi() {
   const char* targetSsid = nullptr;
   const char* targetPass = nullptr;
@@ -1138,14 +1815,15 @@ void tryNextWifi() {
     targetSsid = DEFAULT_SSIDS[defIdx]; targetPass = DEFAULT_PASSWORDS[defIdx];
   }
   Serial.printf("[WiFi] Probing %s...\n", targetSsid);
-#ifdef CONFIG_IDF_TARGET_ESP32C3
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);
-#endif
+  applySafeWifiTxPower();
+  WiFi.disconnect(false);
   WiFi.begin(targetSsid, targetPass);
   lastWifiProbeMs = millis();
 }
 
 void setup() {
+  // USB-powered boards driving 59 LEDs + OLED + WiFi can dip briefly below the 2.43V BOD threshold
+  esp_brownout_disable();
   Serial.begin(115200);
   delay(250);
   Serial.println("\n=== Chaos Light ===");
@@ -1159,9 +1837,8 @@ void setup() {
 
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
-#ifdef CONFIG_IDF_TARGET_ESP32C3
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);
-#endif
+  WiFi.setAutoReconnect(true);
+  applySafeWifiTxPower();
   WiFi.setHostname(MDNS_HOST);
 
   tryNextWifi();
@@ -1173,9 +1850,7 @@ void setup() {
     Serial.printf("[WiFi] Connected to %s -> http://%s/\n", WiFi.SSID().c_str(), WiFi.localIP().toString().c_str());
   } else {
     WiFi.mode(WIFI_AP_STA);
-#ifdef CONFIG_IDF_TARGET_ESP32C3
-    WiFi.setTxPower(WIFI_POWER_8_5dBm);
-#endif
+    applySafeWifiTxPower();
     WiFi.softAP(AP_SSID, AP_PASS, 1, 0, 4);
     Serial.printf("[WiFi] Fallback SoftAP ready at http://%s/\n", WiFi.softAPIP().toString().c_str());
   }
@@ -1192,6 +1867,7 @@ void setup() {
   server.on("/manifest.json", HTTP_GET, handleManifest);
   server.on("/api/status", HTTP_GET, []() { server.send(200, "application/json", statusJson()); });
   server.on("/api/set", HTTP_GET, handleSet);
+  server.on("/api/paint", HTTP_GET, handlePaintGet);
   server.on("/api/paint", HTTP_POST, handlePaint);
   server.on("/api/zone", HTTP_GET, handleZone);
   server.on("/api/preset", HTTP_GET, handlePreset);
@@ -1199,10 +1875,23 @@ void setup() {
   server.on("/api/pomo", HTTP_GET, handlePomo);
   server.on("/api/auto", HTTP_GET, handleAuto);
   server.on("/api/oled", HTTP_GET, handleOledApi);
-  server.on("/api/stream/stop", HTTP_GET, []() { streamingActive = false; extSyncBadge = false; dirtyRender = true; server.send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/stream/stop", HTTP_GET, []() { clearStreamForLocalUi(); dirtyRender = true; server.send(200, "application/json", "{\"ok\":true}"); });
+  server.on("/api/stream/resume", HTTP_GET, []() { extUdpMute = false; wsStreamMuteUntil = 0; lastExtUdpRxMs = millis(); server.send(200, "application/json", "{\"ok\":true}"); });
   server.on("/api/cfg", HTTP_GET, handleCfg);
+  server.on("/api/notify", HTTP_GET, handleNotify);
   server.on("/api/test", HTTP_GET, []() { testMode = true; testIdx = 0; lastTestMs = 0; server.send(200, "application/json", "{\"ok\":true}"); });
-  server.on("/api/reboot", HTTP_GET, []() { server.send(200, "application/json", "{\"ok\":true}"); delay(300); ESP.restart(); });
+  server.on("/api/reboot", HTTP_GET, []() { flushNvsNow(); server.send(200, "application/json", "{\"ok\":true}"); delay(300); strip.clear(); strip.show(); ESP.restart(); });
+  server.on("/api/update", HTTP_POST, handleOtaDone, handleOtaUpload);
+  server.on("/update", HTTP_GET, []() {
+    server.send(200, "text/html",
+      "<!doctype html><html><body style='font-family:sans-serif;background:#111;color:#eee;padding:24px'>"
+      "<h2>Chaos Light ESP32 OTA Update</h2>"
+      "<p>Upload compiled <code>.bin</code> firmware image:</p>"
+      "<form method='POST' action='/update' enctype='multipart/form-data'>"
+      "<input type='file' name='update' accept='.bin' required>"
+      "<button type='submit'>Upload &amp; Reboot</button></form></body></html>");
+  });
+  server.on("/update", HTTP_POST, handleOtaDone, handleOtaUpload);
 
   server.on("/json/state", HTTP_GET, []() { server.send(200, "application/json", wledStateJson()); });
   server.on("/json/state", HTTP_POST, []() { applyWledJson(server.arg("plain")); server.send(200, "application/json", wledStateJson()); });
@@ -1216,120 +1905,13 @@ void setup() {
   server.on("/json/pal", HTTP_GET, []() { server.send(200, "application/json", "[\"Default\"]"); });
   server.on("/json", HTTP_GET, []() { server.send(200, "application/json", "{\"state\":" + wledStateJson() + ",\"info\":" + wledInfoJson() + "}"); });
 
+  server.enableCORS(true);
   server.begin();
   webSocket.begin();
   webSocket.onEvent(onWebSocketEvent);
   udpWled.begin(UDP_WLED_PORT);
   udpDdp.begin(UDP_DDP_PORT);
-  setupBLE();
-}
-
-void notifyBleState() {
-  if (!pBleChar) return;
-  uint8_t pkt[6] = { (uint8_t)(powerOn ? 1 : 0), briPct, activeFx, colR, colG, colB };
-  pBleChar->setValue(pkt, 6);
-  if (bleClientConnected) pBleChar->notify();
-}
-
-class ChaosBleServerCB : public BLEServerCallbacks {
-  void onConnect(BLEServer* pServer) override {
-    bleClientConnected = true;
-    notifyBleState();
-  }
-  void onDisconnect(BLEServer* pServer) override {
-    bleClientConnected = false;
-    BLEDevice::startAdvertising();
-  }
-};
-
-class ChaosBleCharCB : public BLECharacteristicCallbacks {
-  void onWrite(BLECharacteristic* pChar) override {
-    String val = pChar->getValue();
-    if (val.length() >= 6 && (uint8_t)val[0] <= 1) {
-      streamingActive = false; srActive = false;
-      powerOn = ((uint8_t)val[0] == 1);
-      briPct = constrain((uint8_t)val[1], 2, 100);
-      uint8_t fx = (uint8_t)val[2];
-      if (fx < NUM_SCENES) { activeFx = fx; zonesOn = false; paintOn = false; playlistOn = false; }
-      colR = (uint8_t)val[3]; colG = (uint8_t)val[4]; colB = (uint8_t)val[5];
-      dirtyRender = true; markDirty();
-      notifyBleState();
-    } else if (val.length() > 0 && val[0] == '{') {
-      applyWledJson(val);
-      notifyBleState();
-    }
-  }
-};
-
-void bleScanCompleteCB(BLEScanResults results) {
-  bleScanRunning = false;
-  bool seen = false;
-  int count = results.getCount();
-  for (int i = 0; i < count; i++) {
-    BLEAdvertisedDevice dev = results.getDevice(i);
-    if (dev.getRSSI() < proxRssi) continue;
-    if (proxTarget.length() == 0) { seen = true; break; }
-    String addr = String(dev.getAddress().toString().c_str()); addr.toLowerCase();
-    String name = dev.haveName() ? String(dev.getName().c_str()) : ""; name.toLowerCase();
-    if (addr == proxTarget || name == proxTarget) { seen = true; break; }
-  }
-  if (seen) {
-    lastProxSeenMs = millis();
-    if (!powerOn && proxAwayOffSent) {
-      powerOn = true; proxAwayOffSent = false;
-      dirtyRender = true; markDirty(); notifyBleState();
-    }
-  }
-  if (pBleScan) pBleScan->clearResults();
-}
-
-void setupBLE() {
-  BLEDevice::init(BLE_DEVICE_NAME);
-  BLEServer* pSrv = BLEDevice::createServer();
-  pSrv->setCallbacks(new ChaosBleServerCB());
-  BLEService* pSvc = pSrv->createService(BLE_SERVICE_UUID);
-  pBleChar = pSvc->createCharacteristic(
-    BLE_CHAR_UUID,
-    BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE |
-    BLECharacteristic::PROPERTY_WRITE_NR | BLECharacteristic::PROPERTY_NOTIFY
-  );
-  pBleChar->addDescriptor(new BLE2902());
-  pBleChar->setCallbacks(new ChaosBleCharCB());
-  pSvc->start();
-  notifyBleState();
-
-  BLEAdvertising* pAdv = BLEDevice::getAdvertising();
-  pAdv->addServiceUUID(BLE_SERVICE_UUID);
-  pAdv->setScanResponse(true);
-  pAdv->setMinPreferred(0x06);
-  BLEDevice::startAdvertising();
-
-  pBleScan = BLEDevice::getScan();
-  pBleScan->setActiveScan(false);
-  pBleScan->setInterval(100);
-  pBleScan->setWindow(50);
-  lastProxSeenMs = millis();
-  Serial.println("[BLE] Advertising " BLE_DEVICE_NAME);
-}
-
-void handleBleLoop() {
-  unsigned long now = millis();
-  if (bleClientConnected && (now - lastBleNotifyMs >= 1000)) {
-    lastBleNotifyMs = now;
-    uint8_t pkt[6] = { (uint8_t)(powerOn ? 1 : 0), briPct, activeFx, colR, colG, colB };
-    if (pBleChar) pBleChar->setValue(pkt, 6);
-  }
-  if (proxEn && !bleClientConnected && !bleScanRunning) {
-    if (now - lastProxScanMs >= 10000) {
-      lastProxScanMs = now;
-      bleScanRunning = true;
-      pBleScan->start(1, bleScanCompleteCB, false);
-    }
-    if (powerOn && (now - lastProxSeenMs >= (unsigned long)proxAway * 60000UL)) {
-      powerOn = false; proxAwayOffSent = true;
-      dirtyRender = true; markDirty(); notifyBleState();
-    }
-  }
+  setupOTA();
 }
 
 bool probeJoystickAxis(int pin, int &centerOut) {
@@ -1355,11 +1937,14 @@ void setupJoystick() {
     Serial.println("[INPUT] Disabled");
     return;
   }
-  if (BTN2_PIN >= 0 && inputBtnPin == BTN2_PIN) inputBtnPin = JOY_SW_PIN;
+  if (!isValidBtnPin(inputBtnPin)) inputBtnPin = JOY_SW_PIN;
+  if (btn2Pin >= 0 && (!isValidBtnPin(btn2Pin) || btn2Pin == inputBtnPin)) {
+    btn2Pin = (BTN2_PIN >= 0 && BTN2_PIN != inputBtnPin) ? BTN2_PIN : -1;
+  }
   pinMode(inputBtnPin, INPUT_PULLUP);
-  if (BTN2_PIN >= 0) {
-    pinMode(BTN2_PIN, INPUT_PULLUP);
-    Serial.printf("[BTN] Dual Push Buttons ready on GPIO %d & GPIO %d\n", inputBtnPin, BTN2_PIN);
+  if (btn2Pin >= 0) {
+    pinMode(btn2Pin, INPUT_PULLUP);
+    Serial.printf("[BTN] Dual Push Buttons ready (Left=GPIO %d, Right=GPIO %d)\n", inputBtnPin, btn2Pin);
   }
   if (inputMode == 0) {
     analogReadResolution(12);
@@ -1368,12 +1953,12 @@ void setupJoystick() {
     joyConnected = okX && okY;
     if (joyConnected) {
       Serial.printf("[JOY] HW-504 ready (X=%d Y=%d SW=%d center=%d,%d)\n", JOY_X_PIN, JOY_Y_PIN, inputBtnPin, joyCenterX, joyCenterY);
-    } else if (BTN2_PIN < 0) {
+    } else if (btn2Pin < 0) {
       Serial.printf("[JOY] Not detected (SW button still active on GPIO %d)\n", inputBtnPin);
     }
   } else {
     joyConnected = false;
-    if (BTN2_PIN < 0) Serial.printf("[BTN] Single Push Button ready on GPIO %d\n", inputBtnPin);
+    if (btn2Pin < 0) Serial.printf("[BTN] Single Push Button ready on GPIO %d\n", inputBtnPin);
   }
 }
 
@@ -1390,6 +1975,7 @@ uint8_t batMvToPct(uint16_t mv) {
 }
 
 void updateBattery() {
+#if ENABLE_BAT_MON
   if (!batOk || (inputMode == 0 && joyConnected)) return;
   uint32_t sum = 0;
   for (int i = 0; i < 8; i++) { sum += analogReadMilliVolts(BAT_ADC_PIN); delayMicroseconds(120); }
@@ -1398,9 +1984,14 @@ void updateBattery() {
   batMvAvg = (batMvAvg < 100.0f) ? mv : (batMvAvg * 0.8f + mv * 0.2f);
   batMv = (uint16_t)roundf(batMvAvg);
   batPct = batMvToPct(batMv);
+#endif
 }
 
 void setupBattery() {
+#if !ENABLE_BAT_MON
+  batOk = false; batPct = 0; batMv = 0;
+  return;
+#else
   if (inputMode == 0 && joyConnected) {
     batOk = false;
     return;
@@ -1435,6 +2026,7 @@ void setupBattery() {
     batPct = 0; batMv = 0; batMvAvg = 0.0f;
     Serial.printf("[BAT] No divider detected on GPIO %d (showing --%%)\n", BAT_ADC_PIN);
   }
+#endif
 }
 
 void setupTouch() {
@@ -1469,15 +2061,15 @@ void execTouchAct(uint8_t mode, bool isDouble) {
   if (isDouble) {
     if (mode == 0) return;
     if (mode == 1) {
-      streamingActive = false; srActive = false;
+      streamingActive = false; srActive = false; pomoMode = 0;
       powerOn = true; zonesOn = false; paintOn = false; playlistOn = false;
       activeFx = (activeFx + 1) % NUM_SCENES;
-      dirtyRender = true; markDirty(); notifyBleState();
+      dirtyRender = true; markDirty();
       showOledToast(SCENE_NAMES[activeFx]);
     } else if (mode == 2) {
-      streamingActive = false; srActive = false;
+      streamingActive = false; srActive = false; pomoMode = 0;
       powerOn = !powerOn;
-      dirtyRender = true; markDirty(); notifyBleState();
+      dirtyRender = true; markDirty();
       showOledToast(powerOn ? "Lights ON" : "Lights OFF");
     } else if (mode == 3) {
       stepOledPage(1);
@@ -1486,7 +2078,7 @@ void execTouchAct(uint8_t mode, bool isDouble) {
       applyPreset(joyPresetCursor);
       char tbuf[20]; snprintf(tbuf, sizeof(tbuf), "Preset #%u", joyPresetCursor + 1);
       joyPresetCursor = (joyPresetCursor + 1) % NUM_PRESETS;
-      dirtyRender = true; markDirty(); notifyBleState();
+      dirtyRender = true; markDirty();
       showOledToast(tbuf);
     }
     return;
@@ -1498,16 +2090,16 @@ void execTouchAct(uint8_t mode, bool isDouble) {
     return;
   }
   if (mode == 1 || mode == 2) {
-    streamingActive = false; srActive = false;
+    streamingActive = false; srActive = false; pomoMode = 0;
     powerOn = !powerOn;
-    dirtyRender = true; markDirty(); notifyBleState();
+    dirtyRender = true; markDirty();
     showOledToast(powerOn ? "Lights ON" : "Lights OFF");
     if (mode == 2) triggerMochiPet(900, false);
   } else if (mode == 3) {
-    streamingActive = false; srActive = false;
+    streamingActive = false; srActive = false; pomoMode = 0;
     powerOn = true; zonesOn = false; paintOn = false; playlistOn = false;
     activeFx = (activeFx + 1) % NUM_SCENES;
-    dirtyRender = true; markDirty(); notifyBleState();
+    dirtyRender = true; markDirty();
     showOledToast(SCENE_NAMES[activeFx]);
     triggerMochiPet(900, false);
   } else if (mode == 4) {
@@ -1518,7 +2110,7 @@ void execTouchAct(uint8_t mode, bool isDouble) {
 void handleTouch() {
   if (!touchEn) return;
   unsigned long now = millis();
-  static bool lastRaw = false, state = false, longFired = false;
+  static bool lastRaw = false, state = false, longFired = false, touchWokeSaver = false;
   static unsigned long debMs = 0, pressMs = 0, relMs = 0, dimTickMs = 0;
   static uint8_t taps = 0;
   static int8_t dimDir = 1;
@@ -1532,6 +2124,7 @@ void handleTouch() {
       oledDirty = true;
       pressMs = now;
       longFired = false;
+      touchWokeSaver = oledSaverActive || oledPetPopup;
       // Instant micro-response when petting while on Mochi/Companion page
       if (oledPage == 2 || oledSaverActive) triggerMochiPet(900, false);
     } else {
@@ -1539,15 +2132,18 @@ void handleTouch() {
         if (touchLong == 0 && oledPetUntil > now + 800UL) oledPetUntil = now + 800UL;
         if (touchLong == 1) dimDir = -dimDir;
         taps = 0;
+        touchWokeSaver = false;
       } else {
         taps++;
         relMs = now;
         if (taps == 1 && touchDouble == 0) {
-          execTouchAct(touchSingle, false);
+          execTouchAct((touchWokeSaver && touchSingle == 1) ? 0 : touchSingle, false);
           taps = 0;
+          touchWokeSaver = false;
         } else if (taps >= 2) {
           execTouchAct(touchDouble, true);
           taps = 0;
+          touchWokeSaver = false;
         }
       }
     }
@@ -1579,16 +2175,17 @@ void handleTouch() {
       int nb = constrain((int)briPct + (dimDir * 3), 2, 100);
       if (nb != briPct) {
         briPct = (uint8_t)nb;
-        dirtyRender = true; markDirty(); notifyBleState();
+        dirtyRender = true; markDirty();
         char bbuf[16]; snprintf(bbuf, sizeof(bbuf), "Bright %u%%", briPct);
         showOledToast(bbuf);
       }
     }
   }
 
-  if (taps == 1 && !state && (now - relMs >= 290)) {
-    execTouchAct(touchSingle, false);
+  if (taps == 1 && !state && (now - relMs >= 260)) {
+    execTouchAct((touchWokeSaver && touchSingle == 1) ? 0 : touchSingle, false);
     taps = 0;
+    touchWokeSaver = false;
   }
 }
 
@@ -1605,6 +2202,7 @@ void stepOledPage(int8_t dir) {
     uint8_t np = (uint8_t)((oledPage + OLED_NUM_PAGES + dir * step) % OLED_NUM_PAGES);
     if (m & (1 << np)) {
       oledPage = np;
+      lastOledCycleMs = millis();
       oledForceFullFlush = true;
       oledDirty = true;
       markDirty();
@@ -1649,12 +2247,12 @@ void applySettingAction() {
     case 1: // LED Brightness
       powerOn = true;
       briPct = (briPct < 25) ? 25 : ((briPct < 50) ? 50 : ((briPct < 75) ? 75 : ((briPct < 100) ? 100 : 25)));
-      dirtyRender = true; notifyBleState();
+      dirtyRender = true;
       break;
     case 2: // LED Power
-      streamingActive = false; srActive = false;
+      streamingActive = false; srActive = false; pomoMode = 0;
       powerOn = !powerOn;
-      dirtyRender = true; notifyBleState();
+      dirtyRender = true;
       break;
     case 3: // Reaction Mode
       oledReact = (oledReact + 1) % 4;
@@ -1696,9 +2294,9 @@ void applySettingAction() {
       inputMode = (inputMode == 0) ? 1 : 0;
       setupJoystick();
       break;
-    case 12: // Touch Mode (Off / Pet / Smart / Power / Scene)
+    case 12: // Touch Mode (Off / Pet / Smart / Power / Scene / Page)
       if (!touchEn) { touchEn = true; touchSingle = 0; setupTouch(); }
-      else if (touchSingle < 3) touchSingle++;
+      else if (touchSingle < 4) touchSingle++;
       else { touchEn = false; setupTouch(); }
       break;
   }
@@ -1706,145 +2304,286 @@ void applySettingAction() {
   markDirty();
 }
 
+void execButtonAction(uint8_t act, bool isHoldStep) {
+  static const char* const pgN[OLED_NUM_PAGES] = { "Light Card", "Watchface", "Companion", "Animation", "Spectrum", "QR Connect", "Settings" };
+  static int8_t smartDimDir = 1;
+  switch (act) {
+    case 0: break;
+    case 1: // Prev OLED Page
+      stepOledPage(-1);
+      showOledToast(pgN[oledPage]);
+      break;
+    case 2: // Next OLED Page
+      stepOledPage(1);
+      showOledToast(pgN[oledPage]);
+      break;
+    case 3: // Power ON/OFF
+      if (isHoldStep) break;
+      clearStreamForLocalUi(); srActive = false; pomoMode = 0;
+      powerOn = !powerOn;
+      dirtyRender = true; markDirty();
+      triggerStripFeedback(2, 0, powerOn ? 75 : 255, powerOn ? 230 : 90, powerOn ? 140 : 40, 320);
+      showOledToast(powerOn ? "Lights ON" : "Lights OFF");
+      break;
+    case 4: // Next LED Scene
+      if (isHoldStep) break;
+      clearStreamForLocalUi(); srActive = false; pomoMode = 0;
+      powerOn = true; zonesOn = false; paintOn = false; playlistOn = false;
+      activeFx = (activeFx + 1) % NUM_SCENES;
+      dirtyRender = true; markDirty();
+      {
+        uint8_t hr, hg, hb; hsvToRgb((uint16_t)(activeFx * 2048), 255, 255, hr, hg, hb);
+        triggerStripFeedback(2, 0, hr, hg, hb, 650);
+      }
+      showOledToast(SCENE_NAMES[activeFx]);
+      break;
+    case 5: // Cycle Sub-Style (Clock/Face/Anim on 1-3) or Preset elsewhere
+      if (isHoldStep) break;
+      if (oledPage >= 1 && oledPage <= 3) {
+        cycleOledSubStyle(1);
+      } else {
+        clearStreamForLocalUi(); srActive = false; playlistOn = false;
+        applyPreset(joyPresetCursor);
+        char tbuf[20]; snprintf(tbuf, sizeof(tbuf), "Preset #%u", joyPresetCursor + 1);
+        joyPresetCursor = (joyPresetCursor + 1) % NUM_PRESETS;
+        dirtyRender = true; markDirty();
+        triggerStripFeedback(2, 0, colR, colG, colB, 650);
+        showOledToast(tbuf);
+      }
+      break;
+    case 6: // Next Preset
+      if (isHoldStep) break;
+      clearStreamForLocalUi(); srActive = false; playlistOn = false;
+      applyPreset(joyPresetCursor);
+      {
+        char tbuf[20]; snprintf(tbuf, sizeof(tbuf), "Preset #%u", joyPresetCursor + 1);
+        joyPresetCursor = (joyPresetCursor + 1) % NUM_PRESETS;
+        dirtyRender = true; markDirty();
+        triggerStripFeedback(2, 0, colR, colG, colB, 650);
+        showOledToast(tbuf);
+      }
+      break;
+    case 7: // Pet & Purr Mochi
+      triggerMochiPet(isHoldStep ? 800 : 950, true);
+      break;
+    case 8: // Dim Down
+    case 9: { // Brighten Up
+      int delta = (act == 9) ? (isHoldStep ? 3 : 15) : (isHoldStep ? -3 : -15);
+      clearStreamForLocalUi(); srActive = false; pomoMode = 0;
+      if (act == 9 && !powerOn) powerOn = true;
+      int nb = constrain((int)briPct + delta, 2, 100);
+      briPct = (uint8_t)nb;
+      dirtyRender = true; markDirty();
+      triggerStripFeedback(1, briPct, 255, 220, 140, 800);
+      char bbuf[16]; snprintf(bbuf, sizeof(bbuf), "Bright %u%%", briPct);
+      showOledToast(bbuf);
+      break;
+    }
+    case 10: // Open Setup Page
+      if (isHoldStep) break;
+      oledPage = 6;
+      oledForceFullFlush = true;
+      oledDirty = true;
+      showOledToast(pgN[6]);
+      break;
+    case 11: // Sleep Timer 30m (toggle)
+      if (isHoldStep) break;
+      if (timerEndMs > 0) {
+        timerEndMs = 0; timerTotalMs = 0;
+        triggerStripFeedback(2, 0, 255, 110, 60, 700);
+        showOledToast("Timer Off");
+      } else {
+        timerTotalMs = 30UL * 60000UL;
+        timerEndMs = millis() + timerTotalMs;
+        powerOn = true;
+        triggerStripFeedback(2, 0, 140, 120, 255, 800);
+        showOledToast("Sleep 30m");
+      }
+      dirtyRender = true;
+      break;
+    case 12: // Prev LED Scene
+      if (isHoldStep) break;
+      clearStreamForLocalUi(); srActive = false; pomoMode = 0;
+      powerOn = true; zonesOn = false; paintOn = false; playlistOn = false;
+      activeFx = (activeFx + NUM_SCENES - 1) % NUM_SCENES;
+      dirtyRender = true; markDirty();
+      {
+        uint8_t hr, hg, hb; hsvToRgb((uint16_t)(activeFx * 2048), 255, 255, hr, hg, hb);
+        triggerStripFeedback(2, 0, hr, hg, hb, 650);
+      }
+      showOledToast(SCENE_NAMES[activeFx]);
+      break;
+    case 13: { // Smart Bright / Dim Toggle
+      if (!powerOn) powerOn = true;
+      clearStreamForLocalUi(); srActive = false; pomoMode = 0;
+      if (!isHoldStep) {
+        if (briPct >= 95) smartDimDir = -1;
+        else if (briPct <= 8) smartDimDir = 1;
+        else smartDimDir = -smartDimDir;
+      }
+      int nb = constrain((int)briPct + smartDimDir * (isHoldStep ? 3 : 15), 2, 100);
+      briPct = (uint8_t)nb;
+      if (isHoldStep && (briPct >= 100 || briPct <= 2)) smartDimDir = -smartDimDir;
+      dirtyRender = true; markDirty();
+      triggerStripFeedback(1, briPct, 255, 220, 140, 800);
+      char bbuf[16]; snprintf(bbuf, sizeof(bbuf), "Bright %u%%", briPct);
+      showOledToast(bbuf);
+      break;
+    }
+    case 14: { // Next Favorite Scene (starred mask)
+      if (isHoldStep) break;
+      clearStreamForLocalUi(); srActive = false; pomoMode = 0;
+      powerOn = true; zonesOn = false; paintOn = false; playlistOn = false;
+      uint8_t nextFx = (activeFx + 1) % NUM_SCENES;
+      if (favMask != 0) {
+        for (uint8_t step = 1; step <= NUM_SCENES; step++) {
+          uint8_t cand = (activeFx + step) % NUM_SCENES;
+          if (favMask & (1UL << cand)) { nextFx = cand; break; }
+        }
+      }
+      activeFx = nextFx;
+      dirtyRender = true; markDirty();
+      {
+        uint8_t hr, hg, hb; hsvToRgb((uint16_t)(activeFx * 2048), 255, 255, hr, hg, hb);
+        triggerStripFeedback(2, 0, hr, hg, hb, 700);
+      }
+      showOledToast(SCENE_NAMES[activeFx]);
+      break;
+    }
+    case 15: { // Toggle Split Mode (Full -> Mon+Wall -> Wall Only)
+      if (isHoldStep) break;
+      powerOn = true; zonesOn = false; paintOn = false; clearStreamForLocalUi();
+      ambAlways = (ambAlways + 1) % 3;
+      dirtyRender = true; markDirty();
+      if (ambAlways == 0) triggerStripFeedback(2, 0, 255, 255, 255, 700);
+      else if (ambAlways == 1) triggerStripFeedback(2, 0, 56, 189, 248, 700);
+      else triggerStripFeedback(2, 0, ambBgR, ambBgG, ambBgB, 700);
+      static const char* const spN[3] = { "Full Strip", "Mon + Wall", "Wall Only" };
+      showOledToast(spN[ambAlways]);
+      break;
+    }
+  }
+}
+
 void handleJoystick() {
   if (inputMode == 2) return;
   unsigned long now = millis();
 
-  // Unified Button Logic (Standalone Push Button or Joystick SW on inputBtnPin, active LOW)
-  // Hold = Next OLED Page | 2x = Option / Next Setting | 1x = Action / Edit Setting
-  static bool swLastRaw = false, swState = false, swLongFired = false;
-  static unsigned long swDebounceMs = 0, swPressMs = 0, swReleaseMs = 0, lastHoldStepMs = 0;
-  static uint8_t swTaps = 0;
+  struct BtnTracker {
+    bool lastRaw = false, state = false, longFired = false;
+    unsigned long debMs = 0, pressMs = 0, relMs = 0, holdTickMs = 0;
+    uint8_t taps = 0;
+  };
+  static BtnTracker btns[2];
+  static bool comboFired = false;
 
-  bool rawSw = (digitalRead(inputBtnPin) == LOW);
-  if (rawSw != swLastRaw) { swLastRaw = rawSw; swDebounceMs = now; }
-  if ((now - swDebounceMs) > 35 && rawSw != swState) {
-    swState = rawSw;
-    if (swState) {
-      oledLastActivityMs = now;
-      if (oledSaverActive) { oledSaverActive = false; oledForceFullFlush = true; }
-      oledDirty = true;
-      if (inputMode == 0 && !joyConnected) {
-        bool okX = probeJoystickAxis(JOY_X_PIN, joyCenterX);
-        bool okY = probeJoystickAxis(JOY_Y_PIN, joyCenterY);
-        if (okX && okY) joyConnected = true;
-      }
-      swPressMs = now;
-      swLongFired = false;
-    } else if (!swLongFired) {
-      swTaps++;
-      swReleaseMs = now;
-    } else {
-      swTaps = 0;
-    }
-  }
+  int8_t pins[2]     = { inputBtnPin, btn2Pin };
+  uint8_t actS[2]    = { btn1S, btn2S };
+  uint8_t actD[2]    = { btn1D, btn2D };
+  uint8_t actL[2]    = { btn1L, btn2L };
 
-  // Hold (>= 500ms, repeats every 650ms): Change OLED Pages
-  static const char* const pgN[OLED_NUM_PAGES] = { "Light Card", "Watchface", "Companion", "Animation", "Spectrum", "QR Connect", "Settings" };
-  if (swState) {
-    if (!swLongFired && (now - swPressMs >= 500)) {
-      swLongFired = true;
-      swTaps = 0;
-      lastHoldStepMs = now;
-      stepOledPage(1);
-      showOledToast(pgN[oledPage]);
-    } else if (swLongFired && (now - lastHoldStepMs >= 650)) {
-      lastHoldStepMs = now;
-      stepOledPage(1);
-      showOledToast(pgN[oledPage]);
-    }
-  }
-
-  // Multi-tap commit window (300ms after last release)
-  if (swTaps > 0 && !swState && (now - swReleaseMs >= 300)) {
-    uint8_t taps = swTaps;
-    swTaps = 0;
-    if (taps == 1) {
-      // Single click: Edit Setting on Settings page, or toggle Power elsewhere
-      if (oledPage == 6) {
-        applySettingAction();
-      } else {
-        streamingActive = false; srActive = false;
-        powerOn = !powerOn;
-        dirtyRender = true; markDirty(); notifyBleState();
-        showOledToast(powerOn ? "Lights ON" : "Lights OFF");
-      }
-    } else if (taps == 2) {
-      // Double click: Next item on Settings page, Watchface/Face/Anim on 1-3, Scene on 0/4/5
-      if (oledPage == 6) {
-        stepSettingItem(1);
-      } else if (oledPage >= 1 && oledPage <= 3) {
-        cycleOledSubStyle(1);
-      } else {
-        streamingActive = false; srActive = false;
-        powerOn = true; zonesOn = false; paintOn = false; playlistOn = false;
-        activeFx = (activeFx + 1) % NUM_SCENES;
-        dirtyRender = true; markDirty(); notifyBleState();
-        showOledToast(SCENE_NAMES[activeFx]);
-      }
-    } else if (taps == 3) {
-      streamingActive = false; srActive = false;
-      powerOn = true;
-      briPct = (briPct < 25) ? 25 : ((briPct < 50) ? 50 : ((briPct < 75) ? 75 : ((briPct < 100) ? 100 : 25)));
-      dirtyRender = true; markDirty(); notifyBleState();
-      char bbuf[16]; snprintf(bbuf, sizeof(bbuf), "Bright %u%%", briPct);
-      showOledToast(bbuf);
-    } else {
-      streamingActive = false; srActive = false; playlistOn = false;
-      applyPreset(joyPresetCursor);
-      char tbuf[20]; snprintf(tbuf, sizeof(tbuf), "Preset #%u", joyPresetCursor + 1);
-      joyPresetCursor = (joyPresetCursor + 1) % NUM_PRESETS;
-      dirtyRender = true; markDirty(); notifyBleState();
-      showOledToast(tbuf);
-    }
-  }
-
-  // Secondary Push Button (ESP32-WROOM D5 / BTN2_PIN >= 0, active LOW to GND)
-  // 1x = Next OLED Page (or Prev Setting on Page 6) | 2x = Next Sub-Style / Pet | Hold = Pet Mochi
-  if (BTN2_PIN >= 0) {
-    static bool b2LastRaw = false, b2State = false, b2LongFired = false;
-    static unsigned long b2DebMs = 0, b2PressMs = 0, b2RelMs = 0;
-    static uint8_t b2Taps = 0;
-
-    bool raw2 = (digitalRead(BTN2_PIN) == LOW);
-    if (raw2 != b2LastRaw) { b2LastRaw = raw2; b2DebMs = now; }
-    if ((now - b2DebMs) > 35 && raw2 != b2State) {
-      b2State = raw2;
-      if (b2State) {
+  // 1. Debounce both physical buttons (active LOW to GND)
+  for (int i = 0; i < 2; i++) {
+    if (pins[i] < 0) continue;
+    BtnTracker& b = btns[i];
+    bool raw = (digitalRead(pins[i]) == LOW);
+    if (raw != b.lastRaw) { b.lastRaw = raw; b.debMs = now; }
+    if ((now - b.debMs) > 35 && raw != b.state) {
+      b.state = raw;
+      if (b.state) {
         oledLastActivityMs = now;
         if (oledSaverActive) { oledSaverActive = false; oledForceFullFlush = true; }
         oledDirty = true;
-        b2PressMs = now;
-        b2LongFired = false;
-      } else if (b2LongFired) {
-        if (oledPetUntil > now + 800UL) oledPetUntil = now + 800UL;
-        b2Taps = 0;
+        if (i == 0 && inputMode == 0 && !joyConnected) {
+          bool okX = probeJoystickAxis(JOY_X_PIN, joyCenterX);
+          bool okY = probeJoystickAxis(JOY_Y_PIN, joyCenterY);
+          if (okX && okY) joyConnected = true;
+        }
+        b.pressMs = now;
+        b.longFired = false;
+      } else if (!b.longFired && !comboFired) {
+        b.taps++;
+        b.relMs = now;
       } else {
-        b2Taps++;
-        b2RelMs = now;
-        if (b2Taps >= 2) {
-          b2Taps = 0;
-          if (oledPage >= 1 && oledPage <= 3) cycleOledSubStyle(1);
-          else triggerMochiPet(950, true);
+        if (b.longFired && actL[i] == 7 && oledPetUntil > now + 800UL) oledPetUntil = now + 800UL;
+        b.taps = 0;
+      }
+    }
+  }
+
+  // 2. Simultaneous Combo (Left + Right together)
+  if (btn2Pin >= 0) {
+    if (btns[0].state && btns[1].state && !comboFired &&
+        (now - btns[0].pressMs < 380) && (now - btns[1].pressMs < 380)) {
+      comboFired = true;
+      btns[0].taps = btns[1].taps = 0;
+      btns[0].longFired = btns[1].longFired = true;
+      execButtonAction(btnCombo, false);
+    } else if (!btns[0].state && !btns[1].state) {
+      comboFired = false;
+    }
+  }
+
+  // 3. Process Holds & Multi-Taps per active button
+  bool dualMode = (btn2Pin >= 0);
+  for (int i = 0; i < 2; i++) {
+    if (pins[i] < 0) continue;
+    BtnTracker& b = btns[i];
+    if (b.state && !comboFired) {
+      uint8_t hAct = actL[i];
+      if (!b.longFired && (now - b.pressMs >= 450)) {
+        b.longFired = true;
+        b.taps = 0;
+        b.holdTickMs = now;
+        if (oledReady && oledPage == 6) {
+          if (dualMode) { if (i == 0) stepSettingItem(-1); else applySettingAction(); }
+          else stepSettingItem(1);
+        } else if (hAct == 7) {
+          triggerMochiPet(850, true);
+        } else {
+          execButtonAction(hAct, (hAct == 8 || hAct == 9 || hAct == 13));
+        }
+      } else if (b.longFired) {
+        if (oledReady && oledPage == 6) {
+          if ((now - b.holdTickMs >= 260)) {
+            b.holdTickMs = now;
+            if (dualMode) { if (i == 0) stepSettingItem(-1); else applySettingAction(); }
+            else stepSettingItem(1);
+          }
+        } else if (hAct == 7) {
+          triggerMochiPet(800, true);
+        } else if ((hAct == 8 || hAct == 9 || hAct == 13) && (now - b.holdTickMs >= 55)) {
+          b.holdTickMs = now;
+          execButtonAction(hAct, true);
+        } else if ((hAct == 1 || hAct == 2 || hAct == 4 || hAct == 12) && (now - b.holdTickMs >= 550)) {
+          b.holdTickMs = now;
+          execButtonAction(hAct, false);
         }
       }
     }
-    if (b2State) {
-      if (!b2LongFired && (now - b2PressMs >= 450)) {
-        b2LongFired = true;
-        b2Taps = 0;
-        triggerMochiPet(850, true);
-      } else if (b2LongFired) {
-        triggerMochiPet(800, true);
-      }
-    }
-    if (b2Taps == 1 && !b2State && (now - b2RelMs >= 290)) {
-      b2Taps = 0;
-      if (oledPage == 6) {
-        stepSettingItem(-1);
-      } else {
-        stepOledPage(1);
-        showOledToast(pgN[oledPage]);
+
+    if (b.taps > 0 && !b.state) {
+      bool instantSingle = (b.taps == 1 && actD[i] == 0 && !(oledReady && oledPage == 6));
+      bool doubleReady = (b.taps >= 2);
+      if (doubleReady) {
+        b.taps = 0;
+        if (oledReady && oledPage == 6) {
+          execButtonAction((i == 0 && dualMode) ? 1 : 2, false);
+        } else {
+          execButtonAction(actD[i], false);
+        }
+      } else if (instantSingle || (now - b.relMs >= 240)) {
+        b.taps = 0;
+        if (oledReady && oledPage == 6) {
+          if (dualMode) {
+            if (i == 0) stepSettingItem(1);
+            else applySettingAction();
+          } else {
+            applySettingAction();
+          }
+        } else {
+          execButtonAction(actS[i], false);
+        }
       }
     }
   }
@@ -1892,7 +2631,7 @@ void handleJoystick() {
       int nb = constrain((int)briPct + (dirY * 4), 2, 100);
       if (nb != briPct || dirY > 0) {
         briPct = (uint8_t)nb;
-        dirtyRender = true; markDirty(); notifyBleState();
+        dirtyRender = true; markDirty();
         char bbuf[16]; snprintf(bbuf, sizeof(bbuf), "Bright %u%%", briPct);
         showOledToast(bbuf);
       }
@@ -1958,6 +2697,7 @@ void sh1106ApplyMode() {
 
 void setupOLED() {
   Wire.begin(OLED_SDA_PIN, OLED_SCL_PIN);
+  Wire.setTimeOut(35);
   Wire.setClock(400000);
   uint8_t addr = 0;
   for (uint8_t a : { (uint8_t)0x3C, (uint8_t)0x3D }) {
@@ -2030,30 +2770,36 @@ void drawOledHeader(uint8_t page, bool showDivider) {
     oled.drawPixel(7, 6, SSD1306_WHITE);
   }
 
-  // Time with seconds (HH:MM:SS) using compact 1px colons (x = 17..58)
+  // Time with seconds (HH:MM:SS) using compact 1px colons (centered when no battery icon)
   unsigned long now = millis();
+#if ENABLE_BAT_MON
+  const int tx = 17;
+#else
+  const int tx = 43; // Dead center of 128px OLED (41px wide: x=43..83)
+#endif
   if (pomoMode > 0 && pomoEndMs > now) {
     unsigned long rem = (pomoEndMs - now) / 1000;
-    oled.setCursor(17, 2);
+    oled.setCursor(ENABLE_BAT_MON ? tx : 46, 2);
     oled.printf("%s%02lu:%02lu", pomoMode == 1 ? "F" : "B", rem / 60, rem % 60);
   } else if (timerEndMs > now) {
     unsigned long rem = (timerEndMs - now) / 1000;
-    oled.setCursor(17, 2);
+    oled.setCursor(ENABLE_BAT_MON ? tx : 46, 2);
     oled.printf("S%02lu:%02lu", rem / 60, rem % 60);
   } else {
     struct tm tmNow;
     if (getLocalTime(&tmNow, 0)) {
-      oled.setCursor(17, 2);  oled.printf("%02d", tmNow.tm_hour);
-      drawCompactTimeColon(30, 2);
-      oled.setCursor(32, 2);  oled.printf("%02d", tmNow.tm_min);
-      drawCompactTimeColon(45, 2);
-      oled.setCursor(47, 2);  oled.printf("%02d", tmNow.tm_sec);
+      oled.setCursor(tx, 2);      oled.printf("%02d", tmNow.tm_hour);
+      drawCompactTimeColon(tx + 13, 2);
+      oled.setCursor(tx + 15, 2); oled.printf("%02d", tmNow.tm_min);
+      drawCompactTimeColon(tx + 28, 2);
+      oled.setCursor(tx + 30, 2); oled.printf("%02d", tmNow.tm_sec);
     } else {
-      oled.setCursor(17, 2);
+      oled.setCursor(ENABLE_BAT_MON ? tx : 40, 2);
       oled.print("--:--:--");
     }
   }
 
+#if ENABLE_BAT_MON
   // Battery icon (x = 63..72) + Battery % (x = 75..98)
   oled.drawRect(63, 2, 9, 7, SSD1306_WHITE);
   oled.fillRect(72, 4, 1, 3, SSD1306_WHITE);
@@ -2066,6 +2812,7 @@ void drawOledHeader(uint8_t page, bool showDivider) {
     oled.setCursor(75, 2);
     oled.print("--%");
   }
+#endif
 
   drawOledDots(page);
 
@@ -2410,8 +3157,7 @@ void drawBuddyFacePage(unsigned long now) {
     static float smoothLvl[12] = {0};
     for (int b = 0; b < 12; b++) {
       int pxIdx = (b * ledCount) / 12;
-      uint32_t c = strip.getPixelColor(pxIdx);
-      float target = powerOn ? ((((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF)) / 3.0f) : 0.0f;
+      float target = powerOn ? (((int)bufR[pxIdx] + (int)bufG[pxIdx] + (int)bufB[pxIdx]) / 3.0f) : 0.0f;
       smoothLvl[b] = smoothLvl[b] * 0.65f + target * 0.35f;
       int bh = constrain(map((int)roundf(smoothLvl[b]), 0, 255, 2, 9), 2, 9);
       oled.fillRoundRect(5 + b * 10, 62 - bh, 7, bh, 2, SSD1306_WHITE);
@@ -2696,11 +3442,10 @@ void drawAmbientAnimPage(unsigned long now) {
 
 void drawSpectrumPage() {
   drawOledHeader(4, true);
-  // 24-bar live pixel visualizer mirrored symmetrically from GPIO 2
+  // 24-bar live pixel visualizer mirrored directly from render buffer
   for (int b = 0; b < 24; b++) {
     int pxIdx = (b * ledCount) / 24;
-    uint32_t c = strip.getPixelColor(pxIdx);
-    int lvl = powerOn ? ((((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF)) / 3) : 0;
+    int lvl = powerOn ? (((int)bufR[pxIdx] + (int)bufG[pxIdx] + (int)bufB[pxIdx]) / 3) : 0;
     int bh = constrain(map(lvl, 0, 255, 2, 32), 2, 32);
     oled.fillRoundRect(4 + b * 5, 48 - bh, 3, bh, 1, SSD1306_WHITE);
   }
@@ -2723,8 +3468,9 @@ void updateOLED() {
     stepOledPage(1);
   }
 
-  // Reactivity: sleep or auto-dim OLED based on oledReact
-  bool wantSleep = (oledReact == 1 && !powerOn) || (oledReact == 3 && (now - oledLastActivityMs >= 60000UL));
+  // Reactivity: sleep or auto-dim OLED based on oledReact (keep awake in Setup or active pet)
+  bool wantSleep = ((oledReact == 1 && !powerOn && oledPage != 6 && now >= oledPetUntil) ||
+                    (oledReact == 3 && (now - oledLastActivityMs >= 60000UL)));
   if (wantSleep != oledSleepOff) {
     oledSleepOff = wantSleep;
     oledCmd(oledSleepOff ? 0xAE : 0xAF);
@@ -2889,9 +3635,9 @@ void updateOLED() {
       oled.print(AP_PASS);
     }
     oled.setCursor(67, 54);
-    oled.print(bleClientConnected ? "BLE: Sync" : "BLE: Ready");
+    oled.print(WiFi.status() == WL_CONNECTED ? "WiFi: OK" : "AP Mode");
   } else {
-    // PAGE 6: ON-DEVICE SETTINGS APP (Double-click / Up-Down = Scroll, Single-click = Edit)
+    // PAGE 6: ON-DEVICE SETTINGS APP (Left 1x=Next, Right 1x=Edit, 2x=Change Page)
     drawOledHeader(6, true);
     static const char* const kLabels[13] = {
       "OLED Bri", "LED Bri", "LED Pwr", "React", "AutoCyc", "Saver",
@@ -2960,13 +3706,131 @@ void updateOLED() {
   sh1106Flush();
 }
 
+void showOtaProgress(uint8_t pct, const char* label) {
+  static uint8_t lastPct = 255;
+  if (pct == lastPct && pct < 100) return;
+  lastPct = pct;
+
+  int lit = (int)(((uint32_t)pct * ledCount) / 100U);
+  for (int i = 0; i < ledCount; i++) {
+    strip.setPixelColor(i, (i < lit) ? 0 : 0, (i < lit) ? 45 : 0, (i < lit) ? 65 : 0);
+  }
+  strip.show();
+
+  if (oledReady) {
+    oled.clearDisplay();
+    oled.setTextColor(SSD1306_WHITE);
+    oled.setFont(&FreeSansBold9pt7b);
+    oled.setCursor(10, 22);
+    oled.print("Wi-Fi OTA");
+    oled.setFont(NULL);
+    oled.setTextSize(1);
+    oled.setCursor(10, 32);
+    oled.printf("%s %u%%", label, pct);
+    oled.drawRoundRect(10, 44, 108, 10, 3, SSD1306_WHITE);
+    int w = map(constrain((int)pct, 0, 100), 0, 100, 2, 104);
+    oled.fillRoundRect(12, 46, w, 6, 2, SSD1306_WHITE);
+    oledForceFullFlush = true;
+    sh1106Flush();
+  }
+}
+
+void handleOtaUpload() {
+  HTTPUpload& up = server.upload();
+  static size_t written = 0, estTotal = 1230000;
+  if (up.status == UPLOAD_FILE_START) {
+    otaActive = true; otaErr = ""; written = 0;
+    estTotal = server.hasArg("size") ? max((size_t)100000, (size_t)server.arg("size").toInt()) : (size_t)1230000;
+    streamingActive = false; playlistOn = false;
+    Serial.printf("[OTA-HTTP] Start: %s\n", up.filename.c_str());
+    if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+      otaErr = Update.errorString();
+      otaActive = false;
+    } else {
+      showOtaProgress(0, "Upload");
+    }
+  } else if (up.status == UPLOAD_FILE_WRITE && otaActive) {
+    if (Update.write(up.buf, up.currentSize) != up.currentSize) {
+      otaErr = Update.errorString();
+    } else {
+      written += up.currentSize;
+      uint8_t pct = (uint8_t)min(99UL, (unsigned long)((written * 100ULL) / max((size_t)1, estTotal)));
+      showOtaProgress(pct, "Upload");
+    }
+  } else if (up.status == UPLOAD_FILE_END) {
+    if (otaActive && Update.end(true)) {
+      showOtaProgress(100, "Reboot");
+      Serial.printf("[OTA-HTTP] Success: %u bytes\n", (unsigned)written);
+    } else {
+      if (otaErr.length() == 0) otaErr = Update.errorString();
+      otaActive = false;
+      dirtyRender = true;
+    }
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    Update.abort();
+    otaActive = false;
+    otaErr = "Aborted";
+    dirtyRender = true;
+  }
+}
+
+void handleOtaDone() {
+  bool ok = !Update.hasError() && otaErr.length() == 0;
+  otaActive = false;
+  if (ok) {
+    flushNvsNow();
+    server.send(200, "application/json", "{\"ok\":true}");
+    delay(450);
+    strip.clear();
+    strip.show();
+    ESP.restart();
+  } else {
+    dirtyRender = true;
+    String e = otaErr.length() ? otaErr : String(Update.errorString());
+    e.replace("\"", "'");
+    server.send(500, "application/json", "{\"ok\":false,\"err\":\"" + e + "\"}");
+  }
+}
+
+void setupOTA() {
+  ArduinoOTA.setHostname(MDNS_HOST);
+  ArduinoOTA.onStart([]() {
+    otaActive = true; streamingActive = false; playlistOn = false;
+    Serial.println("[OTA] Receiving firmware...");
+    showOtaProgress(0, "OTA");
+  });
+  ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+    if (total > 0) {
+      uint8_t pct = (uint8_t)((progress * 100U) / total);
+      showOtaProgress(pct, "Flashing");
+    }
+  });
+  ArduinoOTA.onEnd([]() {
+    flushNvsNow();
+    showOtaProgress(100, "Done!");
+    delay(150);
+    strip.clear();
+    strip.show();
+    Serial.println("\n[OTA] Done, rebooting...");
+  });
+  ArduinoOTA.onError([](ota_error_t error) {
+    otaActive = false;
+    dirtyRender = true;
+    Serial.printf("[OTA] Error[%u]\n", error);
+  });
+  ArduinoOTA.begin();
+  Serial.printf("[OTA] Ready (Wi-Fi Port 3232 + http://%s/api/update)\n",
+                (WiFi.status() == WL_CONNECTED ? WiFi.localIP() : WiFi.softAPIP()).toString().c_str());
+}
+
 void loop() {
+  ArduinoOTA.handle();
   server.handleClient();
+  if (otaActive) return;
   webSocket.loop();
   handleUdpSync();
   updateEffects();
   flushNvsIfNeeded();
-  handleBleLoop();
   handleJoystick();
   handleTouch();
   updateOLED();
@@ -2977,8 +3841,10 @@ void loop() {
     lastSecTick = millis();
     checkClockAutomations();
     batTick++;
+#if ENABLE_BAT_MON
     if (batOk && (batTick % 3 == 0)) updateBattery();
     else if (!batOk && (batTick % 15 == 0) && !(inputMode == 0 && joyConnected)) setupBattery();
+#endif
     if (WiFi.status() != WL_CONNECTED && millis() - lastWifiProbeMs > 15000) {
       tryNextWifi();
     }

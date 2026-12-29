@@ -74,6 +74,7 @@ Testing/
 .pioenvs/
 .piolibdeps/
 .pio_build/
+*.piopm
 
 # Arduino CLI / IDE generated artifacts (keeps standalone firmware binaries in c3-mini/ & s3/)
 *.ino.bin

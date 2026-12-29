@@ -26,13 +26,19 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body {
     background: var(--bg); color: var(--text);
+    background-image: radial-gradient(circle at 50% -12%, var(--amb, rgba(56,189,248,0.12)), transparent 55%);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
     min-height: 100vh; padding: 16px 14px 48px; display: flex; justify-content: center;
+    transition: background-image 0.4s ease;
   }
   .shell { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
 
   /* Header */
-  .top { display: flex; align-items: center; justify-content: space-between; padding: 2px; gap: 8px; }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(17,21,32,0.85); backdrop-filter: blur(10px);
+    border: 1px solid var(--border); border-radius: 18px; padding: 12px 14px;
+  }
   .brand h1 { font-size: 1.22rem; font-weight: 700; letter-spacing: -0.02em; }
   .meta { font-size: 0.74rem; color: var(--muted); margin-top: 3px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); flex-shrink: 0; }
@@ -146,22 +152,40 @@
   }
 
   /* Presets & Scenes */
-  .presets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .presets-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
   .preset-btn {
     background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
-    padding: 10px 8px; color: var(--text); font-size: 0.8rem; font-weight: 600;
-    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: 0.15s;
+    padding: 9px 4px; color: var(--text); font-size: 0.74rem; font-weight: 600;
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; transition: 0.15s;
   }
-  .preset-bar { width: 28px; height: 6px; border-radius: 999px; }
+  .preset-btn:hover { border-color: rgba(255,255,255,0.22); }
+  .preset-bar { width: 26px; height: 5px; border-radius: 999px; }
+
+  .cat-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .cat-pill {
+    flex: 0 0 auto; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 11px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  }
+  .cat-pill.on { background: rgba(56,189,248,0.16); border-color: var(--accent); color: #bae6fd; }
+  .k-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .k-chip {
+    flex: 1; min-width: 58px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 6px 4px; border-radius: 9px; font-size: 0.72rem; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .k-chip:hover { color: var(--text); border-color: rgba(255,255,255,0.22); }
 
   .scenes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .scene {
     background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
-    padding: 10px 12px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
-    cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 9px;
+    padding: 10px 10px 10px 12px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
+    cursor: pointer; transition: 0.15s; display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
   .scene:hover { color: var(--text); }
   .scene.active { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.35); color: #ffffff; }
+  .scene-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .scene-main span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scene-star { font-size: 0.86rem; color: rgba(255,255,255,0.22); padding: 2px 4px; border-radius: 6px; line-height: 1; flex-shrink: 0; }
+  .scene-star.on { color: #fbbf24; }
   .scene-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 
   /* Pills & Switches */
@@ -245,7 +269,7 @@
         <span id="metaText">Connecting...</span>
         <span class="badge tele" id="telePill" onclick="openSettings(true)">-- mA</span>
         <span class="badge" id="timerBadge"></span>
-        <span class="badge warn" id="extBadge">Live Sync</span>
+        <span class="badge warn" id="extBadge" style="cursor:pointer;" onclick="toggleExtStream()" title="Click to Pause/Resume External UDP Sync">Live Sync</span>
       </div>
     </div>
     <div class="top-actions">
@@ -277,29 +301,44 @@
       </div>
       <input type="range" id="briSlider" min="2" max="100" value="70" oninput="onBri(this.value)">
 
-      <div class="row-head" style="margin-top:4px;">
-        <span class="label">Warmth</span>
+      <div class="row-head" style="margin-top:2px;">
+        <span class="label">Color Richness</span>
+        <span class="val" id="satVal">100%</span>
+      </div>
+      <input type="range" id="satSlider" min="0" max="100" value="100" oninput="onSat(this.value)">
+
+      <div class="row-head" style="margin-top:2px;">
+        <span class="label">White Temperature</span>
         <span class="val" id="kelvinVal">Warm</span>
       </div>
       <input type="range" class="kelvin-bar" id="kelvinSlider" min="2000" max="6500" step="100" value="2800" oninput="onKelvin(this.value)">
+      <div class="k-chips">
+        <button class="k-chip" onclick="onKelvin(2000)">Candle</button>
+        <button class="k-chip" onclick="onKelvin(2700)">Warm</button>
+        <button class="k-chip" onclick="onKelvin(3800)">Soft</button>
+        <button class="k-chip" onclick="onKelvin(5200)">Natural</button>
+        <button class="k-chip" onclick="onKelvin(6500)">Daylight</button>
+      </div>
     </div>
 
     <div class="card">
       <div class="row-head">
-        <span class="label">Color</span>
+        <span class="label">Color Studio</span>
         <span class="val" id="hexVal">#FFB454</span>
       </div>
       <div class="color-row" id="swatches">
-        <div class="swatch" style="background:#ffb454" data-hex="#ffb454" onclick="pickPrimary('#ffb454')"></div>
-        <div class="swatch" style="background:#fff1e0" data-hex="#fff1e0" onclick="pickPrimary('#fff1e0')"></div>
-        <div class="swatch" style="background:#ff5e3a" data-hex="#ff5e3a" onclick="pickPrimary('#ff5e3a')"></div>
-        <div class="swatch" style="background:#00e5ff" data-hex="#00e5ff" onclick="pickPrimary('#00e5ff')"></div>
-        <div class="swatch" style="background:#3b82f6" data-hex="#3b82f6" onclick="pickPrimary('#3b82f6')"></div>
-        <div class="swatch" style="background:#a855f7" data-hex="#a855f7" onclick="pickPrimary('#a855f7')"></div>
-        <div class="swatch" style="background:#ec4899" data-hex="#ec4899" onclick="pickPrimary('#ec4899')"></div>
-        <div class="swatch" style="background:#10b981" data-hex="#10b981" onclick="pickPrimary('#10b981')"></div>
+        <div class="swatch" style="background:#ffb454" data-hex="#ffb454" onclick="pickSolid('#ffb454')"></div>
+        <div class="swatch" style="background:#fff1e0" data-hex="#fff1e0" onclick="pickSolid('#fff1e0')"></div>
+        <div class="swatch" style="background:#ff5e3a" data-hex="#ff5e3a" onclick="pickSolid('#ff5e3a')"></div>
+        <div class="swatch" style="background:#ef4444" data-hex="#ef4444" onclick="pickSolid('#ef4444')"></div>
+        <div class="swatch" style="background:#ec4899" data-hex="#ec4899" onclick="pickSolid('#ec4899')"></div>
+        <div class="swatch" style="background:#a855f7" data-hex="#a855f7" onclick="pickSolid('#a855f7')"></div>
+        <div class="swatch" style="background:#3b82f6" data-hex="#3b82f6" onclick="pickSolid('#3b82f6')"></div>
+        <div class="swatch" style="background:#00e5ff" data-hex="#00e5ff" onclick="pickSolid('#00e5ff')"></div>
+        <div class="swatch" style="background:#10b981" data-hex="#10b981" onclick="pickSolid('#10b981')"></div>
+        <div class="swatch" style="background:#facc15" data-hex="#facc15" onclick="pickSolid('#facc15')"></div>
         <label class="picker-wrap" title="Custom Color">
-          <input type="color" id="colorInput" value="#ffb454" oninput="pickPrimary(this.value)">
+          <input type="color" id="colorInput" value="#ffb454" oninput="pickSolid(this.value)">
         </label>
       </div>
       <div class="dual-pickers">
@@ -314,11 +353,15 @@
           <input type="color" id="c2Input" value="#3b82f6" oninput="pickSecondary(this.value)">
         </label>
       </div>
+      <div class="pill-row">
+        <button class="pill" onclick="swapColors()">&#8646; Swap Colors</button>
+        <button class="pill on" id="gamBtn" onclick="toggleGam()">&#9673; Gamma Rich</button>
+      </div>
     </div>
 
     <!-- Expandable Pixel Painter & Gradient Drawer -->
     <div class="card drawer" id="painterDrawer">
-      <div class="row-head drawer-head" onclick="toggleDrawer('painterDrawer')">
+      <div class="row-head drawer-head" onclick="togglePainterDrawer()">
         <div>
           <div class="label">Pixel Painter &amp; Gradient</div>
           <div class="val" style="font-size:0.74rem;margin-top:2px;">Paint individual LEDs or build 3-stop gradients</div>
@@ -381,8 +424,16 @@
   <div class="panel" id="panel-scenes">
     <div class="card">
       <div class="row-head">
-        <span class="label">Scenes (18)</span>
+        <span class="label">Scenes (32)</span>
         <span class="val" id="fxName">Solid</span>
+      </div>
+      <div class="cat-row" id="catRow">
+        <button class="cat-pill on" onclick="setSceneCat('all',this)">All</button>
+        <button class="cat-pill" onclick="setSceneCat('fav',this)">&#9733; Favorites</button>
+        <button class="cat-pill" onclick="setSceneCat('calm',this)">Warm &amp; Calm</button>
+        <button class="cat-pill" onclick="setSceneCat('motion',this)">Motion</button>
+        <button class="cat-pill" onclick="setSceneCat('atmos',this)">Atmosphere</button>
+        <button class="cat-pill" onclick="setSceneCat('party',this)">Party</button>
       </div>
       <div class="scenes" id="sceneGrid"></div>
     </div>
@@ -612,6 +663,115 @@
           <option value="mic">Microphone (Requires localhost / HTTPS)</option>
         </select>
       </div>
+
+      <div id="screenOpts" style="display:none;flex-direction:column;gap:11px;">
+        <div id="secWarn" style="display:none;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);border-radius:12px;padding:10px 12px;font-size:0.75rem;line-height:1.45;color:#fde68a;">
+          <b>Browser Security Notice:</b> Chrome blocks Screen Share on plain LAN HTTP (<code><span id="warnHost"></span></code>).<br>
+          &bull; <b>Option 1:</b> Run <code>python3 tools/ambilight_bridge.py --ip <span id="warnIp"></span></code> and open <code>http://localhost:8765/</code> (or pass <code>--desktop</code> for auto capture).<br>
+          &bull; <b>Option 2:</b> Enable <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> for <code>http://<span id="warnIp2"></span></code>
+          <button class="pill" style="margin-top:6px;padding:4px 9px;font-size:0.72rem;" onclick="copyOriginFlag()">Copy Origin URL</button>
+        </div>
+
+        <div>
+          <div class="row-head" style="margin-bottom:5px;">
+            <span class="label" style="font-size:0.8rem;">Monitor Zones</span>
+            <span class="val" id="ambZLbl" style="font-size:0.74rem;">3-Zone (L | Top | R)</span>
+          </div>
+          <div class="pill-row">
+            <button class="pill" id="az-1" onclick="setAmbCfg({ambZ:1})">1-Zone</button>
+            <button class="pill" id="az-2" onclick="setAmbCfg({ambZ:2})">2-Zone</button>
+            <button class="pill on" id="az-3" onclick="setAmbCfg({ambZ:3})">3-Zone</button>
+            <button class="pill" id="az-4" onclick="setAmbCfg({ambZ:4})">L&rarr;R</button>
+            <button class="pill" id="az-5" onclick="setAmbCfg({ambZ:5})">U-Wrap</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="row-head" style="margin-bottom:5px;">
+            <span class="label" style="font-size:0.8rem;">Strip Map: Monitor Back vs 1-Line Ambient</span>
+            <span class="val" id="monMapLbl" style="font-size:0.73rem;">Mon 1–36 • Wall 37–59</span>
+          </div>
+          <div class="strip-dots" id="monStripMap" style="height:10px;"></div>
+          <div class="grid-2" style="margin-top:8px;">
+            <div class="field"><label>Monitor Start LED</label><input type="number" id="ambMonS" min="1" max="300" value="1" onchange="onAmbRangeChange()"></div>
+            <div class="field"><label>Monitor End LED</label><input type="number" id="ambMonE" min="1" max="300" value="36" onchange="onAmbRangeChange()"></div>
+          </div>
+          <div class="pill-row" style="margin-top:7px;">
+            <button class="pill" style="font-size:0.73rem;padding:6px 6px;" onclick="presetMonSplit('all')">All Monitor</button>
+            <button class="pill" style="font-size:0.73rem;padding:6px 6px;" onclick="presetMonSplit('front')">First 2/3 Mon</button>
+            <button class="pill" style="font-size:0.73rem;padding:6px 6px;" onclick="presetMonSplit('back')">Last 2/3 Mon</button>
+            <button class="pill" id="ambFlipBtn" style="font-size:0.73rem;padding:6px 6px;" onclick="setAmbCfg({monFlip:s.monFlip?0:1})">&#8644; Flip L/R</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Background 1-Line Light</label>
+            <select id="ambBgM" onchange="setAmbCfg({ambBgM:this.value})">
+              <option value="0">Screen Avg Mood</option>
+              <option value="1">Custom 1-Line Color</option>
+              <option value="2">Screen Edge Spill</option>
+              <option value="3">Off (Monitor Only)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Always-On Split (Idle)</label>
+            <select id="ambAlw" onchange="setAmbCfg({ambAlw:this.value})">
+              <option value="0">Normal Full Strip</option>
+              <option value="1">Monitor Scene + Wall</option>
+              <option value="2">Wall Only (Mon Off)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Split Wall Mode (Independent from Monitor)</label>
+          <select id="swFx" onchange="setAmbCfg({swFx:parseInt(this.value,10)})">
+            <option value="0">Static 1-Line Color</option>
+            <option value="1">Warm Candle</option>
+            <option value="2">Rainbow Flow</option>
+            <option value="3">Aurora Glow</option>
+            <option value="4">Breathing Wall Color</option>
+            <option value="5">Cozy Fire Embers</option>
+            <option value="6">Calm Raindrops</option>
+            <option value="7">Vaporwave Horizon</option>
+          </select>
+        </div>
+
+        <div class="row-head">
+          <label class="color-chip-btn" style="flex:0 0 132px;">
+            <span>1-Line Color</span>
+            <span class="c-dot" id="dotAmbBg" style="background:#ffa550"></span>
+            <input type="color" id="ambBgCol" value="#ffa550" oninput="onAmbBgColor(this.value)">
+          </label>
+          <div style="flex:1;">
+            <div class="row-head" style="margin-bottom:3px;"><span class="val" style="font-size:0.74rem;">1-Line Bri</span><span class="val" id="ambBgBriVal" style="font-size:0.74rem;">75%</span></div>
+            <input type="range" id="ambBgBri" min="5" max="100" value="75" oninput="setAmbCfg({ambBgBri:parseInt(this.value,10)})">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="row-head" style="margin-bottom:3px;"><span class="val" style="font-size:0.74rem;">Smoothness</span><span class="val" id="ambSmVal" style="font-size:0.74rem;">45%</span></div>
+            <input type="range" id="ambSm" min="0" max="88" value="45" oninput="setAmbCfg({ambSm:parseInt(this.value,10)})">
+          </div>
+          <div>
+            <div class="row-head" style="margin-bottom:3px;"><span class="val" style="font-size:0.74rem;">Color Boost</span><span class="val" id="ambBstVal" style="font-size:0.74rem;">135%</span></div>
+            <input type="range" id="ambBst" min="100" max="200" value="135" oninput="setAmbCfg({ambBst:parseInt(this.value,10)})">
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="label" style="font-size:0.8rem;">Cinema Black-Bar Crop</div>
+            <div class="val" style="font-size:0.72rem;">Auto-ignore movie letterbox bars + smooth fades</div>
+          </div>
+          <div class="switch on" id="ambCropSw" onclick="setAmbCfg({ambCrop:!(s.ambCrop!==false)})"></div>
+        </div>
+        <div class="pill-row">
+          <button class="pill" style="font-size:0.74rem;" onclick="fetch('/api/notify?r=56&g=225&b=130&ms=950');toast('Alert edge pulse sent')">Test Edge Notify Pulse</button>
+        </div>
+      </div>
       <div class="val" style="font-size:0.74rem;line-height:1.4;">
         SignalRGB, Hyperion, LedFX, WLED &amp; Home Assistant can connect via DDP (UDP 4048) or WLED UDP (21324).
       </div>
@@ -687,19 +847,19 @@
         <div class="stat-grid">
           <div class="stat-box"><div class="stat-k">Wi-Fi Signal</div><div class="stat-v" id="stRssi">--</div></div>
           <div class="stat-box"><div class="stat-k">Est. Power</div><div class="stat-v" id="stMa">--</div></div>
-          <div class="stat-box"><div class="stat-k">Battery (GPIO0)</div><div class="stat-v" id="stBat">--</div></div>
+          <div class="stat-box" id="stBatBox" style="display:none;"><div class="stat-k">Battery</div><div class="stat-v" id="stBat">--</div></div>
           <div class="stat-box"><div class="stat-k">Uptime</div><div class="stat-v" id="stUp">--</div></div>
           <div class="stat-box"><div class="stat-k">Free Memory</div><div class="stat-v" id="stHeap">--</div></div>
         </div>
         <div class="val" style="font-size:0.73rem;line-height:1.5;">
-          <b>Shortcuts:</b> Space = Power &bull; &uarr;/&darr; = Brightness &bull; &larr;/&rarr; = Scenes &bull; 1–6 = Presets
+          <b>Shortcuts:</b> Space = Power &bull; &uarr;/&darr; = Brightness &bull; &larr;/&rarr; = Scenes &bull; 1–8 = Presets
         </div>
       </div>
     </div>
 
     <div class="grid-2">
       <div class="field"><label>LED Count</label><input type="number" id="cfgCount" min="1" max="300" value="59"></div>
-      <div class="field"><label>Data Pin (GPIO)</label><input type="number" id="cfgPin" min="0" max="39" value="2"></div>
+      <div class="field"><label>Data Pin (GPIO)</label><input type="number" id="cfgPin" min="0" max="39" value="18"></div>
       <div class="field">
         <label>Color Order</label>
         <select id="cfgOrder">
@@ -711,7 +871,8 @@
       <div class="field">
         <label>Power Limit</label>
         <select id="cfgMaxMa">
-          <option value="800">800 mA (USB Safe)</option>
+          <option value="750">750 mA (USB Safe)</option>
+          <option value="800">800 mA (Low)</option>
           <option value="1200">1200 mA (Balanced)</option>
           <option value="2000">2000 mA (High)</option>
           <option value="0">Unlimited</option>
@@ -723,14 +884,39 @@
       <div class="field">
         <label>Physical Control</label>
         <select id="cfgInMode" onchange="updateInHelp()">
-          <option value="0">HW-504 Joystick (X0 Y1)</option>
-          <option value="1">Single Push Button</option>
+          <option value="0">HW-504 Joystick / Buttons</option>
+          <option value="1">Push Buttons Only</option>
           <option value="2">Disabled</option>
         </select>
       </div>
-      <div class="field"><label>Button / SW Pin (GPIO)</label><input type="number" id="cfgBtnPin" min="0" max="39" value="5"></div>
+      <div class="field"><label>Left Button / SW (GPIO)</label><input type="number" id="cfgBtnPin" min="0" max="39" value="4"></div>
     </div>
     <div class="val" id="inHelp" style="font-size:0.72rem;line-height:1.4;"></div>
+    <div class="drawer" id="btnMapDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('btnMapDrawer')" style="background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.8rem;">Dual Button Actions (Left / Right)</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="grid-2">
+          <div class="field"><label>Right Button Pin (-1=Off)</label><input type="number" id="cfgBtn2Pin" min="-1" max="39" value="23"></div>
+          <div class="field"><label>Both (L+R) Combo</label><select id="cfgBCmb"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Tap (1x)</label><select id="cfgB1S"></select></div>
+          <div class="field"><label>Right Tap (1x)</label><select id="cfgB2S"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Double (2x)</label><select id="cfgB1D"></select></div>
+          <div class="field"><label>Right Double (2x)</label><select id="cfgB2D"></select></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label>Left Hold (0.45s+)</label><select id="cfgB1L"></select></div>
+          <div class="field"><label>Right Hold (0.45s+)</label><select id="cfgB2L"></select></div>
+        </div>
+        <div class="val" style="font-size:0.71rem;line-height:1.35;">Setup Page: Left 1x = Next Item &bull; Left Hold = Prev Item &bull; Right 1x = Edit &bull; L/R 2x = Change Page</div>
+      </div>
+    </div>
     <div class="sep"></div>
     <div class="toggle-row">
       <div>
@@ -740,7 +926,7 @@
       <div class="switch on" id="cfgTEn" onclick="this.classList.toggle('on')"></div>
     </div>
     <div class="grid-2">
-      <div class="field"><label>Touch Pin (GPIO)</label><input type="number" id="cfgTPin" min="0" max="39" value="6"></div>
+      <div class="field"><label>Touch Pin (GPIO)</label><input type="number" id="cfgTPin" min="0" max="39" value="27"></div>
       <div class="field">
         <label>Tap (1x)</label>
         <select id="cfgT1">
@@ -774,33 +960,32 @@
       </div>
     </div>
     <div class="sep"></div>
-    <div class="toggle-row">
-      <div>
-        <div class="label" style="font-size:0.84rem;">BLE Proximity Auto-Wake</div>
-        <div class="val" style="font-size:0.73rem;">Auto-ON near desk, Auto-OFF when away</div>
-      </div>
-      <div class="switch" id="cfgProxEn" onclick="this.classList.toggle('on')"></div>
-    </div>
     <div class="grid-2">
-      <div class="field"><label>Target BT Name / MAC (blank = any)</label><input type="text" id="cfgProxTarget" placeholder="iPhone / Watch"></div>
-      <div class="field"><label>Signal Threshold (dBm)</label><input type="number" id="cfgProxRssi" min="-95" max="-30" value="-70"></div>
-    </div>
-    <div class="grid-2">
-      <div class="field"><label>Away Timeout (Mins)</label><input type="number" id="cfgProxAway" min="1" max="60" value="5"></div>
       <div class="field"><label>Timezone (UTC Offset Hr)</label><input type="number" id="cfgTz" step="0.5" min="-12" max="14" value="5.5"></div>
+      <div class="field"><label>Custom Wi-Fi SSID (Optional)</label><input type="text" id="cfgSsid" placeholder="Airtel_a204"></div>
     </div>
-    <div class="grid-2">
-      <div class="field"><label>Custom Wi-Fi SSID (Optional)</label><input type="text" id="cfgSsid" placeholder="v20p"></div>
-      <div class="field"><label>Wi-Fi Password</label><input type="password" id="cfgPass" placeholder="••••••••"></div>
-    </div>
+    <div class="field"><label>Wi-Fi Password</label><input type="password" id="cfgPass" placeholder="••••••••"></div>
     <div class="btn-row">
       <button class="btn" onclick="runTest()">Test LEDs</button>
       <button class="btn danger" style="flex:0 0 88px;" onclick="rebootDevice()">Reboot</button>
       <button class="btn primary" onclick="saveSettings()">Save</button>
     </div>
+    <div class="sep"></div>
+    <div class="drawer" id="otaDrawer">
+      <div class="row-head drawer-head" onclick="toggleDrawer('otaDrawer')" style="background:var(--bg);padding:9px 12px;border-radius:12px;border:1px solid var(--border);">
+        <span class="label" style="font-size:0.8rem;">Wireless Firmware Update (Wi-Fi OTA)</span>
+        <span class="chev">&#9662;</span>
+      </div>
+      <div class="drawer-body">
+        <div class="field"><label>Select compiled .bin file (no USB needed)</label><input type="file" id="otaFile" accept=".bin"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="otaBtn" onclick="uploadOta()">Flash Over Wi-Fi</button>
+        </div>
+        <div class="val" id="otaStat" style="font-size:0.73rem;">Also supports ArduinoOTA on port 3232 &bull; Partition: min_spiffs</div>
+      </div>
+    </div>
     <div class="val" style="font-size:0.72rem;line-height:1.4;">
-      <b>Home Assistant:</b> Auto-discovers as WLED on local Wi-Fi.<br>
-      <b>Bluetooth Control:</b> Advertising as <b>Chaos Light</b> (use <code>ble_remote.html</code> offline).
+      <b>Home Assistant / SignalRGB:</b> Auto-discovers as WLED on local Wi-Fi (DDP 4048 / UDP 21324).
     </div>
   </div>
 </div>
@@ -809,33 +994,47 @@
 
 <script>
 const SCENES = [
-  { id: 0,  name: 'Solid',        dot: '#ffb454' },
-  { id: 1,  name: 'Rainbow',      dot: 'linear-gradient(135deg,#f59e0b,#3b82f6,#ec4899)' },
-  { id: 2,  name: 'Aurora',       dot: '#2dd4bf' },
-  { id: 3,  name: 'Candle',       dot: '#f97316' },
-  { id: 4,  name: 'Breathing',    dot: '#818cf8' },
-  { id: 5,  name: 'Comet',        dot: '#38bdf8' },
-  { id: 6,  name: 'Scanner',      dot: '#ef4444' },
-  { id: 7,  name: 'Twinkle',      dot: '#e0e7ff' },
-  { id: 8,  name: 'Ocean',        dot: '#0ea5e9' },
-  { id: 9,  name: 'Color Fade',   dot: '#f43f5e' },
-  { id: 10, name: 'Sunset Glow',  dot: 'linear-gradient(135deg,#f97316,#ec4899)' },
-  { id: 11, name: 'Dual Chase',   dot: 'linear-gradient(135deg,#38bdf8,#a855f7)' },
-  { id: 12, name: 'Lightning',    dot: '#e2e8f0' },
-  { id: 13, name: 'Meteor',       dot: '#60a5fa' },
-  { id: 14, name: 'Bouncing',     dot: '#fb7185' },
-  { id: 15, name: 'Confetti',     dot: 'linear-gradient(135deg,#facc15,#ec4899,#22d3ee)' },
-  { id: 16, name: 'Plasma',       dot: 'linear-gradient(135deg,#06b6d4,#8b5cf6)' },
-  { id: 17, name: 'Party Strobe', dot: '#ffffff' }
+  { id: 0,  name: 'Solid',        cat: 'calm',   dot: '#ffb454' },
+  { id: 1,  name: 'Rainbow',      cat: 'party',  dot: 'linear-gradient(135deg,#f59e0b,#3b82f6,#ec4899)' },
+  { id: 2,  name: 'Aurora',       cat: 'atmos',  dot: '#2dd4bf' },
+  { id: 3,  name: 'Candle',       cat: 'calm',   dot: '#f97316' },
+  { id: 4,  name: 'Breathing',    cat: 'calm',   dot: '#818cf8' },
+  { id: 5,  name: 'Comet',        cat: 'motion', dot: '#38bdf8' },
+  { id: 6,  name: 'Scanner',      cat: 'motion', dot: '#ef4444' },
+  { id: 7,  name: 'Twinkle',      cat: 'atmos',  dot: '#e0e7ff' },
+  { id: 8,  name: 'Ocean',        cat: 'atmos',  dot: '#0ea5e9' },
+  { id: 9,  name: 'Color Fade',   cat: 'calm',   dot: '#f43f5e' },
+  { id: 10, name: 'Sunset Glow',  cat: 'calm',   dot: 'linear-gradient(135deg,#f97316,#ec4899)' },
+  { id: 11, name: 'Dual Chase',   cat: 'motion', dot: 'linear-gradient(135deg,#38bdf8,#a855f7)' },
+  { id: 12, name: 'Lightning',    cat: 'atmos',  dot: '#e2e8f0' },
+  { id: 13, name: 'Meteor',       cat: 'motion', dot: '#60a5fa' },
+  { id: 14, name: 'Bouncing',     cat: 'motion', dot: '#fb7185' },
+  { id: 15, name: 'Confetti',     cat: 'party',  dot: 'linear-gradient(135deg,#facc15,#ec4899,#22d3ee)' },
+  { id: 16, name: 'Plasma',       cat: 'party',  dot: 'linear-gradient(135deg,#06b6d4,#8b5cf6)' },
+  { id: 17, name: 'Party Strobe', cat: 'party',  dot: '#ffffff' },
+  { id: 18, name: 'Cozy Fire',    cat: 'calm',   dot: '#ea580c' },
+  { id: 19, name: 'Cyberpunk',    cat: 'party',  dot: 'linear-gradient(135deg,#ec4899,#06b6d4)' },
+  { id: 20, name: 'Matrix',       cat: 'motion', dot: '#22c55e' },
+  { id: 21, name: 'Lava Lamp',    cat: 'atmos',  dot: 'linear-gradient(135deg,#dc2626,#f59e0b)' },
+  { id: 22, name: 'Glitter',      cat: 'party',  dot: 'linear-gradient(135deg,#fde047,#38bdf8,#f472b6)' },
+  { id: 23, name: 'Dual Breathe', cat: 'calm',   dot: 'linear-gradient(135deg,#ffb454,#38bdf8)' },
+  { id: 24, name: 'Theater Chase', cat: 'motion', dot: '#f59e0b' },
+  { id: 25, name: 'Fireflies',     cat: 'atmos',  dot: '#facc15' },
+  { id: 26, name: 'Raindrops',     cat: 'atmos',  dot: '#38bdf8' },
+  { id: 27, name: 'Ping-Pong',     cat: 'motion', dot: 'linear-gradient(135deg,#fb7185,#38bdf8)' },
+  { id: 28, name: 'Vaporwave',     cat: 'party',  dot: 'linear-gradient(135deg,#ec4899,#22d3ee)' },
+  { id: 29, name: 'Binary Pulse',  cat: 'motion', dot: '#4ade80' },
+  { id: 30, name: 'Plasma Ripple', cat: 'party',  dot: 'linear-gradient(135deg,#a855f7,#06b6d4)' },
+  { id: 31, name: 'Police Siren',  cat: 'party',  dot: 'linear-gradient(135deg,#ef4444,#3b82f6)' }
 ];
-const PRESET_NAMES = ['Warm Cozy', 'Focus', 'Aurora', 'Sunset', 'Night', 'Party'];
+const PRESET_NAMES = ['Warm Cozy', 'Focus', 'Aurora', 'Sunset', 'Night', 'Party', 'Cyber', 'Fireplace'];
 
 let s = {
-  on: true, bri: 70, spd: 50, inten: 50, fx: 0,
+  on: true, bri: 70, spd: 50, inten: 50, sat: 100, fx: 0,
   r: 255, g: 180, b: 84, r2: 59, g2: 130, b2: 246,
-  rev: false, mir: false, zonesOn: false, paintOn: false, playlist: false,
+  rev: false, mir: false, gam: true, zonesOn: false, paintOn: false, playlist: false,
   z: [{ en:true, r:255, g:180, b:84 }, { en:true, r:56, g:189, b:248 }, { en:true, r:168, g:85, b:247 }],
-  count: 59, pin: 2, order: 'RGB', maxMa: 1200, proxEn: false, proxTarget: '', proxRssi: -70, proxAway: 5, tz: 5.5,
+  count: 59, pin: 18, order: 'GRB', maxMa: 750, tz: 5.5,
   timerRem: 0, pomoMode: 0, pomoRem: 0, extSync: false, timeStr: '',
   rssi: -50, estMa: 0, uptime: 0, freeHeap: 0,
   srEn: false, srH: 7, srM: 0, srDur: 15,
@@ -843,13 +1042,16 @@ let s = {
   oPage: 0, oWf: 0, oBf: 0, oAs: 0, oMask: 127, oCon: 207,
   oFlip: false, oInv: false, oHdr: true, oToast: true, oReact: 0, oCycle: 0,
   oSaver: 0, oSvrKind: 0,
-  inMode: 0, btnPin: 5, oledOk: false, joyOk: false,
-  tEn: true, tPin: 6, t1: 1, t2: 1, tl: 0,
+  monS: 1, monE: 36, monFlip: false, ambZ: 3, ambBgM: 0, ambBgR: 255, ambBgG: 165, ambBgB: 80, ambBgBri: 75, ambSm: 45, ambBst: 135, ambAlw: 0, swFx: 0, ambCrop: true, favMask: 302777639,
+  inMode: 1, btnPin: 4, btn2Pin: 23, b1s: 3, b1d: 12, b1l: 8, b2s: 14, b2d: 6, b2l: 9, bcmb: 11, oledOk: false, joyOk: false,
+  tEn: false, tPin: 27, t1: 1, t2: 1, tl: 0,
   presets: []
 };
 
-let ws = null, pendingTimer = null, lastInteraction = 0, savePresetMode = false;
-let syncActive = false, syncType = 'music', musicMode = 'spectrum', syncTimer = null;
+let ws = null, pendingTimer = null, pendingZoneTimers = [null, null, null], lastInteraction = 0, savePresetMode = false, sceneCat = 'all', paintLoaded = false;
+let syncActive = false, syncType = 'music', musicMode = 'spectrum', syncTimer = null, ambCfgTimer = null, pendingAmbParams = {}, prevAmbRgb = null;
+let lastScenesSig = '', lastPresetsSig = '';
+const COLOR_SCENES = new Set([0, 4, 5, 6, 7, 10, 11, 13, 14, 23, 24, 27]);
 let audioCtx = null, analyser = null, micStream = null, screenStream = null, screenVid = null;
 let screenCanvas = document.createElement('canvas'), screenCtx = screenCanvas.getContext('2d', { willReadFrequently: true });
 screenCanvas.width = 64; screenCanvas.height = 36;
@@ -885,6 +1087,31 @@ function kelvinToRgb(k) {
 }
 
 function toggleDrawer(id) { document.getElementById(id).classList.toggle('open'); }
+async function togglePainterDrawer() {
+  const el = document.getElementById('painterDrawer');
+  const opening = !el.classList.contains('open');
+  el.classList.toggle('open');
+  if (opening && !paintLoaded) {
+    try {
+      const txt = await (await fetch('/api/paint')).text();
+      const parts = txt.trim().split(',');
+      const cells = document.getElementById('paintGrid').children;
+      for (let i = 0; i < Math.min(s.count, parts.length); i++) {
+        if (parts[i].length >= 6) {
+          const c = hexToRgb(parts[i]);
+          paintBuf[i*3] = c.r; paintBuf[i*3+1] = c.g; paintBuf[i*3+2] = c.b;
+          if (cells[i]) cells[i].style.background = (c.r || c.g || c.b) ? `#${parts[i].slice(0,6)}` : '#1a2133';
+        }
+      }
+      paintLoaded = true;
+    } catch {}
+  }
+}
+function setSceneCat(cat, btn) {
+  sceneCat = cat;
+  document.querySelectorAll('#catRow .cat-pill').forEach(b => b.classList.toggle('on', b === btn));
+  buildScenes();
+}
 function openTab(name) {
   ['light','scenes','zones','oled','sync'].forEach(t => {
     document.getElementById('tab-' + t).classList.toggle('active', t === name);
@@ -1000,16 +1227,24 @@ function renderVirtualStrip() {
       const zi = i < n/3 ? 0 : (i < 2*n/3 ? 1 : 2);
       const zn = s.z[zi];
       r = zn.en ? zn.r : 20; g = zn.en ? zn.g : 24; b = zn.en ? zn.b : 34;
-    } else if (s.fx === 1 || s.fx === 16) {
+    } else if (s.fx === 1 || s.fx === 16 || s.fx === 22 || s.fx === 30) {
       dots[i].style.background = `hsl(${((i * 360 / n) + animTick * 40) % 360},95%,55%)`; continue;
-    } else if (s.fx === 2) {
-      dots[i].style.background = `hsl(${155 + Math.sin(i * 0.25 + animTick) * 65},90%,50%)`; continue;
-    } else if (s.fx === 3) {
-      dots[i].style.background = `hsl(${16 + (i%5)*5},95%,${38 + Math.sin(i * 0.7 + animTick * 3) * 18}%)`; continue;
-    } else if (s.fx === 10) {
+    } else if (s.fx === 2 || s.fx === 8 || s.fx === 26) {
+      dots[i].style.background = `hsl(${(s.fx === 2 ? 155 : 195) + Math.sin(i * 0.25 + animTick) * 40},90%,50%)`; continue;
+    } else if (s.fx === 3 || s.fx === 18 || s.fx === 21 || s.fx === 25) {
+      dots[i].style.background = `hsl(${s.fx === 25 ? 45 : 16 + (i%5)*5},95%,${38 + Math.sin(i * 0.7 + animTick * 3) * 18}%)`; continue;
+    } else if (s.fx === 19 || s.fx === 28) {
+      const t = (Math.sin(i * 0.3 + animTick * 1.4) + 1) * 0.5;
+      dots[i].style.background = `rgb(${Math.round(255*(1-t))},${Math.round(235*t)},${Math.round(185 + 70*t)})`; continue;
+    } else if (s.fx === 20 || s.fx === 29) {
+      dots[i].style.background = `rgb(15,${Math.round(90 + 165 * ((Math.sin(i*0.6 - animTick*2)+1)*0.5))},${s.fx===29?140:35})`; continue;
+    } else if (s.fx === 31) {
+      const phase = Math.floor(animTick * 2) % 2;
+      dots[i].style.background = i < n/2 ? (phase===0?'#ef4444':'#220808') : (phase===1?'#3b82f6':'#081022'); continue;
+    } else if (s.fx === 10 || s.fx === 23) {
       const t = i / (n - 1);
       r = Math.round(s.r*(1-t) + s.r2*t); g = Math.round(s.g*(1-t) + s.g2*t); b = Math.round(s.b*(1-t) + s.b2*t);
-    } else if ([5,6,11,13,14].includes(s.fx)) {
+    } else if ([5,6,11,13,14,24,27].includes(s.fx)) {
       const t = (Math.sin(i * 0.35 + animTick) + 1) * 0.5;
       r = Math.round(s.r*(1-t) + s.r2*t); g = Math.round(s.g*(1-t) + s.g2*t); b = Math.round(s.b*(1-t) + s.b2*t);
     }
@@ -1017,17 +1252,33 @@ function renderVirtualStrip() {
   }
 }
 
+function isSceneFav(id) { return (((s.favMask >>> 0) & (1 << id)) !== 0); }
+function toggleFav(id, ev) {
+  ev.stopPropagation();
+  lastInteraction = Date.now();
+  s.favMask = ((s.favMask >>> 0) ^ (1 << id)) >>> 0;
+  buildScenes();
+  fetch('/api/set?fav=' + (s.favMask >>> 0));
+}
+
 function buildScenes() {
-  document.getElementById('sceneGrid').innerHTML = SCENES.map(sc => `
-    <button class="scene ${!s.paintOn && s.fx === sc.id ? 'active' : ''}" onclick="setFx(${sc.id})">
-      <span class="scene-dot" style="background:${sc.dot}"></span>
-      <span>${sc.name}</span>
+  const sig = `${sceneCat}|${s.paintOn?1:0}|${s.zonesOn?1:0}|${s.fx}|${s.favMask>>>0}`;
+  if (sig === lastScenesSig) return;
+  lastScenesSig = sig;
+  const list = sceneCat === 'fav' ? SCENES.filter(sc => isSceneFav(sc.id)) : (sceneCat === 'all' ? SCENES : SCENES.filter(sc => sc.cat === sceneCat));
+  document.getElementById('sceneGrid').innerHTML = list.length ? list.map(sc => `
+    <button class="scene ${!s.paintOn && !s.zonesOn && s.fx === sc.id ? 'active' : ''}" onclick="setFx(${sc.id})">
+      <span class="scene-main"><span class="scene-dot" style="background:${sc.dot}"></span><span>${sc.name}</span></span>
+      <span class="scene-star ${isSceneFav(sc.id) ? 'on' : ''}" title="Toggle Favorite" onclick="toggleFav(${sc.id}, event)">${isSceneFav(sc.id) ? '&#9733;' : '&#9734;'}</span>
     </button>
-  `).join('');
+  `).join('') : '<div class="val" style="grid-column:1/-1;text-align:center;padding:12px;">Tap &#9734; on any scene to star favorites for D4/D23</div>';
 }
 
 function buildPresets() {
-  document.getElementById('presetGrid').innerHTML = Array.from({length: 6}, (_, idx) => {
+  const sig = `${savePresetMode?1:0}|${JSON.stringify(s.presets)}`;
+  if (sig === lastPresetsSig) return;
+  lastPresetsSig = sig;
+  document.getElementById('presetGrid').innerHTML = Array.from({length: 8}, (_, idx) => {
     const p = s.presets[idx] || { fx: 0, r: 255, g: 180, b: 84 };
     const col = p.fx === 1 ? 'linear-gradient(90deg,#f59e0b,#3b82f6,#ec4899)' : rgbToHex(p.r, p.g, p.b);
     return `
@@ -1042,15 +1293,19 @@ function buildPresets() {
 function render() {
   const h1 = rgbToHex(s.r, s.g, s.b);
   const h2 = rgbToHex(s.r2, s.g2, s.b2);
+  document.body.style.setProperty('--amb', s.on ? `rgba(${s.r},${s.g},${s.b},0.16)` : 'rgba(56,189,248,0.06)');
   const pb = document.getElementById('pwrBtn');
   pb.classList.toggle('on', s.on); pb.textContent = s.on ? 'ON' : 'OFF';
 
   document.getElementById('briSlider').value = s.bri;
   document.getElementById('briVal').textContent = s.bri + '%';
+  document.getElementById('satSlider').value = s.sat !== undefined ? s.sat : 100;
+  document.getElementById('satVal').textContent = (s.sat !== undefined ? s.sat : 100) + '%';
   document.getElementById('spdSlider').value = s.spd;
   document.getElementById('spdVal').textContent = s.spd + '%';
   document.getElementById('intSlider').value = s.inten;
   document.getElementById('intVal').textContent = s.inten + '%';
+  document.getElementById('gamBtn').classList.toggle('on', s.gam !== false);
   document.getElementById('hexVal').textContent = h1;
   document.getElementById('colorInput').value = h1.toLowerCase();
   document.getElementById('c1Input').value = h1.toLowerCase();
@@ -1087,24 +1342,28 @@ function render() {
   document.getElementById('stMa').textContent = `${s.estMa} mA (${(s.estMa*0.005).toFixed(2)}W)`;
   document.getElementById('stUp').textContent = fmtUp(s.uptime);
   document.getElementById('stHeap').textContent = `${Math.round(s.freeHeap/1024)} KB`;
-  document.getElementById('stBat').textContent = s.batOk ? `${s.batPct}% (${(s.batMv/1000).toFixed(2)}V)` : 'No Divider';
+  document.getElementById('stBatBox').style.display = s.batOk ? 'block' : 'none';
+  if (s.batOk) document.getElementById('stBat').textContent = `${s.batPct}% (${(s.batMv/1000).toFixed(2)}V)`;
 
+  document.getElementById('tab-oled').style.display = s.oledOk ? '' : 'none';
+  if (!s.oledOk && document.getElementById('panel-oled').classList.contains('active')) openTab('light');
   document.getElementById('oledStatBadge').textContent = s.oledOk ? 'SH1106 Active' : 'Not Detected';
   [0,1,2,3,4,5,6].forEach(i => {
     document.getElementById('op-' + i).classList.toggle('on', s.oPage === i);
     document.getElementById('om-' + i).classList.toggle('on', !!(s.oMask & (1 << i)));
   });
-  document.getElementById('oledWf').value = s.oWf;
-  document.getElementById('oledBf').value = s.oBf;
-  document.getElementById('oledAs').value = s.oAs;
-  document.getElementById('oledConSlider').value = s.oCon;
-  document.getElementById('oledConVal').textContent = Math.round((s.oCon / 255) * 100) + '%';
-  document.getElementById('oledReact').value = s.oReact;
-  document.getElementById('oledCycle').value = s.oCycle;
-  if (document.activeElement.tagName !== 'INPUT') {
-    document.getElementById('oledSaver').value = s.oSaver || 0;
+  const ae = document.activeElement;
+  if (ae !== document.getElementById('oledWf')) document.getElementById('oledWf').value = s.oWf;
+  if (ae !== document.getElementById('oledBf')) document.getElementById('oledBf').value = s.oBf;
+  if (ae !== document.getElementById('oledAs')) document.getElementById('oledAs').value = s.oAs;
+  if (ae !== document.getElementById('oledConSlider')) {
+    document.getElementById('oledConSlider').value = s.oCon;
+    document.getElementById('oledConVal').textContent = Math.round((s.oCon / 255) * 100) + '%';
   }
-  document.getElementById('oledSvrKind').value = s.oSvrKind || 0;
+  if (ae !== document.getElementById('oledReact')) document.getElementById('oledReact').value = s.oReact;
+  if (ae !== document.getElementById('oledCycle')) document.getElementById('oledCycle').value = s.oCycle;
+  if (ae !== document.getElementById('oledSaver')) document.getElementById('oledSaver').value = s.oSaver || 0;
+  if (ae !== document.getElementById('oledSvrKind')) document.getElementById('oledSvrKind').value = s.oSvrKind || 0;
   document.getElementById('oledHdrSw').classList.toggle('on', !!s.oHdr);
   document.getElementById('oledToastSw').classList.toggle('on', !!s.oToast);
   document.getElementById('oledFlipBtn').classList.toggle('on', !!s.oFlip);
@@ -1130,16 +1389,40 @@ function render() {
       tb.classList.remove('show'); ts.textContent = 'Off';
     }
   }
-  document.getElementById('extBadge').classList.toggle('show', s.extSync);
+  const eb = document.getElementById('extBadge');
+  eb.classList.toggle('show', !!(s.extSync || s.extRx || s.wsStream));
+  eb.textContent = s.extMute ? 'UDP Paused (Resume)' : (s.extRx ? 'UDP Sync (Pause)' : (s.wsStream ? 'Web Sync (Stop)' : 'Live Sync'));
 
-  if (document.activeElement.tagName !== 'INPUT') {
+  const busy = ae && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT');
+  if (!busy) {
     document.getElementById('srSwitch').classList.toggle('on', s.srEn);
     document.getElementById('srTime').value = `${pad2(s.srH)}:${pad2(s.srM)}`;
     document.getElementById('srMins').value = s.srDur;
     document.getElementById('schSwitch').classList.toggle('on', s.schEn);
     document.getElementById('schOnTime').value = `${pad2(s.schOnH)}:${pad2(s.schOnM)}`;
     document.getElementById('schOffTime').value = `${pad2(s.schOffH)}:${pad2(s.schOffM)}`;
+    document.getElementById('ambMonS').value = s.monS || 1;
+    document.getElementById('ambMonE').value = s.monE || s.count;
   }
+
+  [1,2,3,4,5].forEach(z => document.getElementById('az-' + z).classList.toggle('on', (s.ambZ || 3) === z));
+  const azNames = ['', '1-Zone Cinema', '2-Zone (L | R)', '3-Zone (L | Top | R)', 'Per-LED L→R', 'U-Wrap (L↑Top→R↓)'];
+  document.getElementById('ambZLbl').textContent = azNames[s.ambZ || 3];
+  document.getElementById('ambFlipBtn').classList.toggle('on', !!s.monFlip);
+  if (ae !== document.getElementById('ambBgM')) document.getElementById('ambBgM').value = s.ambBgM || 0;
+  if (ae !== document.getElementById('ambAlw')) document.getElementById('ambAlw').value = s.ambAlw || 0;
+  if (ae !== document.getElementById('swFx')) document.getElementById('swFx').value = s.swFx || 0;
+  document.getElementById('ambCropSw').classList.toggle('on', s.ambCrop !== false);
+  const bgHex = rgbToHex(s.ambBgR ?? 255, s.ambBgG ?? 165, s.ambBgB ?? 80);
+  document.getElementById('ambBgCol').value = bgHex.toLowerCase();
+  document.getElementById('dotAmbBg').style.background = bgHex;
+  document.getElementById('ambBgBri').value = s.ambBgBri || 75;
+  document.getElementById('ambBgBriVal').textContent = (s.ambBgBri || 75) + '%';
+  document.getElementById('ambSm').value = s.ambSm !== undefined ? s.ambSm : 45;
+  document.getElementById('ambSmVal').textContent = (s.ambSm !== undefined ? s.ambSm : 45) + '%';
+  document.getElementById('ambBst').value = s.ambBst || 135;
+  document.getElementById('ambBstVal').textContent = (s.ambBst || 135) + '%';
+  renderMonStripMap();
 
   buildPaintGrid();
   buildScenes();
@@ -1150,9 +1433,9 @@ function render() {
 function pushState(immediate = false) {
   lastInteraction = Date.now();
   const send = async () => {
-    const q = `/api/set?on=${s.on?1:0}&bri=${s.bri}&spd=${s.spd}&int=${s.inten}&fx=${s.fx}` +
+    const q = `/api/set?on=${s.on?1:0}&bri=${s.bri}&spd=${s.spd}&int=${s.inten}&sat=${s.sat}&fx=${s.fx}` +
               `&r=${s.r}&g=${s.g}&b=${s.b}&r2=${s.r2}&g2=${s.g2}&b2=${s.b2}` +
-              `&rev=${s.rev?1:0}&mir=${s.mir?1:0}&zn=${s.zonesOn?1:0}&pl=${s.playlist?1:0}&pt=${s.paintOn?1:0}`;
+              `&rev=${s.rev?1:0}&mir=${s.mir?1:0}&gam=${s.gam?1:0}&zn=${s.zonesOn?1:0}&pl=${s.playlist?1:0}&pt=${s.paintOn?1:0}`;
     try {
       await fetch(q);
       document.getElementById('connDot').classList.remove('off');
@@ -1166,8 +1449,11 @@ function pushState(immediate = false) {
 
 function togglePower() { s.on = !s.on; render(); pushState(true); }
 function onBri(v) { s.bri = parseInt(v,10); render(); pushState(false); }
+function onSat(v) { s.sat = parseInt(v,10); render(); pushState(false); }
 function onSpd(v) { s.spd = parseInt(v,10); render(); pushState(false); }
 function onInt(v) { s.inten = parseInt(v,10); render(); pushState(false); }
+function swapColors() { [s.r, s.r2] = [s.r2, s.r]; [s.g, s.g2] = [s.g2, s.g]; [s.b, s.b2] = [s.b2, s.b]; render(); pushState(true); toast('Colors swapped'); }
+function toggleGam() { s.gam = !s.gam; render(); pushState(true); }
 function onKelvin(k) {
   k = parseInt(k, 10);
   document.getElementById('kelvinVal').textContent = k < 3200 ? 'Warm' : (k < 4800 ? 'Neutral' : 'Cool');
@@ -1175,14 +1461,21 @@ function onKelvin(k) {
   s.r = c.r; s.g = c.g; s.b = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.fx = 0; s.playlist = false;
   render(); pushState(false);
 }
+function pickSolid(hex) {
+  const c = hexToRgb(hex);
+  s.r = c.r; s.g = c.g; s.b = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.fx = 0; s.playlist = false;
+  render(); pushState(false);
+}
 function pickPrimary(hex) {
   const c = hexToRgb(hex);
   s.r = c.r; s.g = c.g; s.b = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false;
+  if (!COLOR_SCENES.has(s.fx)) s.fx = 0;
   render(); pushState(false);
 }
 function pickSecondary(hex) {
   const c = hexToRgb(hex);
-  s.r2 = c.r; s.g2 = c.g; s.b2 = c.b; s.on = true; s.paintOn = false;
+  s.r2 = c.r; s.g2 = c.g; s.b2 = c.b; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false;
+  if (s.fx === 0) { s.fx = 23; toast('Dual Breathe (shows Secondary color)'); }
   render(); pushState(false);
 }
 function setFx(id) { s.fx = id; s.on = true; s.zonesOn = false; s.paintOn = false; s.playlist = false; render(); pushState(true); }
@@ -1197,11 +1490,12 @@ function setZoneCol(idx, hex) {
   s.z[idx].en = true; s.zonesOn = true; s.on = true; s.paintOn = false;
   render();
   lastInteraction = Date.now();
-  clearTimeout(pendingTimer);
-  pendingTimer = setTimeout(() => fetch(`/api/zone?id=${idx}&en=1&r=${c.r}&g=${c.g}&b=${c.b}`), 45);
+  clearTimeout(pendingZoneTimers[idx]);
+  pendingZoneTimers[idx] = setTimeout(() => fetch(`/api/zone?id=${idx}&en=1&r=${c.r}&g=${c.g}&b=${c.b}`), 45);
 }
 function toggleZoneEn(idx) {
   s.z[idx].en = !s.z[idx].en; s.zonesOn = true; s.on = true; s.paintOn = false;
+  lastInteraction = Date.now();
   render();
   fetch(`/api/zone?id=${idx}&en=${s.z[idx].en?1:0}&r=${s.z[idx].r}&g=${s.z[idx].g}&b=${s.z[idx].b}`);
 }
@@ -1214,32 +1508,36 @@ function toggleSavePresetMode() {
   buildPresets();
 }
 async function clickPreset(idx) {
+  lastInteraction = Date.now();
   if (savePresetMode) {
     await fetch(`/api/preset?act=save&id=${idx}`);
     savePresetMode = false;
     document.getElementById('savePresetModeBtn').classList.remove('on');
     document.getElementById('savePresetModeBtn').textContent = 'Save';
     toast(`Saved to ${PRESET_NAMES[idx]}`);
-    fetchStatus();
+    setTimeout(() => fetchStatus(true), 80);
   } else {
-    s.paintOn = false;
+    s.paintOn = false; s.zonesOn = false;
     await fetch(`/api/preset?act=load&id=${idx}`);
     toast(`Loaded ${PRESET_NAMES[idx]}`);
-    setTimeout(fetchStatus, 100);
+    setTimeout(() => fetchStatus(true), 80);
   }
 }
 
 function setTimer(mins) {
+  lastInteraction = Date.now();
   [0,15,30,60].forEach(m => document.getElementById('tm-' + m).classList.toggle('on', m === mins));
-  fetch(`/api/timer?min=${mins}`).then(() => { toast(mins > 0 ? `Sleep timer: ${mins} min` : 'Timer off'); fetchStatus(); });
+  fetch(`/api/timer?min=${mins}`).then(() => { toast(mins > 0 ? `Sleep timer: ${mins} min` : 'Timer off'); fetchStatus(true); });
 }
 
 function togglePomo() {
+  lastInteraction = Date.now();
   const next = s.pomoMode > 0 ? 0 : 1;
-  fetch(`/api/pomo?en=${next}`).then(() => { toast(next ? 'Focus session started (25m)' : 'Focus stopped'); fetchStatus(); });
+  fetch(`/api/pomo?en=${next}`).then(() => { toast(next ? 'Focus session started (25m)' : 'Focus stopped'); fetchStatus(true); });
 }
 
 async function saveAutomations() {
+  lastInteraction = Date.now();
   const srEn = document.getElementById('srSwitch').classList.contains('on') ? 1 : 0;
   const [srH, srM] = document.getElementById('srTime').value.split(':').map(Number);
   const srDur = parseInt(document.getElementById('srMins').value, 10) || 15;
@@ -1248,15 +1546,96 @@ async function saveAutomations() {
   const [offH, offM] = document.getElementById('schOffTime').value.split(':').map(Number);
   await fetch(`/api/auto?srEn=${srEn}&srH=${srH}&srM=${srM}&srDur=${srDur}&schEn=${schEn}&onH=${onH}&onM=${onM}&offH=${offH}&offM=${offM}`);
   toast('Schedules saved');
-  fetchStatus();
+  fetchStatus(true);
 }
 
-// WebSocket Streaming
+// WebSocket Streaming & Screen Ambilight
 function connectWs() {
   try {
-    ws = new WebSocket(`ws://${location.hostname}:81/`);
+    const wsHost = window.ESP_HOST || location.hostname;
+    ws = new WebSocket(`ws://${wsHost}:81/`);
+    ws.onmessage = (e) => {
+      try {
+        const m = JSON.parse(e.data);
+        if (m.streamStop && syncActive) { stopLiveSync(false); toast('Live Sync stopped by light control'); }
+      } catch {}
+    };
     ws.onclose = () => setTimeout(connectWs, 3000);
   } catch {}
+}
+
+function renderMonStripMap() {
+  const box = document.getElementById('monStripMap');
+  const n = Math.min(60, Math.max(10, s.count));
+  if (box.children.length !== n) {
+    box.innerHTML = Array.from({length: n}, () => '<span class="led-dot"></span>').join('');
+  }
+  const ms = Math.max(1, Math.min(s.count, s.monS || 1));
+  const me = Math.max(ms, Math.min(s.count, s.monE || s.count));
+  const msIdx = Math.floor(((ms - 1) / s.count) * n);
+  const meIdx = Math.min(n - 1, Math.ceil((me / s.count) * n) - 1);
+  const monLen = Math.max(1, meIdx - msIdx + 1);
+  const zColors = ['#38bdf8', '#a855f7', '#ec4899'];
+  const bgHex = rgbToHex(s.ambBgR ?? 255, s.ambBgG ?? 165, s.ambBgB ?? 80);
+  for (let i = 0; i < n; i++) {
+    if (i >= msIdx && i <= meIdx) {
+      let u = monLen > 1 ? (i - msIdx) / (monLen - 1) : 0.5;
+      if (s.monFlip) u = 1 - u;
+      let col = '#38bdf8';
+      if ((s.ambZ || 3) === 2) col = u < 0.5 ? zColors[0] : zColors[2];
+      else if ((s.ambZ || 3) >= 3) col = u < 0.34 ? zColors[0] : (u < 0.67 ? zColors[1] : zColors[2]);
+      box.children[i].style.background = col;
+    } else {
+      box.children[i].style.background = s.ambBgM === 3 ? '#1e293b' : bgHex;
+    }
+  }
+  const bgDesc = (ms > 1 || me < s.count) ? ` • Wall ${ms > 1 ? '1–'+(ms-1) : ''}${ms > 1 && me < s.count ? ',' : ''}${me < s.count ? (me+1)+'–'+s.count : ''}` : ' • No Wall Tail';
+  document.getElementById('monMapLbl').textContent = `Mon ${ms}–${me}${bgDesc}`;
+}
+
+function setAmbCfg(params) {
+  lastInteraction = Date.now();
+  Object.assign(s, params);
+  Object.assign(pendingAmbParams, params);
+  if (params.monS !== undefined) s.monS = Math.max(1, Math.min(s.count, parseInt(params.monS, 10) || 1));
+  if (params.monE !== undefined) s.monE = Math.max(s.monS, Math.min(s.count, parseInt(params.monE, 10) || s.count));
+  if (params.monFlip !== undefined) s.monFlip = !!parseInt(params.monFlip, 10);
+  if (params.ambZ !== undefined) s.ambZ = parseInt(params.ambZ, 10);
+  if (params.ambBgM !== undefined) s.ambBgM = parseInt(params.ambBgM, 10);
+  if (params.ambBgBri !== undefined) s.ambBgBri = parseInt(params.ambBgBri, 10);
+  if (params.ambSm !== undefined) s.ambSm = parseInt(params.ambSm, 10);
+  if (params.ambBst !== undefined) s.ambBst = parseInt(params.ambBst, 10);
+  if (params.ambAlw !== undefined) s.ambAlw = parseInt(params.ambAlw, 10);
+  if (params.swFx !== undefined) s.swFx = parseInt(params.swFx, 10);
+  if (params.ambCrop !== undefined) s.ambCrop = !!(typeof params.ambCrop === 'boolean' ? params.ambCrop : parseInt(params.ambCrop, 10));
+  render();
+  clearTimeout(ambCfgTimer);
+  ambCfgTimer = setTimeout(() => {
+    const batch = pendingAmbParams; pendingAmbParams = {};
+    const qs = Object.entries(batch).map(([k,v]) => `${k}=${encodeURIComponent(typeof v === 'boolean' ? (v?1:0) : v)}`).join('&');
+    if (qs) fetch('/api/cfg?' + qs);
+  }, 55);
+}
+
+function onAmbRangeChange() {
+  let ms = Math.max(1, Math.min(s.count, parseInt(document.getElementById('ambMonS').value, 10) || 1));
+  let me = Math.max(ms, Math.min(s.count, parseInt(document.getElementById('ambMonE').value, 10) || s.count));
+  setAmbCfg({ monS: ms, monE: me });
+}
+function presetMonSplit(mode) {
+  const twoThird = Math.max(1, Math.round(s.count * 0.64));
+  if (mode === 'all') setAmbCfg({ monS: 1, monE: s.count });
+  else if (mode === 'front') setAmbCfg({ monS: 1, monE: twoThird });
+  else setAmbCfg({ monS: Math.max(1, s.count - twoThird + 1), monE: s.count });
+}
+function onAmbBgColor(hex) {
+  const c = hexToRgb(hex);
+  setAmbCfg({ ambBgR: c.r, ambBgG: c.g, ambBgB: c.b });
+}
+function copyOriginFlag() {
+  const ori = window.location.origin;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ori);
+  toast('Copied ' + ori + ' — open chrome://flags/#unsafely-treat-insecure-origin-as-secure');
 }
 
 function setSyncType(t) {
@@ -1265,6 +1644,15 @@ function setSyncType(t) {
   document.getElementById('sm-screen').classList.toggle('on', t === 'screen');
   document.getElementById('musicOpts').style.display = t === 'music' ? 'flex' : 'none';
   document.getElementById('musicSrcWrap').style.display = t === 'music' ? 'flex' : 'none';
+  document.getElementById('screenOpts').style.display = t === 'screen' ? 'flex' : 'none';
+  const noDisp = !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia;
+  document.getElementById('secWarn').style.display = (t === 'screen' && noDisp) ? 'block' : 'none';
+  if (t === 'screen' && noDisp) {
+    const h = window.ESP_HOST || location.host;
+    document.getElementById('warnHost').textContent = location.origin;
+    document.getElementById('warnIp').textContent = h;
+    document.getElementById('warnIp2').textContent = h;
+  }
 }
 
 function setMusicMode(m) {
@@ -1272,27 +1660,66 @@ function setMusicMode(m) {
   ['spectrum','pulse','beat'].forEach(k => document.getElementById('ms-' + k).classList.toggle('on', k === m));
 }
 
-function stopLiveSync() {
-  syncActive = false; liveFrameRgb = null;
+function stopLiveSync(notifyServer = true) {
+  syncActive = false; liveFrameRgb = null; prevAmbRgb = null;
   clearInterval(syncTimer);
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
   const btn = document.getElementById('syncStartBtn');
   btn.classList.remove('on'); btn.textContent = 'Start';
-  fetch('/api/stream/stop');
+  if (notifyServer) fetch('/api/stream/stop');
+}
+
+function toggleExtStream() {
+  if (s.extMute) { fetch('/api/stream/resume'); toast('External UDP Sync resumed'); }
+  else { if (syncActive) stopLiveSync(false); fetch('/api/stream/stop'); toast('Live Sync paused'); }
+}
+
+function sampleRect(img, x0, x1, y0, y1, boost) {
+  let sr = 0, sg = 0, sb = 0, wsum = 0, dr = 0, dg = 0, db = 0, dcnt = 0;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const idx = (y * 64 + x) * 4;
+      const r = img[idx], g = img[idx+1], b = img[idx+2];
+      dr += r; dg += g; db += b; dcnt++;
+      const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+      if (hi > 18) {
+        const w = 1 + ((hi - lo) / 48);
+        sr += r * w; sg += g * w; sb += b * w; wsum += w;
+      }
+    }
+  }
+  let r = wsum ? sr / wsum : (dcnt ? dr / dcnt : 0);
+  let g = wsum ? sg / wsum : (dcnt ? dg / dcnt : 0);
+  let b = wsum ? sb / wsum : (dcnt ? db / dcnt : 0);
+  const avg = (r + g + b) / 3;
+  r = Math.max(0, Math.min(255, Math.round(avg + (r - avg) * boost)));
+  g = Math.max(0, Math.min(255, Math.round(avg + (g - avg) * boost)));
+  b = Math.max(0, Math.min(255, Math.round(avg + (b - avg) * boost)));
+  return [r, g, b];
+}
+
+function mixCol(c1, c2, t) {
+  return [Math.round(c1[0]*(1-t)+c2[0]*t), Math.round(c1[1]*(1-t)+c2[1]*t), Math.round(c1[2]*(1-t)+c2[2]*t)];
 }
 
 async function toggleLiveSync() {
   if (syncActive) { stopLiveSync(); return; }
+  if (!ws || ws.readyState !== 1) {
+    connectWs();
+    toast('Live stream socket reconnecting — tap Start again in 1s');
+    return;
+  }
   const btn = document.getElementById('syncStartBtn');
 
   if (syncType === 'screen') {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-      toast('Screen capture requires HTTPS or localhost'); return;
+      document.getElementById('secWarn').style.display = 'block';
+      toast('Use localhost:8765 or enable Chrome flag above for Screen Share'); return;
     }
     try {
       screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
-      screenVid = document.createElement('video'); screenVid.srcObject = screenStream;
+      screenVid = document.createElement('video'); screenVid.muted = true; screenVid.playsInline = true; screenVid.srcObject = screenStream;
       await screenVid.play();
       screenStream.getVideoTracks()[0].onended = () => stopLiveSync();
     } catch { toast('Screen share cancelled'); return; }
@@ -1309,7 +1736,8 @@ async function toggleLiveSync() {
     } catch { toast('Mic blocked — using Beat Synth'); }
   }
 
-  syncActive = true; btn.classList.add('on'); btn.textContent = 'Stop';
+  try { ws.send('{"streamStart":1}'); } catch {}
+  syncActive = true; prevAmbRgb = null; btn.classList.add('on'); btn.textContent = 'Stop';
   let t = 0;
   const freqBins = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
 
@@ -1318,21 +1746,87 @@ async function toggleLiveSync() {
     const count = s.count;
     const frame = new Uint8Array(1 + count * 3);
     frame[0] = 0xAA;
+    if (!prevAmbRgb || prevAmbRgb.length !== count * 3) prevAmbRgb = new Float32Array(count * 3);
     liveFrameRgb = new Uint8Array(count * 3);
 
     if (syncType === 'screen' && screenVid && screenVid.readyState >= 2) {
       screenCtx.drawImage(screenVid, 0, 0, 64, 36);
       const img = screenCtx.getImageData(0, 0, 64, 36).data;
+      const boost = (s.ambBst || 135) / 100.0;
+      const rawAlpha = (s.ambSm !== undefined ? s.ambSm : 45) / 100.0;
+      const alpha = (s.ambCrop !== false) ? Math.max(rawAlpha, 0.55) : rawAlpha;
+      const ms = Math.max(0, Math.min(count - 1, (s.monS || 1) - 1));
+      const me = Math.max(ms, Math.min(count - 1, (s.monE || count) - 1));
+      const monLen = Math.max(1, me - ms + 1);
+      const zMode = s.ambZ || 3;
+
+      let y0 = 2, y1 = 34;
+      if (s.ambCrop !== false) {
+        y0 = 0; y1 = 36;
+        const rowLuma = (y) => {
+          let sum = 0;
+          for (let x = 8; x < 56; x += 2) {
+            const p = (y * 64 + x) * 4;
+            sum += Math.max(img[p], img[p+1], img[p+2]);
+          }
+          return sum / 24;
+        };
+        while (y0 < 12 && rowLuma(y0) < 15) y0++;
+        while (y1 > 24 && rowLuma(y1 - 1) < 15) y1--;
+        if (y1 - y0 < 12) { y0 = 2; y1 = 34; }
+      }
+      const cH = y1 - y0;
+      const yMidEnd = y0 + Math.max(6, Math.round(cH * 0.65));
+
+      const cAll = sampleRect(img, 4, 60, y0, y1, boost);
+      const cL   = sampleRect(img, 0, 22, y0, y1, boost);
+      const cC   = sampleRect(img, 20, 44, y0, yMidEnd, boost);
+      const cR   = sampleRect(img, 42, 64, y0, y1, boost);
+
+      const bgM = s.ambBgM || 0;
+      const bgScale = (s.ambBgBri || 75) / 100.0;
+
       for (let i = 0; i < count; i++) {
-        const x = Math.min(63, Math.floor((i / count) * 64));
-        let sr = 0, sg = 0, sb = 0, cnt = 0;
-        for (let y = 4; y < 32; y += 4) {
-          const idx = (y * 64 + x) * 4;
-          sr += img[idx]; sg += img[idx+1]; sb += img[idx+2]; cnt++;
+        let rgb;
+        if (i >= ms && i <= me) {
+          let u = monLen > 1 ? (i - ms) / (monLen - 1) : 0.5;
+          if (s.monFlip) u = 1.0 - u;
+          if (zMode === 1) {
+            rgb = cAll;
+          } else if (zMode === 2) {
+            rgb = mixCol(cL, cR, Math.max(0, Math.min(1, (u - 0.15) / 0.7)));
+          } else if (zMode === 3) {
+            rgb = u < 0.5 ? mixCol(cL, cC, u * 2) : mixCol(cC, cR, (u - 0.5) * 2);
+          } else if (zMode === 4) {
+            const x = Math.min(60, Math.floor(u * 60));
+            rgb = sampleRect(img, x, x + 4, y0, y1, boost);
+          } else {
+            if (u < 0.25) {
+              const y = Math.max(y0, Math.min(y1 - 6, Math.round(y0 + (1 - u / 0.25) * Math.max(1, cH - 6))));
+              rgb = sampleRect(img, 0, 12, y, y + 6, boost);
+            } else if (u <= 0.75) {
+              const x = Math.max(0, Math.min(58, Math.round(((u - 0.25) / 0.5) * 58)));
+              rgb = sampleRect(img, x, x + 6, y0, Math.min(y1, y0 + 10), boost);
+            } else {
+              const y = Math.max(y0, Math.min(y1 - 6, Math.round(y0 + ((u - 0.75) / 0.25) * Math.max(1, cH - 6))));
+              rgb = sampleRect(img, 52, 64, y, y + 6, boost);
+            }
+          }
+        } else {
+          if (bgM === 1) rgb = [Math.round((s.ambBgR ?? 255)*bgScale), Math.round((s.ambBgG ?? 165)*bgScale), Math.round((s.ambBgB ?? 80)*bgScale)];
+          else if (bgM === 2) {
+            const rightTail = Math.max(0, count - 1 - me);
+            const wallU = i < ms ? (ms > 1 ? (i / (ms - 1)) * 0.35 : 0) : (rightTail > 1 ? 0.65 + ((i - me - 1) / (rightTail - 1)) * 0.35 : 1.0);
+            const e = mixCol(cL, cR, wallU);
+            rgb = [Math.round(e[0]*bgScale), Math.round(e[1]*bgScale), Math.round(e[2]*bgScale)];
+          }
+          else if (bgM === 3) rgb = [0, 0, 0];
+          else rgb = [Math.round(cAll[0]*bgScale), Math.round(cAll[1]*bgScale), Math.round(cAll[2]*bgScale)];
         }
-        const r = Math.min(255, Math.round((sr / cnt) * 1.15));
-        const g = Math.min(255, Math.round((sg / cnt) * 1.15));
-        const b = Math.min(255, Math.round((sb / cnt) * 1.15));
+        const r = Math.round(prevAmbRgb[i*3] * alpha + rgb[0] * (1 - alpha));
+        const g = Math.round(prevAmbRgb[i*3+1] * alpha + rgb[1] * (1 - alpha));
+        const b = Math.round(prevAmbRgb[i*3+2] * alpha + rgb[2] * (1 - alpha));
+        prevAmbRgb[i*3] = r; prevAmbRgb[i*3+1] = g; prevAmbRgb[i*3+2] = b;
         frame[1+i*3] = r; frame[2+i*3] = g; frame[3+i*3] = b;
         liveFrameRgb[i*3] = r; liveFrameRgb[i*3+1] = g; liveFrameRgb[i*3+2] = b;
       }
@@ -1417,12 +1911,26 @@ function toggleOledBool(key, apiKey) {
   fetch(`/api/oled?${apiKey}=${s[key] ? 1 : 0}`);
 }
 
+const BTN_ACTS = [
+  'Off / None', 'Prev OLED Page', 'Next OLED Page', 'Power ON / OFF',
+  'Next LED Scene', 'Cycle Style / Preset', 'Next Preset (#1–#8)',
+  'Pet & Purr Mochi', 'Dim Down (Smooth)', 'Brighten Up (Smooth)',
+  'Open Setup Page', 'Sleep Timer 30m', 'Prev LED Scene', 'Smart Bright / Dim',
+  'Next Favorite Scene', 'Toggle Split Mode'
+];
+const BTN_ACT_HTML = BTN_ACTS.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+['cfgB1S','cfgB1D','cfgB1L','cfgB2S','cfgB2D','cfgB2L','cfgBCmb'].forEach(id => {
+  document.getElementById(id).innerHTML = BTN_ACT_HTML;
+});
+
 function updateInHelp() {
   const m = parseInt(document.getElementById('cfgInMode').value, 10);
+  const b2 = parseInt(document.getElementById('cfgBtn2Pin').value, 10);
   const el = document.getElementById('inHelp');
-  if (m === 0) el.textContent = 'HW-504 (X0 Y1) + Button: Stick L/R=Page • U/D=Option/Bri • Hold Btn=Page • 2x=Option • 1x=Power • 3x=Bri • 4x=Preset';
-  else if (m === 1) el.textContent = 'Single Button (Pin to GND): Hold=Change Page • 2x=Change Option • 1x=Power ON/OFF • 3x=Brightness • 4x=Preset';
-  else el.textContent = 'Physical button & joystick inputs are disabled.';
+  if (m === 2) el.textContent = 'Physical button & joystick inputs are disabled.';
+  else if (b2 >= 0) el.textContent = `Left (GPIO ${document.getElementById('cfgBtnPin').value}) & Right (GPIO ${b2}) active — expand below to remap.`;
+  else if (m === 0) el.textContent = 'HW-504 + Button: Stick L/R=Page • U/D=Option/Bri • 1x=Mode • 2x=Page • Hold=Bri';
+  else el.textContent = 'Single Button (Pin to GND): 1x=Next Mode • 2x=Next Page • Hold=Bright/Dim';
 }
 
 function openSettings(openTele) {
@@ -1430,18 +1938,23 @@ function openSettings(openTele) {
   document.getElementById('cfgPin').value = s.pin;
   document.getElementById('cfgOrder').value = s.order;
   document.getElementById('cfgMaxMa').value = s.maxMa;
-  document.getElementById('cfgInMode').value = s.inMode || 0;
-  document.getElementById('cfgBtnPin').value = (s.btnPin !== undefined) ? s.btnPin : 5;
+  document.getElementById('cfgInMode').value = (s.inMode !== undefined) ? s.inMode : 1;
+  document.getElementById('cfgBtnPin').value = (s.btnPin !== undefined) ? s.btnPin : 4;
+  document.getElementById('cfgBtn2Pin').value = (s.btn2Pin !== undefined) ? s.btn2Pin : 23;
+  document.getElementById('cfgB1S').value = (s.b1s !== undefined) ? s.b1s : 3;
+  document.getElementById('cfgB1D').value = (s.b1d !== undefined) ? s.b1d : 12;
+  document.getElementById('cfgB1L').value = (s.b1l !== undefined) ? s.b1l : 8;
+  document.getElementById('cfgB2S').value = (s.b2s !== undefined) ? s.b2s : 4;
+  document.getElementById('cfgB2D').value = (s.b2d !== undefined) ? s.b2d : 6;
+  document.getElementById('cfgB2L').value = (s.b2l !== undefined) ? s.b2l : 9;
+  document.getElementById('cfgBCmb').value = (s.bcmb !== undefined) ? s.bcmb : 11;
+  document.getElementById('btnMapDrawer').classList.toggle('open', (s.btn2Pin !== undefined && s.btn2Pin >= 0) && !openTele);
   updateInHelp();
   document.getElementById('cfgTEn').classList.toggle('on', s.tEn !== false);
-  document.getElementById('cfgTPin').value = (s.tPin !== undefined) ? s.tPin : 6;
+  document.getElementById('cfgTPin').value = (s.tPin !== undefined) ? s.tPin : 27;
   document.getElementById('cfgT1').value = (s.t1 !== undefined) ? s.t1 : 1;
   document.getElementById('cfgT2').value = (s.t2 !== undefined) ? s.t2 : 1;
   document.getElementById('cfgTL').value = (s.tl !== undefined) ? s.tl : 0;
-  document.getElementById('cfgProxEn').classList.toggle('on', !!s.proxEn);
-  document.getElementById('cfgProxTarget').value = s.proxTarget || '';
-  document.getElementById('cfgProxRssi').value = s.proxRssi || -70;
-  document.getElementById('cfgProxAway').value = s.proxAway || 5;
   document.getElementById('cfgTz').value = s.tz;
   document.getElementById('teleDrawer').classList.toggle('open', !!openTele);
   document.getElementById('modalBg').classList.add('open');
@@ -1453,29 +1966,36 @@ async function saveSettings() {
   s.pin   = parseInt(document.getElementById('cfgPin').value, 10);
   s.order = document.getElementById('cfgOrder').value;
   s.maxMa = parseInt(document.getElementById('cfgMaxMa').value, 10);
-  s.inMode = parseInt(document.getElementById('cfgInMode').value, 10) || 0;
+  s.inMode = parseInt(document.getElementById('cfgInMode').value, 10);
   s.btnPin = parseInt(document.getElementById('cfgBtnPin').value, 10);
+  s.btn2Pin = parseInt(document.getElementById('cfgBtn2Pin').value, 10);
+  s.b1s = parseInt(document.getElementById('cfgB1S').value, 10);
+  s.b1d = parseInt(document.getElementById('cfgB1D').value, 10);
+  s.b1l = parseInt(document.getElementById('cfgB1L').value, 10);
+  s.b2s = parseInt(document.getElementById('cfgB2S').value, 10);
+  s.b2d = parseInt(document.getElementById('cfgB2D').value, 10);
+  s.b2l = parseInt(document.getElementById('cfgB2L').value, 10);
+  s.bcmb = parseInt(document.getElementById('cfgBCmb').value, 10);
   s.tEn = document.getElementById('cfgTEn').classList.contains('on');
   s.tPin = parseInt(document.getElementById('cfgTPin').value, 10);
   s.t1 = parseInt(document.getElementById('cfgT1').value, 10);
   s.t2 = parseInt(document.getElementById('cfgT2').value, 10);
   s.tl = parseInt(document.getElementById('cfgTL').value, 10);
-  s.proxEn = document.getElementById('cfgProxEn').classList.contains('on');
-  s.proxTarget = document.getElementById('cfgProxTarget').value.trim();
-  s.proxRssi = parseInt(document.getElementById('cfgProxRssi').value, 10) || -70;
-  s.proxAway = parseInt(document.getElementById('cfgProxAway').value, 10) || 5;
   s.tz    = parseFloat(document.getElementById('cfgTz').value);
   const ssid = encodeURIComponent(document.getElementById('cfgSsid').value.trim());
   const pass = encodeURIComponent(document.getElementById('cfgPass').value);
   let url = `/api/cfg?count=${s.count}&pin=${s.pin}&order=${s.order}&ma=${s.maxMa}` +
-            `&inMode=${s.inMode}&btnPin=${s.btnPin}` +
-            `&tEn=${s.tEn?1:0}&tPin=${s.tPin}&t1=${s.t1}&t2=${s.t2}&tl=${s.tl}` +
-            `&pxEn=${s.proxEn?1:0}&pxTgt=${encodeURIComponent(s.proxTarget)}&pxRssi=${s.proxRssi}&pxAway=${s.proxAway}&tz=${s.tz}`;
+            `&inMode=${s.inMode}&btnPin=${s.btnPin}&btn2Pin=${s.btn2Pin}` +
+            `&b1s=${s.b1s}&b1d=${s.b1d}&b1l=${s.b1l}&b2s=${s.b2s}&b2d=${s.b2d}&b2l=${s.b2l}&bcmb=${s.bcmb}` +
+            `&tEn=${s.tEn?1:0}&tPin=${s.tPin}&t1=${s.t1}&t2=${s.t2}&tl=${s.tl}&tz=${s.tz}`;
   if (ssid) url += `&ssid=${ssid}&pass=${pass}`;
-  await fetch(url);
+  const res = await fetch(url);
+  if (res.ok) {
+    try { Object.assign(s, await res.json()); render(); } catch {}
+  }
+  lastInteraction = Date.now();
   closeSettings();
   toast(ssid ? 'Saved & reconnecting Wi-Fi...' : 'Saved settings');
-  fetchStatus();
 }
 
 async function runTest() {
@@ -1489,6 +2009,45 @@ async function rebootDevice() {
   setTimeout(() => location.reload(), 4000);
 }
 
+function uploadOta() {
+  const inp = document.getElementById('otaFile');
+  const file = inp.files && inp.files[0];
+  if (!file) { toast('Pick a compiled .bin file first'); return; }
+  const btn = document.getElementById('otaBtn');
+  const stat = document.getElementById('otaStat');
+  btn.disabled = true; btn.textContent = 'Uploading...';
+  const fd = new FormData();
+  fd.append('firmware', file, file.name);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', `/api/update?size=${file.size}`, true);
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) {
+      const p = Math.min(99, Math.round((e.loaded * 100) / e.total));
+      stat.textContent = `Uploading ${p}% (${Math.round(e.loaded/1024)} / ${Math.round(e.total/1024)} KB)...`;
+    }
+  };
+  xhr.onload = () => {
+    btn.disabled = false; btn.textContent = 'Flash Over Wi-Fi';
+    try {
+      const r = JSON.parse(xhr.responseText || '{}');
+      if (xhr.status === 200 && r.ok) {
+        stat.textContent = '100% — Flash verified! Rebooting...';
+        toast('OTA complete! Reloading...');
+        setTimeout(() => location.reload(), 4500);
+      } else {
+        stat.textContent = 'OTA failed: ' + (r.err || xhr.status);
+      }
+    } catch {
+      stat.textContent = 'OTA response error (' + xhr.status + ')';
+    }
+  };
+  xhr.onerror = () => {
+    btn.disabled = false; btn.textContent = 'Flash Over Wi-Fi';
+    stat.textContent = 'Upload connection failed';
+  };
+  xhr.send(fd);
+}
+
 // Keyboard Shortcuts
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
@@ -1497,17 +2056,19 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'ArrowDown') { e.preventDefault(); onBri(Math.max(2, s.bri - 10)); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); setFx((s.fx + 1) % SCENES.length); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); setFx((s.fx - 1 + SCENES.length) % SCENES.length); }
-  else if (e.key >= '1' && e.key <= '6') { clickPreset(parseInt(e.key, 10) - 1); }
+  else if (e.key >= '1' && e.key <= '8') { clickPreset(parseInt(e.key, 10) - 1); }
 });
 
-async function fetchStatus() {
-  if (Date.now() - lastInteraction < 1100) return;
+async function fetchStatus(force = false) {
+  if (!force && Date.now() - lastInteraction < 1400) return;
   try {
+    const started = Date.now();
     const res = await fetch('/api/status');
     const d = await res.json();
+    if (!force && (lastInteraction > started || Date.now() - lastInteraction < 1400)) return;
     document.getElementById('connDot').classList.remove('off');
     const tm = d.timeStr ? ` • ${d.timeStr}` : '';
-    document.getElementById('metaText').textContent = `${d.ssid} • ${d.count} LEDs${tm}`;
+    document.getElementById('metaText').textContent = `${d.ssid} • ${d.count} LEDs (${d.order || 'GRB'})${tm}`;
     Object.assign(s, d);
     render();
   } catch {
