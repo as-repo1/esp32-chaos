@@ -39,7 +39,7 @@ Target board configuration in [platformio.ini](platformio.ini):
 - `upload_port = /dev/ttyACM0`
 
 ```bash
-pio run -d /home/chaos/coding/esp32/s3/c3_uart_bridge -t upload
+pio run -d esp32-c3/c3_uart_bridge -t upload
 ```
 
 ---
@@ -50,15 +50,15 @@ A Python virtual environment (`.venv`) with `ltchiptool` and `bk7231tools` (pinn
 
 ```bash
 # Recreate venv if needed
-python3 -m venv /home/chaos/coding/esp32/s3/c3_uart_bridge/.venv
-/home/chaos/coding/esp32/s3/c3_uart_bridge/.venv/bin/pip install -r /home/chaos/coding/esp32/s3/c3_uart_bridge/requirements.txt
+python3 -m venv esp32-c3/c3_uart_bridge/.venv
+esp32-c3/c3_uart_bridge/.venv/bin/pip install -r esp32-c3/c3_uart_bridge/requirements.txt
 
 # Read (backup) WB3L flash
-/home/chaos/coding/esp32/s3/c3_uart_bridge/.venv/bin/ltchiptool flash read \
+esp32-c3/c3_uart_bridge/.venv/bin/ltchiptool flash read \
   -d /dev/ttyACM0 -B 115200 -b 115200 bk7231t backup.bin
 
 # Write UF2 firmware to WB3L
-/home/chaos/coding/esp32/s3/c3_uart_bridge/.venv/bin/ltchiptool flash write \
+esp32-c3/c3_uart_bridge/.venv/bin/ltchiptool flash write \
   -d /dev/ttyACM0 -B 115200 -b 115200 firmware.uf2
 ```
 

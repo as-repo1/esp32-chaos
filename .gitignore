@@ -129,7 +129,7 @@ secrets.h
 .env.*.local
 *.pem
 *.key
-nanoDeck-esp32/data/config.json
+esp32/nanoDeck-esp32/data/config.json
 
 # Scratch directories
 .tempmediaStorage/

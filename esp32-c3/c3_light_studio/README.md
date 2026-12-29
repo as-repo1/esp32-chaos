@@ -109,7 +109,7 @@
 ```bash
 arduino-cli compile --upload -p /dev/ttyACM0 \
   --fqbn esp32:esp32:nologo_esp32c3_super_mini:PartitionScheme=no_ota,FlashMode=dio \
-  /home/chaos/coding/esp32/c3-mini/c3_light_studio
+  esp32-c3/c3_light_studio
 ```
 
 > **Partition Note:** Use `PartitionScheme=no_ota` (`2 MB` app partition). Typical build uses `~1.55 MB` (`73%` flash) and `~49 KB` (`15%` RAM).

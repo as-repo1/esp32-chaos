@@ -29,8 +29,8 @@ Configured for **ESP32-S3** connected via CH343 UART (`/dev/ttyACM0`).
 ## Build & Upload (`arduino-cli`)
 
 ```bash
-arduino-cli compile --fqbn esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,CDCOnBoot=default /home/chaos/coding/esp32/s3/s3_tft_joystick_test
-arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,CDCOnBoot=default /home/chaos/coding/esp32/s3/s3_tft_joystick_test
+arduino-cli compile --fqbn esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,CDCOnBoot=default esp32-s3/s3_tft_joystick_test
+arduino-cli upload -p /dev/ttyACM0 --fqbn esp32:esp32:esp32s3:PSRAM=opi,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB,USBMode=hwcdc,CDCOnBoot=default esp32-s3/s3_tft_joystick_test
 ```
 
 ## Serial Commands (`115200` baud)

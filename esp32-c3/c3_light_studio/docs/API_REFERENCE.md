@@ -104,5 +104,5 @@ print("Generated web_ui_gz.h:", len(gz), "bytes")
 # 2. Compile & Upload
 arduino-cli compile --upload -p /dev/ttyACM0 \
   --fqbn esp32:esp32:nologo_esp32c3_super_mini:PartitionScheme=no_ota,FlashMode=dio \
-  /home/chaos/coding/esp32/c3-mini/c3_light_studio
+  esp32-c3/c3_light_studio
 ```

@@ -31,7 +31,7 @@ All pins can also be changed at runtime via the built-in Web Portal or Serial CL
 ## Build & Run
 ```bash
 # 1. Flash firmware
-cd /home/chaos/coding/esp32/s3/c3_deskhud
+cd esp32-c3/c3_deskhud
 pio run -t upload
 
 # 2. Run Linux companion daemon (auto-connects over USB Serial and/or Wi-Fi UDP)

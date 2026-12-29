@@ -22,7 +22,7 @@
 
 ## 📌 Complete Hardware Pin Diagram & Wiring
 
-> 📖 **Standalone Reference:** See [PIN-diagram.md](file:///home/chaos/coding/esp32/s3/PIN-diagram.md) for the dedicated wiring schematic and electrical characteristics.
+> 📖 **Standalone Reference:** See [PIN-diagram.md](PIN-diagram.md) for the dedicated wiring schematic and electrical characteristics.
 
 ### 1. ASCII Circuit & Wiring Schematic
 

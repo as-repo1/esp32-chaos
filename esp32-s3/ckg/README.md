@@ -54,7 +54,7 @@ The graph includes a self-contained, standalone HTML5 Canvas visualizer with:
 Open directly in any modern browser:
 ```bash
 # Direct local file opening
-xdg-open file:///home/chaos/coding/esp32/s3/ckg/index.html
+xdg-open esp32-s3/ckg/index.html
 
 # Or serve via existing local server
 # http://localhost:8080/ckg/index.html
@@ -149,7 +149,7 @@ python3 ckg/export_graph.py --format cytoscape
 
 ## 📚 Deep Dive Documentation
 
-- [Hardware Architecture & Pinouts](file:///home/chaos/coding/esp32/s3/ckg/docs/hardware.md)
-- [Firmware Architecture & FreeRTOS Superloop](file:///home/chaos/coding/esp32/s3/ckg/docs/firmware.md)
-- [Web Studio & Cinema Ambilight Engine](file:///home/chaos/coding/esp32/s3/ckg/docs/web_studio.md)
-- [Communication & Signal Protocols Specification](file:///home/chaos/coding/esp32/s3/ckg/docs/protocols.md)
+- [Hardware Architecture & Pinouts](docs/hardware.md)
+- [Firmware Architecture & FreeRTOS Superloop](docs/firmware.md)
+- [Web Studio & Cinema Ambilight Engine](docs/web_studio.md)
+- [Communication & Signal Protocols Specification](docs/protocols.md)
